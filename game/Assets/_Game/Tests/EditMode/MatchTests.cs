@@ -11,8 +11,12 @@ namespace GamePK.Tests.EditMode
             MatchState state = new MatchState();
 
             Assert.That(state.Tick, Is.EqualTo(0));
-            Assert.That(state.Player1X, Is.EqualTo(-2000));
-            Assert.That(state.Player2X, Is.EqualTo(2000));
+            Assert.That(state.P1.X, Is.EqualTo(-2000));
+            Assert.That(state.P1.Y, Is.EqualTo(0));
+            Assert.That(state.P1.FacingRight, Is.True);
+            Assert.That(state.P2.X, Is.EqualTo(2000));
+            Assert.That(state.P2.Y, Is.EqualTo(0));
+            Assert.That(state.P2.FacingRight, Is.False);
         }
 
         [Test]

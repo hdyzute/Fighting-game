@@ -1,6 +1,6 @@
 # TASK-001: Dựng nền móng dự án
 
-Giai đoạn 0. Trạng thái: **chờ làm**.
+Giai đoạn 0. Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -92,3 +92,29 @@ Di chuyển, đọc phím, đòn đánh, model nhân vật, menu, âm thanh.
 - Không có lỗi khi dựng scene hay chạy test.
 - Đề xuất nhỏ (chưa tự làm): `Assets/Scenes/SampleScene.unity` mặc định của template vẫn còn trong `EditorBuildSettings.scenes` ở vị trí thứ 2 (sau `Arena.unity`); có thể xóa ở phiếu sau nếu không còn cần giữ tham khảo.
 - Ghi chú: `git` cảnh báo chuẩn hóa xuống dòng LF/CRLF trên Windows khi commit; có thể thêm quy tắc `* text=auto` hoặc `*.cs text eol=lf` trong `.gitattributes` ở phiếu sau nếu muốn thống nhất line endings.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Phần còn lại là chủ dự án bấm Play kiểm tra bằng mắt.
+
+Claude tự chạy lại test EditMode: exit code 0, 7/7 đạt, 0 lỗi biên dịch.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Dựng scene bằng script | Đạt. Scene có đủ sàn 16 m, capsule cao 1,8 m ở X = ±2 m, camera FOV 30, đèn |
+| Test EditMode | Đạt, 7/7 |
+| `GamePK.Combat` không dùng UnityEngine | Đạt |
+| Git sạch | **Chưa đúng.** Sau commit còn 4 file thay đổi chưa commit: `Arena.unity` (scene được dựng lại), `PC_RPAsset.asset`, `UniversalRenderPipelineGlobalSettings.asset`, `GraphicsSettings.asset` (Unity tự ghi). Báo cáo ghi "git status sạch" là không đúng tại thời điểm nghiệm thu |
+| Chơi thử (chủ dự án) | Chờ |
+
+**Code tốt:** asmdef đúng hết, `TickClock` xử lý cả NaN và số âm, `MatchRunner` dùng `unscaledDeltaTime` đúng yêu cầu.
+
+**Chuyển sang TASK-002:**
+1. Commit 4 file còn sót.
+2. Bỏ `SampleScene` khỏi danh sách build (Antigravity đã đề xuất).
+3. Thống nhất xuống dòng LF trong `.gitattributes`.
+4. `MatchState` đang có `set` công khai: phần hiển thị sửa được trạng thái trận đấu, trái luật số 5. Chuyển `set` thành `internal`.
+
+**Nhắc chung:** chạy `git status` ngay trước khi viết báo cáo, và ghi đúng kết quả lúc đó.

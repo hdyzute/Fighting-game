@@ -1,6 +1,6 @@
 # Kế hoạch game đối kháng (tên tạm: GamePK)
 
-Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Việc hiện tại: [TASK-001](docs/tasks/TASK-001.md).
+Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). TASK-001 đạt. Việc hiện tại: [TASK-002](docs/tasks/TASK-002.md).
 
 ## 1. Game sẽ làm gì
 

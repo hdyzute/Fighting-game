@@ -28,7 +28,7 @@ namespace GamePK.EditorTools
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            CreateCamera();
+            Transform cameraTransform = CreateCamera();
             CreateDirectionalLight();
             CreateFloor(floorMat);
 
@@ -38,7 +38,7 @@ namespace GamePK.EditorTools
             GameObject fighter1 = CreateFighterCapsule("Fighter1", new Vector3(p1X, 0.9f, 0f), fighter1Mat);
             GameObject fighter2 = CreateFighterCapsule("Fighter2", new Vector3(p2X, 0.9f, 0f), fighter2Mat);
 
-            CreateMatchRunner(fighter1.transform, fighter2.transform);
+            CreateMatchRunner(fighter1.transform, fighter2.transform, cameraTransform);
 
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, ScenePath);
@@ -54,7 +54,7 @@ namespace GamePK.EditorTools
             Debug.Log($"[ArenaSceneBuilder] Built {ScenePath} successfully.");
         }
 
-        private static void CreateCamera()
+        private static Transform CreateCamera()
         {
             GameObject cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
@@ -69,6 +69,7 @@ namespace GamePK.EditorTools
 
             cameraGo.transform.position = new Vector3(0f, 2.1f, -11f);
             cameraGo.transform.LookAt(new Vector3(0f, 1.0f, 0f));
+            return cameraGo.transform;
         }
 
         private static void CreateDirectionalLight()
@@ -118,7 +119,7 @@ namespace GamePK.EditorTools
             return capsule;
         }
 
-        private static void CreateMatchRunner(Transform fighter1, Transform fighter2)
+        private static void CreateMatchRunner(Transform fighter1, Transform fighter2, Transform cameraTransform)
         {
             GameObject runnerGo = new GameObject("MatchRunner");
             MatchRunner runner = runnerGo.AddComponent<MatchRunner>();
@@ -126,6 +127,7 @@ namespace GamePK.EditorTools
             SerializedObject serializedRunner = new SerializedObject(runner);
             serializedRunner.FindProperty("fighter1Visual").objectReferenceValue = fighter1;
             serializedRunner.FindProperty("fighter2Visual").objectReferenceValue = fighter2;
+            serializedRunner.FindProperty("cameraTransform").objectReferenceValue = cameraTransform;
             serializedRunner.ApplyModifiedPropertiesWithoutUndo();
         }
 
