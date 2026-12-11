@@ -3,6 +3,7 @@
     "rootNamespace": "GamePK.Tests.EditMode",
     "references": [
         "GamePK.Combat",
+        "GamePK.Flow",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

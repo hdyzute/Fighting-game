@@ -28,6 +28,12 @@ namespace GamePK.Runtime
             return rules != null && !rules.IsTraining && Mode != CpuOpponentMode.Human;
         }
 
+        public void SetMode(CpuOpponentMode mode)
+        {
+            Mode = mode;
+            ApplyCurrentProfile();
+        }
+
         public CpuOpponentMode CycleMode()
         {
             int next = ((int)Mode + 1) % 4;

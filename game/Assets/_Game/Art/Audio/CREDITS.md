@@ -32,3 +32,12 @@ Tất cả file âm thanh trong thư mục này thuộc phạm vi công cộng t
   - `fight.ogg` (bắt đầu đánh)
   - `time.ogg` (hết giờ)
   - `winner.ogg`, `tie.ogg` (kết thúc trận)
+
+## 4. UI Audio — Kenney
+- **Tác giả:** Kenney (https://kenney.nl)
+- **Nguồn:** https://kenney.nl/assets/ui-audio
+- **Giấy phép:** CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+- **Các file sử dụng:**
+  - `rollover2.wav` (di chuyển trong menu)
+  - `click1.wav` (chọn / xác nhận trong menu)
+  - `switch10.wav` (quay lại trong menu)

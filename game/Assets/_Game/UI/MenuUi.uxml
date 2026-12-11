@@ -1,0 +1,97 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MenuUi.uss" />
+    <ui:VisualElement name="menu-root" class="menu-root" picking-mode="Ignore">
+        <!-- Title Screen -->
+        <ui:VisualElement name="screen-title" class="screen-panel" picking-mode="Ignore">
+            <ui:Label name="title-logo" text="GAME PK" class="title-logo" picking-mode="Ignore" />
+            <ui:Label name="title-sub" text="2.5D FIGHTING PROTOTYPE" class="title-sub" picking-mode="Ignore" />
+            <ui:Label name="title-prompt" text="PRESS ANY BUTTON" class="title-prompt" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Main Menu -->
+        <ui:VisualElement name="screen-main" class="screen-panel" picking-mode="Ignore">
+            <ui:VisualElement class="panel-card" picking-mode="Ignore">
+                <ui:Label text="GAME PK" class="panel-heading" picking-mode="Ignore" />
+                <ui:VisualElement name="main-menu-list" class="menu-list" picking-mode="Ignore">
+                    <ui:Label name="main-item-0" text="VERSUS CPU" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="main-item-1" text="VERSUS PLAYER" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="main-item-2" text="TRAINING" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="main-item-3" text="CONTROLS" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="main-item-4" text="SETTINGS" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="main-item-5" text="QUIT" class="menu-item" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="W/S or UP/DOWN: Select   |   J / ENTER / A: Confirm   |   K / BACKSPACE / B: Back" class="footer-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- CPU Difficulty Select -->
+        <ui:VisualElement name="screen-cpu" class="screen-panel" picking-mode="Ignore">
+            <ui:VisualElement class="panel-card" picking-mode="Ignore">
+                <ui:Label text="SELECT CPU LEVEL" class="panel-heading panel-heading--small" picking-mode="Ignore" />
+                <ui:VisualElement name="cpu-menu-list" class="menu-list" picking-mode="Ignore">
+                    <ui:Label name="cpu-item-0" text="EASY" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="cpu-item-1" text="NORMAL" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="cpu-item-2" text="HARD" class="menu-item" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="W/S or UP/DOWN: Select   |   J / ENTER / A: Start Match   |   K / BACKSPACE / B: Back" class="footer-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Controls Screen -->
+        <ui:VisualElement name="screen-controls" class="screen-panel" picking-mode="Ignore">
+            <ui:VisualElement class="panel-card panel-card--wide" picking-mode="Ignore">
+                <ui:Label text="CONTROLS" class="panel-heading panel-heading--small" picking-mode="Ignore" />
+                <ui:VisualElement name="controls-table" class="controls-table" picking-mode="Ignore" />
+                <ui:Label text="SPECIAL &amp; SUPER COMMANDS" class="controls-section-title" picking-mode="Ignore" />
+                <ui:Label name="controls-specials" text="" class="controls-specials" picking-mode="Ignore" />
+                <ui:Label name="controls-debug" text="" class="controls-debug" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label text="K / BACKSPACE / B: Back" class="footer-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Settings Screen -->
+        <ui:VisualElement name="screen-settings" class="screen-panel" picking-mode="Ignore">
+            <ui:VisualElement class="panel-card" picking-mode="Ignore">
+                <ui:Label text="SETTINGS" class="panel-heading panel-heading--small" picking-mode="Ignore" />
+                <ui:VisualElement name="settings-list" class="settings-list" picking-mode="Ignore">
+                    <ui:VisualElement name="setting-row-0" class="settings-row" picking-mode="Ignore">
+                        <ui:Label name="setting-name-0" text="MASTER VOLUME" class="settings-name" picking-mode="Ignore" />
+                        <ui:Label name="setting-val-0" text="[##########] 10" class="settings-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="setting-row-1" class="settings-row" picking-mode="Ignore">
+                        <ui:Label name="setting-name-1" text="SFX VOLUME" class="settings-name" picking-mode="Ignore" />
+                        <ui:Label name="setting-val-1" text="[##########] 10" class="settings-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="setting-row-2" class="settings-row" picking-mode="Ignore">
+                        <ui:Label name="setting-name-2" text="VOICE VOLUME" class="settings-name" picking-mode="Ignore" />
+                        <ui:Label name="setting-val-2" text="[##########] 10" class="settings-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="setting-row-3" class="settings-row" picking-mode="Ignore">
+                        <ui:Label name="setting-name-3" text="SCREEN SHAKE" class="settings-name" picking-mode="Ignore" />
+                        <ui:Label name="setting-val-3" text="ON" class="settings-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="setting-row-4" class="settings-row" picking-mode="Ignore">
+                        <ui:Label name="setting-name-4" text="FULLSCREEN" class="settings-name" picking-mode="Ignore" />
+                        <ui:Label name="setting-val-4" text="OFF" class="settings-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="W/S: Move   |   A/D or LEFT/RIGHT: Change Value   |   K / BACKSPACE / B: Save &amp; Back" class="footer-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Quit Confirm Screen -->
+        <ui:VisualElement name="screen-quit" class="screen-panel" picking-mode="Ignore">
+            <ui:VisualElement class="panel-card" picking-mode="Ignore">
+                <ui:Label text="QUIT GAME?" class="panel-heading panel-heading--small" picking-mode="Ignore" />
+                <ui:VisualElement name="quit-menu-list" class="menu-list" picking-mode="Ignore">
+                    <ui:Label name="quit-item-0" text="YES" class="menu-item" picking-mode="Ignore" />
+                    <ui:Label name="quit-item-1" text="NO" class="menu-item" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="J / ENTER / A: Confirm   |   K / BACKSPACE / B: Cancel" class="footer-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Transition Fade -->
+        <ui:VisualElement name="fade-overlay" class="fade-overlay" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

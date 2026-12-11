@@ -13,7 +13,12 @@ namespace GamePK.Runtime
 
         public void ToggleEnabled()
         {
-            _enabled = !_enabled;
+            SetEnabled(!_enabled);
+        }
+
+        public void SetEnabled(bool enabled)
+        {
+            _enabled = enabled;
             if (!_enabled)
             {
                 ResetShake();

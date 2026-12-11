@@ -30,6 +30,8 @@ namespace GamePK.Runtime
 
         private AudioSource _sfxSource;
         private AudioSource _voiceSource;
+        private float _sfxVolume = 1f;
+        private float _voiceVolume = 1f;
         private int _swingCursor;
         private int _lightCursor;
         private int _mediumCursor;
@@ -198,23 +200,29 @@ namespace GamePK.Runtime
             PlayVoice(winnerPlayer == 0 ? tieClip : winnerClip, 0.95f);
         }
 
+        public void SetVolumes(float sfxVolume, float voiceVolume)
+        {
+            _sfxVolume = Mathf.Clamp01(sfxVolume);
+            _voiceVolume = Mathf.Clamp01(voiceVolume);
+        }
+
         private void PlayVoice(AudioClip clip, float volume)
         {
-            if (_voiceSource == null || clip == null)
+            if (_voiceSource == null || clip == null || _voiceVolume <= 0f)
             {
                 return;
             }
 
             _voiceSource.Stop();
             _voiceSource.pitch = 1f;
-            _voiceSource.volume = volume;
+            _voiceSource.volume = volume * _voiceVolume;
             _voiceSource.clip = clip;
             _voiceSource.Play();
         }
 
         private void PlayNext(AudioClip[] clips, ref int cursor, float volume)
         {
-            if (_sfxSource == null || clips == null || clips.Length == 0)
+            if (_sfxSource == null || clips == null || clips.Length == 0 || _sfxVolume <= 0f)
             {
                 return;
             }
@@ -228,7 +236,7 @@ namespace GamePK.Runtime
                 {
                     cursor = (idx + 1) % clips.Length;
                     _sfxSource.pitch = Random.Range(MinPitch, MaxPitch);
-                    _sfxSource.PlayOneShot(clip, volume);
+                    _sfxSource.PlayOneShot(clip, volume * _sfxVolume);
                     return;
                 }
             }

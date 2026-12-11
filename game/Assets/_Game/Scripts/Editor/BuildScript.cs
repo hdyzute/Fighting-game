@@ -8,12 +8,24 @@ namespace GamePK.EditorTools
 {
     public static class BuildScript
     {
-        private const string ArenaScenePath = "Assets/_Game/Scenes/Arena.unity";
+        public const string MenuScenePath = "Assets/_Game/Scenes/Menu.unity";
+        public const string ArenaScenePath = "Assets/_Game/Scenes/Arena.unity";
         private const string WindowsOutputPath = "Builds/GamePK.exe";
+
+        public static void SyncEditorBuildSettings()
+        {
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(MenuScenePath, true),
+                new EditorBuildSettingsScene(ArenaScenePath, true)
+            };
+        }
 
         [MenuItem("GamePK/Build Windows 64-bit")]
         public static void BuildWindows()
         {
+            SyncEditorBuildSettings();
+
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string fullOutputPath = Path.Combine(projectRoot, WindowsOutputPath);
             string outputDir = Path.GetDirectoryName(fullOutputPath);
@@ -24,7 +36,7 @@ namespace GamePK.EditorTools
 
             BuildPlayerOptions options = new BuildPlayerOptions
             {
-                scenes = new[] { ArenaScenePath },
+                scenes = new[] { MenuScenePath, ArenaScenePath },
                 locationPathName = fullOutputPath,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None

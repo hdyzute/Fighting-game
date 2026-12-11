@@ -17,8 +17,10 @@ namespace GamePK.EditorTools
         private const string AudioFolder = "Assets/_Game/Art/Audio";
         private const string UiFolder = "Assets/_Game/UI";
         private const string PanelSettingsPath = UiFolder + "/MatchHudPanelSettings.asset";
+        private const string OverlayPanelSettingsPath = UiFolder + "/ArenaOverlayPanelSettings.asset";
         private const string ThemePath = UiFolder + "/MatchHudTheme.tss";
         private const string HudUxmlPath = UiFolder + "/MatchHud.uxml";
+        private const string OverlayUxmlPath = UiFolder + "/ArenaOverlay.uxml";
 
         private const string FloorMaterialPath = MaterialsFolder + "/ArenaFloor.mat";
         private const string Fighter1MaterialPath = MaterialsFolder + "/Fighter1Blue.mat";
@@ -41,7 +43,9 @@ namespace GamePK.EditorTools
             EnsureFolderExists(UiFolder);
 
             PanelSettings panelSettings = CreateOrUpdatePanelSettings();
+            PanelSettings overlayPanelSettings = MenuSceneBuilder.CreateOrUpdatePanelSettings(OverlayPanelSettingsPath, sortingOrder: 20);
             VisualTreeAsset hudUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(HudUxmlPath);
+            VisualTreeAsset overlayUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(OverlayUxmlPath);
 
             Material floorMat = CreateOrUpdateLitMaterial(FloorMaterialPath, new Color(0.28f, 0.30f, 0.34f));
             Material fighter1Mat = CreateOrUpdateLitMaterial(Fighter1MaterialPath, new Color(0.15f, 0.45f, 0.95f));
@@ -65,12 +69,14 @@ namespace GamePK.EditorTools
             GameObject fighter1 = CreateFighterCapsule("Fighter1", new Vector3(p1X, 0.9f, 0f), fighter1Mat);
             GameObject fighter2 = CreateFighterCapsule("Fighter2", new Vector3(p2X, 0.9f, 0f), fighter2Mat);
             MatchHud matchHud = CreateMatchHud(panelSettings, hudUxml);
+            ArenaMenuOverlay menuOverlay = CreateArenaOverlay(overlayPanelSettings, overlayUxml);
 
             CreateMatchRunner(
                 fighter1.transform,
                 fighter2.transform,
                 cameraTransform,
                 matchHud,
+                menuOverlay,
                 sparkMat,
                 flashRingMat,
                 dustMat,
@@ -84,7 +90,7 @@ namespace GamePK.EditorTools
                 throw new IOException($"Failed to save scene at {ScenePath}");
             }
 
-            SetBuildSettingsSceneOnly(ScenePath);
+            BuildScript.SyncEditorBuildSettings();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
@@ -195,11 +201,30 @@ namespace GamePK.EditorTools
             return settings;
         }
 
+        private static ArenaMenuOverlay CreateArenaOverlay(PanelSettings panelSettings, VisualTreeAsset overlayUxml)
+        {
+            GameObject overlayGo = new GameObject("ArenaOverlay");
+            UIDocument uiDoc = overlayGo.AddComponent<UIDocument>();
+            uiDoc.panelSettings = panelSettings;
+            uiDoc.visualTreeAsset = overlayUxml;
+
+            MenuAudioPlayer audioPlayer = overlayGo.AddComponent<MenuAudioPlayer>();
+            MenuSceneBuilder.AssignMenuAudioClips(audioPlayer);
+
+            ArenaMenuOverlay overlay = overlayGo.AddComponent<ArenaMenuOverlay>();
+            SerializedObject serializedOverlay = new SerializedObject(overlay);
+            serializedOverlay.FindProperty("uiDocument").objectReferenceValue = uiDoc;
+            serializedOverlay.FindProperty("menuAudio").objectReferenceValue = audioPlayer;
+            serializedOverlay.ApplyModifiedPropertiesWithoutUndo();
+            return overlay;
+        }
+
         private static void CreateMatchRunner(
             Transform fighter1,
             Transform fighter2,
             Transform cameraTransform,
             MatchHud matchHud,
+            ArenaMenuOverlay menuOverlay,
             Material sparkMat,
             Material flashRingMat,
             Material dustMat,
@@ -314,6 +339,7 @@ namespace GamePK.EditorTools
             serializedRunner.FindProperty("fighterView").objectReferenceValue = fighterView;
             serializedRunner.FindProperty("debugHud").objectReferenceValue = debugHud;
             serializedRunner.FindProperty("matchHud").objectReferenceValue = matchHud;
+            serializedRunner.FindProperty("menuOverlay").objectReferenceValue = menuOverlay;
             serializedRunner.FindProperty("hitEffects").objectReferenceValue = hitEffects;
             serializedRunner.FindProperty("cameraShake").objectReferenceValue = cameraShake;
             serializedRunner.FindProperty("combatAudio").objectReferenceValue = combatAudio;

@@ -3,7 +3,8 @@
     "rootNamespace": "GamePK.EditorTools",
     "references": [
         "GamePK.Runtime",
-        "GamePK.Combat"
+        "GamePK.Combat",
+        "GamePK.Flow"
     ],
     "includePlatforms": [
         "Editor"

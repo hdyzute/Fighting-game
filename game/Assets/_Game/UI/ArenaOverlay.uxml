@@ -1,0 +1,48 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="ArenaOverlay.uss" />
+    <ui:VisualElement name="overlay-root" class="overlay-root" picking-mode="Ignore">
+        <ui:VisualElement name="overlay-backdrop" class="overlay-backdrop" picking-mode="Ignore">
+            <!-- Pause Panel -->
+            <ui:VisualElement name="panel-pause" class="overlay-panel" picking-mode="Ignore">
+                <ui:VisualElement class="overlay-card" picking-mode="Ignore">
+                    <ui:Label text="PAUSED" class="overlay-heading" picking-mode="Ignore" />
+                    <ui:VisualElement class="overlay-menu-list" picking-mode="Ignore">
+                        <ui:Label name="pause-item-0" text="RESUME" class="overlay-menu-item" picking-mode="Ignore" />
+                        <ui:Label name="pause-item-1" text="RESTART" class="overlay-menu-item" picking-mode="Ignore" />
+                        <ui:Label name="pause-item-2" text="CONTROLS" class="overlay-menu-item" picking-mode="Ignore" />
+                        <ui:Label name="pause-item-3" text="MAIN MENU" class="overlay-menu-item" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="W/S or UP/DOWN: Select   |   J / ENTER / A: Confirm   |   ESC / K / B / START: Resume" class="overlay-footer" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- Results Panel -->
+            <ui:VisualElement name="panel-results" class="overlay-panel" picking-mode="Ignore">
+                <ui:VisualElement class="overlay-card" picking-mode="Ignore">
+                    <ui:Label name="results-headline" text="YOU WIN" class="overlay-heading" picking-mode="Ignore" />
+                    <ui:Label name="results-score" text="ROUNDS  2 - 0" class="overlay-score" picking-mode="Ignore" />
+                    <ui:VisualElement class="overlay-menu-list" picking-mode="Ignore">
+                        <ui:Label name="results-item-0" text="REMATCH" class="overlay-menu-item" picking-mode="Ignore" />
+                        <ui:Label name="results-item-1" text="MAIN MENU" class="overlay-menu-item" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="W/S or UP/DOWN: Select   |   J / ENTER / A: Confirm" class="overlay-footer" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- Controls Panel (from Pause) -->
+            <ui:VisualElement name="panel-controls" class="overlay-panel" picking-mode="Ignore">
+                <ui:VisualElement class="overlay-card overlay-card--wide" picking-mode="Ignore">
+                    <ui:Label text="CONTROLS" class="overlay-heading" picking-mode="Ignore" />
+                    <ui:VisualElement name="controls-table" class="controls-table" picking-mode="Ignore" />
+                    <ui:Label text="SPECIAL &amp; SUPER COMMANDS" class="controls-section-title" picking-mode="Ignore" />
+                    <ui:Label name="controls-specials" text="" class="controls-specials" picking-mode="Ignore" />
+                    <ui:Label name="controls-debug" text="" class="controls-debug" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label text="K / BACKSPACE / B / ESC: Back to Pause" class="overlay-footer" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Transition Fade -->
+        <ui:VisualElement name="fade-overlay" class="fade-overlay" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

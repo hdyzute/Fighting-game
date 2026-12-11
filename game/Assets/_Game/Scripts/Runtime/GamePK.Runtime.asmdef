@@ -3,6 +3,7 @@
     "rootNamespace": "GamePK.Runtime",
     "references": [
         "GamePK.Combat",
+        "GamePK.Flow",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

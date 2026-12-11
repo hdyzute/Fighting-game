@@ -148,15 +148,9 @@ namespace GamePK.Runtime
                     break;
 
                 case CombatEventType.MatchWon:
-                {
-                    string winText = ev.Player == 1
-                        ? "PLAYER 1 WINS"
-                        : ev.Player == 2
-                            ? "PLAYER 2 WINS"
-                            : "DRAW";
-                    ShowAnnouncement(winText, "Press J or 1 to rematch", AnnouncementKind.Win, 0f);
+                    // Màn hình Kết quả của ArenaMenuOverlay đảm nhiệm phần thông báo thắng/thua.
+                    HideAnnouncement();
                     break;
-                }
 
                 case CombatEventType.ThrowTech:
                     if (ev.Player == 1 || ev.Player == 0) ShowTechLabel(_p1TechLabel, ref _p1TechRemaining);

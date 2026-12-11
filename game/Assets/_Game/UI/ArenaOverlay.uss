@@ -1,0 +1,191 @@
+.overlay-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(8, 10, 16, 0.76);
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay-panel {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding-left: 80px;
+    padding-right: 80px;
+}
+
+.overlay-card {
+    background-color: rgba(20, 24, 38, 0.94);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-color: rgba(242, 206, 94, 0.72);
+    border-radius: 12px;
+    padding-left: 64px;
+    padding-right: 64px;
+    padding-top: 40px;
+    padding-bottom: 40px;
+    min-width: 640px;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay-card--wide {
+    min-width: 1180px;
+    padding-left: 52px;
+    padding-right: 52px;
+    padding-top: 30px;
+    padding-bottom: 30px;
+}
+
+.overlay-heading {
+    color: rgb(255, 224, 86);
+    font-size: 64px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.92);
+    margin-bottom: 18px;
+}
+
+.overlay-score {
+    color: rgb(228, 238, 255);
+    font-size: 34px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.88);
+    margin-bottom: 28px;
+}
+
+.overlay-menu-list {
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.overlay-menu-item {
+    color: rgb(212, 222, 238);
+    font-size: 34px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 24px;
+    padding-right: 24px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+    border-radius: 8px;
+}
+
+.overlay-menu-item--selected {
+    color: rgb(255, 232, 92);
+    font-size: 44px;
+    background-color: rgba(255, 214, 72, 0.16);
+}
+
+.controls-table {
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+.controls-row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 14px;
+    padding-right: 14px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.controls-row--header {
+    background-color: rgba(255, 214, 72, 0.14);
+    border-radius: 6px;
+    margin-bottom: 4px;
+}
+
+.controls-col-action {
+    width: 26%;
+    color: rgb(245, 248, 255);
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+.controls-col-key {
+    width: 24%;
+    color: rgb(184, 216, 255);
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+.controls-col-header {
+    color: rgb(255, 226, 98);
+    font-size: 24px;
+}
+
+.controls-section-title {
+    color: rgb(255, 224, 92);
+    font-size: 25px;
+    -unity-font-style: bold;
+    align-self: flex-start;
+    margin-top: 6px;
+    margin-bottom: 6px;
+}
+
+.controls-specials {
+    color: rgb(236, 242, 252);
+    font-size: 22px;
+    -unity-font-style: bold;
+    align-self: flex-start;
+    margin-bottom: 10px;
+}
+
+.controls-debug {
+    color: rgb(172, 184, 206);
+    font-size: 17px;
+    -unity-font-style: bold;
+    align-self: flex-start;
+    white-space: normal;
+}
+
+.overlay-footer {
+    position: absolute;
+    bottom: 28px;
+    left: 0;
+    right: 0;
+    color: rgb(190, 202, 224);
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.fade-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgb(0, 0, 0);
+    opacity: 0;
+}
