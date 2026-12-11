@@ -111,12 +111,6 @@ namespace GamePK.Combat
 
                 FighterState p1 = state.P1;
                 FighterState p2 = state.P2;
-                p1.VelX = 0;
-                p1.VelY = 0;
-                p2.VelX = 0;
-                p2.VelY = 0;
-                state.P1 = p1;
-                state.P2 = p2;
 
                 MatchWinner timeWinner;
                 if (p1.Health > p2.Health)
@@ -187,27 +181,13 @@ namespace GamePK.Combat
                 state.RoundNumber));
         }
 
-        internal static void TickRoundEnd(
+        internal static void AdvanceRoundEnd(
             MatchState state,
             MatchRules rules,
+            bool wasStillLaunching,
             int eventTick,
             List<CombatEvent> events)
         {
-            FighterState p1 = state.P1;
-            FighterState p2 = state.P2;
-            p1.WasHitInCurrentHitstop = false;
-            p2.WasHitInCurrentHitstop = false;
-            p1.WasBlockedInCurrentHitstop = false;
-            p2.WasBlockedInCurrentHitstop = false;
-
-            bool wasStillLaunching = p1.Action == FighterAction.KoLaunched || p2.Action == FighterAction.KoLaunched;
-
-            AdvanceKoPostMatch(ref p1, 1, eventTick, events);
-            AdvanceKoPostMatch(ref p2, 2, eventTick, events);
-
-            state.P1 = p1;
-            state.P2 = p2;
-
             // Chế độ Training (RoundEndTicks == 0): dừng hẳn sau K.O.
             if (rules.RoundEndTicks <= 0)
             {
@@ -266,7 +246,7 @@ namespace GamePK.Combat
             InitializeRound(state, rules, state.RoundNumber + 1, resetWins: false, eventTick: eventTick, events: events);
         }
 
-        internal static void TickMatchEnd(
+        internal static bool TickMatchEnd(
             MatchState state,
             MatchRules rules,
             int eventTick,
@@ -275,10 +255,11 @@ namespace GamePK.Combat
             if (state.PhaseTick >= rules.RematchDelayTicks && HasRematchButtonJustPressed(state))
             {
                 InitializeRound(state, rules, 1, resetWins: true, eventTick: eventTick, events: events);
-                return;
+                return true;
             }
 
             state.PhaseTick++;
+            return false;
         }
 
         internal static void AdvanceKoPostMatch(

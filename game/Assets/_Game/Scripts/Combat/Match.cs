@@ -58,26 +58,39 @@ namespace GamePK.Combat
 
             if (State.Phase == MatchPhase.MatchEnd)
             {
-                RoundFlow.TickMatchEnd(State, Rules, eventTick, _events);
+                if (!RoundFlow.TickMatchEnd(State, Rules, eventTick, _events))
+                {
+                    StepSimulation(default, default, allowInputAndHits: false, currentTick, eventTick);
+                }
+
                 State.Tick++;
                 return;
             }
 
             if (State.Phase == MatchPhase.RoundEnd || State.IsRoundOver)
             {
-                RoundFlow.TickRoundEnd(State, Rules, eventTick, _events);
+                bool wasStillLaunching = State.P1.Action == FighterAction.KoLaunched ||
+                                         State.P2.Action == FighterAction.KoLaunched;
+                StepSimulation(default, default, allowInputAndHits: false, currentTick, eventTick);
+                RoundFlow.AdvanceRoundEnd(State, Rules, wasStillLaunching, eventTick, _events);
                 State.Tick++;
                 return;
             }
 
             // 4..9. Giai đoạn Fighting: chạy logic chiến đấu và đồng hồ.
-            TickFighting(p1Input, p2Input, currentTick, eventTick);
+            StepSimulation(p1Input, p2Input, allowInputAndHits: true, currentTick, eventTick);
+            RoundFlow.AdvanceFightingTimer(State, Rules, eventTick, _events);
 
             // 10. Tăng Tick.
             State.Tick++;
         }
 
-        private void TickFighting(FrameInput p1Input, FrameInput p2Input, int currentTick, int eventTick)
+        private void StepSimulation(
+            FrameInput p1Input,
+            FrameInput p2Input,
+            bool allowInputAndHits,
+            int currentTick,
+            int eventTick)
         {
             FighterState p1 = State.P1;
             FighterState p2 = State.P2;
@@ -86,9 +99,14 @@ namespace GamePK.Combat
             p1.WasBlockedInCurrentHitstop = false;
             p2.WasBlockedInCurrentHitstop = false;
 
-            // 4. Cập nhật Action (đòn đánh, hitstun, di chuyển giai đoạn 1).
-            UpdateActionAndVelocity(ref p1, 1, p1Input, State.P1InputHistory, _p1Moves, currentTick, eventTick);
-            UpdateActionAndVelocity(ref p2, 2, p2Input, State.P2InputHistory, _p2Moves, currentTick, eventTick);
+            int p1StartX = p1.X;
+            int p2StartX = p2.X;
+            InputHistory p1History = allowInputAndHits ? State.P1InputHistory : null;
+            InputHistory p2History = allowInputAndHits ? State.P2InputHistory : null;
+
+            // 4. Cập nhật Action (đòn đánh, hitstun, blockstun, ngã, di chuyển).
+            UpdateActionAndVelocity(ref p1, 1, p2StartX, p1Input, p1History, _p1Moves, currentTick, eventTick);
+            UpdateActionAndVelocity(ref p2, 2, p1StartX, p2Input, p2History, _p2Moves, currentTick, eventTick);
 
             int p1PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p1);
             int p2PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p2);
@@ -118,19 +136,22 @@ namespace GamePK.Combat
             p1.X = p1X;
             p2.X = p2X;
 
-            // 7 & 8. Dò trúng/đỡ, áp kết quả và kiểm tra K.O.
-            HitResolver.ResolveHitsAndKO(State, ref p1, ref p2, p1Input, p2Input, eventTick, _events);
+            // 7 & 8. Dò trúng/đỡ, áp kết quả và kiểm tra K.O. (chỉ trong Fighting).
+            if (allowInputAndHits)
+            {
+                HitResolver.ResolveHitsAndKO(State, ref p1, ref p2, p1Input, p2Input, eventTick, _events);
+            }
 
             // 9. Quay mặt: chỉ khi Standing, Crouching, JumpSquat, Landing.
             if (p1X != p2X)
             {
                 bool p1IsLeft = p1X < p2X;
-                if (CanUpdateFacing(p1.Action))
+                if (StageBounds.CanUpdateFacing(p1.Action))
                 {
                     p1.FacingRight = p1IsLeft;
                 }
 
-                if (CanUpdateFacing(p2.Action))
+                if (StageBounds.CanUpdateFacing(p2.Action))
                 {
                     p2.FacingRight = !p1IsLeft;
                 }
@@ -138,22 +159,30 @@ namespace GamePK.Combat
 
             State.P1 = p1;
             State.P2 = p2;
-
-            RoundFlow.AdvanceFightingTimer(State, Rules, eventTick, _events);
         }
 
         private void UpdateActionAndVelocity(
             ref FighterState fighter,
             int playerNumber,
+            int opponentX,
             FrameInput input,
             InputHistory history,
             MoveSet moveSet,
             int currentTick,
             int eventTick)
         {
+            if (fighter.Action == FighterAction.KoLaunched)
+            {
+                RoundFlow.AdvanceKoPostMatch(ref fighter, playerNumber, eventTick, _events);
+                return;
+            }
+
             switch (fighter.Action)
             {
                 case FighterAction.Airborne:
+                    AttackSystem.AdvanceAirborne(ref fighter, playerNumber, history, moveSet, currentTick, eventTick, _events);
+                    return;
+
                 case FighterAction.AirHitstun:
                     fighter.ActionTick++;
                     return;
@@ -179,11 +208,24 @@ namespace GamePK.Combat
                     }
                     return;
 
+                case FighterAction.KnockedDown:
+                    if (!AttackSystem.AdvanceKnockdown(ref fighter))
+                    {
+                        if (fighter.X != opponentX)
+                        {
+                            fighter.FacingRight = fighter.X < opponentX;
+                        }
+
+                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
+                    }
+                    return;
+
                 case FighterAction.JumpSquat:
                     if (fighter.ActionTick >= MoveConfig.JumpSquatTicks)
                     {
                         fighter.Action = FighterAction.Airborne;
                         fighter.ActionTick = 1;
+                        fighter.HasUsedAirAttack = false;
                         fighter.VelX = fighter.PendingJumpVelX;
                         fighter.VelY = MoveConfig.JumpVelocity;
                         fighter.PendingJumpVelX = 0;
@@ -238,8 +280,14 @@ namespace GamePK.Combat
             int eventTick)
         {
             int vertical = input.VerticalDirection;
+            bool holdingDown = vertical < 0;
 
-            if (vertical < 0)
+            if (AttackSystem.TryStartGroundAttack(ref fighter, playerNumber, history, moveSet, holdingDown, currentTick, eventTick, _events))
+            {
+                return;
+            }
+
+            if (holdingDown)
             {
                 if (fighter.Action != FighterAction.Crouching)
                 {
@@ -256,19 +304,13 @@ namespace GamePK.Combat
                 return;
             }
 
-            if (fighter.Action == FighterAction.Standing &&
-                AttackSystem.TryStartAttack(ref fighter, playerNumber, history, moveSet, currentTick, eventTick, _events))
-            {
-                return;
-            }
-
             if (vertical > 0)
             {
                 fighter.Action = FighterAction.JumpSquat;
                 fighter.ActionTick = 1;
                 fighter.VelX = 0;
                 fighter.VelY = 0;
-                fighter.PendingJumpVelX = ComputeJumpHorizontalVelocity(input, fighter.FacingRight);
+                fighter.PendingJumpVelX = StageBounds.ComputeJumpHorizontalVelocity(input, fighter.FacingRight);
                 return;
             }
 
@@ -282,13 +324,19 @@ namespace GamePK.Combat
                 fighter.ActionTick++;
             }
 
-            fighter.VelX = ComputeWalkVelocity(input, fighter.FacingRight);
+            fighter.VelX = StageBounds.ComputeWalkVelocity(input, fighter.FacingRight);
             fighter.VelY = 0;
         }
 
         private void IntegrateMovement(ref FighterState fighter, int playerNumber, int eventTick)
         {
-            if (fighter.Action == FighterAction.Airborne || fighter.Action == FighterAction.AirHitstun)
+            if (fighter.Action == FighterAction.KoLaunched ||
+                (fighter.Action == FighterAction.KnockedDown && fighter.Health <= 0))
+            {
+                return;
+            }
+
+            if (AttackSystem.IsAirborneState(fighter))
             {
                 fighter.Y += fighter.VelY;
                 fighter.VelY -= MoveConfig.Gravity;
@@ -299,6 +347,7 @@ namespace GamePK.Combat
                     fighter.Y = 0;
                     fighter.VelX = 0;
                     fighter.VelY = 0;
+                    AttackSystem.CancelAirAttackOnLanding(ref fighter);
                     fighter.Action = FighterAction.Landing;
                     fighter.ActionTick = 0;
 
@@ -316,46 +365,6 @@ namespace GamePK.Combat
             }
 
             fighter.X += fighter.VelX;
-        }
-
-        private static bool CanUpdateFacing(FighterAction action)
-        {
-            return action == FighterAction.Standing ||
-                   action == FighterAction.Crouching ||
-                   action == FighterAction.JumpSquat ||
-                   action == FighterAction.Landing;
-        }
-
-        private static int ComputeWalkVelocity(FrameInput input, bool facingRight)
-        {
-            int dir = input.HorizontalDirection;
-            if (dir == 0)
-            {
-                return 0;
-            }
-
-            int forwardDir = facingRight ? 1 : -1;
-            int speed = dir == forwardDir
-                ? MoveConfig.WalkForwardSpeed
-                : MoveConfig.WalkBackwardSpeed;
-
-            return dir * speed;
-        }
-
-        private static int ComputeJumpHorizontalVelocity(FrameInput input, bool facingRight)
-        {
-            int dir = input.HorizontalDirection;
-            if (dir == 0)
-            {
-                return 0;
-            }
-
-            int forwardDir = facingRight ? 1 : -1;
-            int speed = dir == forwardDir
-                ? MoveConfig.JumpForwardSpeed
-                : MoveConfig.JumpBackSpeed;
-
-            return dir * speed;
         }
     }
 }

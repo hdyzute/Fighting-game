@@ -116,5 +116,45 @@ namespace GamePK.Combat
 
             return x;
         }
+
+        internal static bool CanUpdateFacing(FighterAction action)
+        {
+            return action == FighterAction.Standing ||
+                   action == FighterAction.Crouching ||
+                   action == FighterAction.JumpSquat ||
+                   action == FighterAction.Landing;
+        }
+
+        internal static int ComputeWalkVelocity(FrameInput input, bool facingRight)
+        {
+            int dir = input.HorizontalDirection;
+            if (dir == 0)
+            {
+                return 0;
+            }
+
+            int forwardDir = facingRight ? 1 : -1;
+            int speed = dir == forwardDir
+                ? MoveConfig.WalkForwardSpeed
+                : MoveConfig.WalkBackwardSpeed;
+
+            return dir * speed;
+        }
+
+        internal static int ComputeJumpHorizontalVelocity(FrameInput input, bool facingRight)
+        {
+            int dir = input.HorizontalDirection;
+            if (dir == 0)
+            {
+                return 0;
+            }
+
+            int forwardDir = facingRight ? 1 : -1;
+            int speed = dir == forwardDir
+                ? MoveConfig.JumpForwardSpeed
+                : MoveConfig.JumpBackSpeed;
+
+            return dir * speed;
+        }
     }
 }

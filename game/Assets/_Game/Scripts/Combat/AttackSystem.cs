@@ -25,11 +25,19 @@ namespace GamePK.Combat
             return AttackPhase.Recovery;
         }
 
-        internal static bool TryStartAttack(
+        internal static bool IsAirborneState(FighterState fighter)
+        {
+            return fighter.Action == FighterAction.Airborne ||
+                   fighter.Action == FighterAction.AirHitstun ||
+                   (fighter.Action == FighterAction.Attacking && fighter.CurrentAttackStance == AttackStance.Airborne);
+        }
+
+        internal static bool TryStartGroundAttack(
             ref FighterState fighter,
             int playerNumber,
             InputHistory history,
             MoveSet moveSet,
+            bool isCrouching,
             int currentTick,
             int eventTick,
             List<CombatEvent> events)
@@ -39,18 +47,23 @@ namespace GamePK.Combat
                 return false;
             }
 
-            // Ưu tiên: Mạnh > Vừa > Nhẹ.
-            if (TryStartMove(ref fighter, playerNumber, history, moveSet.Heavy, InputButtons.Heavy, AttackStrength.Heavy, currentTick, eventTick, events))
+            MoveData heavy = isCrouching ? moveSet.CrouchHeavy : moveSet.Heavy;
+            MoveData medium = isCrouching ? moveSet.CrouchMedium : moveSet.Medium;
+            MoveData light = isCrouching ? moveSet.CrouchLight : moveSet.Light;
+            AttackStance stance = isCrouching ? AttackStance.Crouching : AttackStance.Standing;
+
+            // Ưu tiên: Mạnh > Vừa > Nhẹ. Ô null thì bỏ qua, không thay bằng đòn đứng.
+            if (TryStartMove(ref fighter, playerNumber, history, heavy, InputButtons.Heavy, AttackStrength.Heavy, stance, currentTick, eventTick, events))
             {
                 return true;
             }
 
-            if (TryStartMove(ref fighter, playerNumber, history, moveSet.Medium, InputButtons.Medium, AttackStrength.Medium, currentTick, eventTick, events))
+            if (TryStartMove(ref fighter, playerNumber, history, medium, InputButtons.Medium, AttackStrength.Medium, stance, currentTick, eventTick, events))
             {
                 return true;
             }
 
-            if (TryStartMove(ref fighter, playerNumber, history, moveSet.Light, InputButtons.Light, AttackStrength.Light, currentTick, eventTick, events))
+            if (TryStartMove(ref fighter, playerNumber, history, light, InputButtons.Light, AttackStrength.Light, stance, currentTick, eventTick, events))
             {
                 return true;
             }
@@ -58,14 +71,55 @@ namespace GamePK.Combat
             return false;
         }
 
+        internal static void AdvanceAirborne(
+            ref FighterState fighter,
+            int playerNumber,
+            InputHistory history,
+            MoveSet moveSet,
+            int currentTick,
+            int eventTick,
+            List<CombatEvent> events)
+        {
+            if (!fighter.HasUsedAirAttack && moveSet != null && history != null)
+            {
+                if (TryStartMove(ref fighter, playerNumber, history, moveSet.AirHeavy, InputButtons.Heavy, AttackStrength.Heavy, AttackStance.Airborne, currentTick, eventTick, events) ||
+                    TryStartMove(ref fighter, playerNumber, history, moveSet.AirMedium, InputButtons.Medium, AttackStrength.Medium, AttackStance.Airborne, currentTick, eventTick, events) ||
+                    TryStartMove(ref fighter, playerNumber, history, moveSet.AirLight, InputButtons.Light, AttackStrength.Light, AttackStance.Airborne, currentTick, eventTick, events))
+                {
+                    fighter.HasUsedAirAttack = true;
+                    return;
+                }
+            }
+
+            fighter.ActionTick++;
+        }
+
         internal static bool AdvanceAttack(ref FighterState fighter)
         {
+            if (fighter.CurrentAttackStance == AttackStance.Airborne)
+            {
+                if (fighter.CurrentMove == null || fighter.ActionTick >= fighter.CurrentMove.TotalTicks)
+                {
+                    fighter.Action = FighterAction.Airborne;
+                    fighter.ActionTick = 1;
+                    fighter.CurrentMove = null;
+                    fighter.CurrentMoveStrength = AttackStrength.None;
+                    fighter.CurrentAttackStance = AttackStance.Standing;
+                    fighter.HasHitCurrentMove = false;
+                    return true;
+                }
+
+                fighter.ActionTick++;
+                return true;
+            }
+
             if (fighter.CurrentMove == null || fighter.ActionTick >= fighter.CurrentMove.TotalTicks)
             {
                 fighter.Action = FighterAction.Standing;
                 fighter.ActionTick = 0;
                 fighter.CurrentMove = null;
                 fighter.CurrentMoveStrength = AttackStrength.None;
+                fighter.CurrentAttackStance = AttackStance.Standing;
                 fighter.HasHitCurrentMove = false;
                 fighter.VelX = 0;
                 fighter.VelY = 0;
@@ -85,10 +139,7 @@ namespace GamePK.Combat
                 fighter.Action = FighterAction.Standing;
                 fighter.ActionTick = 0;
                 fighter.HitstunDuration = 0;
-                fighter.PushbackTicksRemaining = 0;
-                fighter.PushbackPerTick = 0;
-                fighter.PushbackFirstTickExtra = 0;
-                fighter.PushbackDir = 0;
+                ClearPushback(ref fighter);
                 fighter.VelX = 0;
                 fighter.VelY = 0;
                 return false;
@@ -108,10 +159,7 @@ namespace GamePK.Combat
                 fighter.ActionTick = 0;
                 fighter.BlockstunDuration = 0;
                 fighter.IsCrouchBlocking = false;
-                fighter.PushbackTicksRemaining = 0;
-                fighter.PushbackPerTick = 0;
-                fighter.PushbackFirstTickExtra = 0;
-                fighter.PushbackDir = 0;
+                ClearPushback(ref fighter);
                 fighter.VelX = 0;
                 fighter.VelY = 0;
                 return false;
@@ -124,10 +172,48 @@ namespace GamePK.Combat
             return true;
         }
 
+        internal static bool AdvanceKnockdown(ref FighterState fighter)
+        {
+            // K.O. nằm luôn, không đứng dậy.
+            if (fighter.Health <= 0 || fighter.KnockdownDuration <= 0)
+            {
+                fighter.VelX = 0;
+                fighter.VelY = 0;
+                return true;
+            }
+
+            if (fighter.ActionTick >= fighter.KnockdownDuration)
+            {
+                fighter.Action = FighterAction.Standing;
+                fighter.ActionTick = 0;
+                fighter.KnockdownDuration = 0;
+                ClearPushback(ref fighter);
+                fighter.VelX = 0;
+                fighter.VelY = 0;
+                return false;
+            }
+
+            fighter.ActionTick++;
+            fighter.VelX = 0;
+            fighter.VelY = 0;
+            return true;
+        }
+
+        internal static void CancelAirAttackOnLanding(ref FighterState fighter)
+        {
+            fighter.CurrentMove = null;
+            fighter.CurrentMoveStrength = AttackStrength.None;
+            fighter.CurrentAttackStance = AttackStance.Standing;
+            fighter.HasHitCurrentMove = false;
+            fighter.HasUsedAirAttack = false;
+        }
+
         internal static int ConsumePushbackDelta(ref FighterState fighter)
         {
-            bool inStun = fighter.Action == FighterAction.Hitstun || fighter.Action == FighterAction.Blockstun;
-            if (!inStun || fighter.PushbackTicksRemaining <= 0)
+            bool inPushbackState = fighter.Action == FighterAction.Hitstun ||
+                                   fighter.Action == FighterAction.Blockstun ||
+                                   fighter.Action == FighterAction.KnockedDown;
+            if (!inPushbackState || fighter.PushbackTicksRemaining <= 0)
             {
                 return 0;
             }
@@ -148,7 +234,7 @@ namespace GamePK.Combat
             if (p1Delta != 0)
             {
                 int target = p1X + p1Delta;
-                int clamped = ClampStageX(target);
+                int clamped = StageBounds.ClampToStage(target);
                 p1Unapplied = target - clamped;
                 p1X = clamped;
             }
@@ -157,7 +243,7 @@ namespace GamePK.Combat
             if (p2Delta != 0)
             {
                 int target = p2X + p2Delta;
-                int clamped = ClampStageX(target);
+                int clamped = StageBounds.ClampToStage(target);
                 p2Unapplied = target - clamped;
                 p2X = clamped;
             }
@@ -180,6 +266,7 @@ namespace GamePK.Combat
             MoveData move,
             InputButtons button,
             AttackStrength strength,
+            AttackStance stance,
             int currentTick,
             int eventTick,
             List<CombatEvent> events)
@@ -199,10 +286,15 @@ namespace GamePK.Combat
             fighter.ActionTick = 1;
             fighter.CurrentMove = move;
             fighter.CurrentMoveStrength = strength;
+            fighter.CurrentAttackStance = stance;
             fighter.HasHitCurrentMove = false;
-            fighter.VelX = 0;
-            fighter.VelY = 0;
             fighter.LastConsumedAttackTick = pressTick;
+
+            if (stance != AttackStance.Airborne)
+            {
+                fighter.VelX = 0;
+                fighter.VelY = 0;
+            }
 
             events.Add(new CombatEvent(
                 CombatEventType.AttackStarted,
@@ -216,19 +308,12 @@ namespace GamePK.Combat
             return true;
         }
 
-        private static int ClampStageX(int x)
+        private static void ClearPushback(ref FighterState fighter)
         {
-            if (x < MoveConfig.StageMinX)
-            {
-                return MoveConfig.StageMinX;
-            }
-
-            if (x > MoveConfig.StageMaxX)
-            {
-                return MoveConfig.StageMaxX;
-            }
-
-            return x;
+            fighter.PushbackTicksRemaining = 0;
+            fighter.PushbackPerTick = 0;
+            fighter.PushbackFirstTickExtra = 0;
+            fighter.PushbackDir = 0;
         }
     }
 }

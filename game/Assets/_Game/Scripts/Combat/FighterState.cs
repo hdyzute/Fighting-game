@@ -12,7 +12,9 @@ namespace GamePK.Combat
         public int Health { get; internal set; }
         public MoveData CurrentMove { get; internal set; }
         public AttackStrength CurrentMoveStrength { get; internal set; }
+        public AttackStance CurrentAttackStance { get; internal set; }
         public bool HasHitCurrentMove { get; internal set; }
+        public bool HasUsedAirAttack { get; internal set; }
         public bool WasHitInCurrentHitstop { get; internal set; }
         public bool WasBlockedInCurrentHitstop { get; internal set; }
         public bool IsCrouchBlocking { get; internal set; }
@@ -20,6 +22,7 @@ namespace GamePK.Combat
         internal int PendingJumpVelX { get; set; }
         internal int HitstunDuration { get; set; }
         internal int BlockstunDuration { get; set; }
+        internal int KnockdownDuration { get; set; }
         internal int LastConsumedAttackTick { get; set; }
         internal int PushbackTicksRemaining { get; set; }
         internal int PushbackPerTick { get; set; }
@@ -38,13 +41,16 @@ namespace GamePK.Combat
             Health = CombatConfig.MaxHealth;
             CurrentMove = null;
             CurrentMoveStrength = AttackStrength.None;
+            CurrentAttackStance = AttackStance.Standing;
             HasHitCurrentMove = false;
+            HasUsedAirAttack = false;
             WasHitInCurrentHitstop = false;
             WasBlockedInCurrentHitstop = false;
             IsCrouchBlocking = false;
             PendingJumpVelX = 0;
             HitstunDuration = 0;
             BlockstunDuration = 0;
+            KnockdownDuration = 0;
             LastConsumedAttackTick = -1;
             PushbackTicksRemaining = 0;
             PushbackPerTick = 0;

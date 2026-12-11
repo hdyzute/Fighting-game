@@ -14,6 +14,7 @@ namespace GamePK.Combat
         public int Blockstun { get; }
         public int BlockHitstop { get; }
         public int BlockPushback { get; }
+        public bool Knockdown { get; }
 
         public int ActiveStartTick => Startup;
         public int ActiveEndTick => Startup + Active - 1;
@@ -28,7 +29,7 @@ namespace GamePK.Combat
             int hitstop,
             int pushback,
             Box hitbox)
-            : this(startup, active, recovery, damage, hitstun, hitstop, pushback, hitbox, HitLevel.Mid, hitstun, hitstop, pushback)
+            : this(startup, active, recovery, damage, hitstun, hitstop, pushback, hitbox, HitLevel.Mid, hitstun, hitstop, pushback, false)
         {
         }
 
@@ -44,7 +45,8 @@ namespace GamePK.Combat
             HitLevel hitLevel,
             int blockstun,
             int blockHitstop,
-            int blockPushback)
+            int blockPushback,
+            bool knockdown = false)
         {
             Startup = startup;
             Active = active;
@@ -58,6 +60,7 @@ namespace GamePK.Combat
             Blockstun = blockstun;
             BlockHitstop = blockHitstop;
             BlockPushback = blockPushback;
+            Knockdown = knockdown;
         }
     }
 }
