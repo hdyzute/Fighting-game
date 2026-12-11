@@ -10,9 +10,11 @@ namespace GamePK.Combat
         public int VelX { get; internal set; }
         public int VelY { get; internal set; }
         public int Health { get; internal set; }
+        public int Meter { get; internal set; }
         public MoveData CurrentMove { get; internal set; }
         public AttackStrength CurrentMoveStrength { get; internal set; }
         public AttackStance CurrentAttackStance { get; internal set; }
+        public MoveKind CurrentMoveKind { get; internal set; }
         public bool HasHitCurrentMove { get; internal set; }
         public bool HasUsedAirAttack { get; internal set; }
         public bool WasHitInCurrentHitstop { get; internal set; }
@@ -49,9 +51,11 @@ namespace GamePK.Combat
             VelX = 0;
             VelY = 0;
             Health = CombatConfig.MaxHealth;
+            Meter = 0;
             CurrentMove = null;
             CurrentMoveStrength = AttackStrength.None;
             CurrentAttackStance = AttackStance.Standing;
+            CurrentMoveKind = MoveKind.None;
             HasHitCurrentMove = false;
             HasUsedAirAttack = false;
             WasHitInCurrentHitstop = false;

@@ -33,5 +33,22 @@ namespace GamePK.Combat
         public const int TrainingKoResetTicks = 60;
         public const int DummyBlockAfterHitResetTicks = 60;
         public const int DummyThrowTechAnimTick = 3;
+
+        public const int MaxMeter = 1000;
+        public const int SuperFreezeTicks = 40;
+        public const int SuperComboMinPercent = 50;
+        public const int NormalComboMinPercent = 30;
+
+        public const int MeterNormalHitAttacker = 50;
+        public const int MeterNormalHitDefender = 25;
+        public const int MeterNormalBlockAttacker = 25;
+        public const int MeterNormalBlockDefender = 12;
+        public const int MeterSpecialHitAttacker = 80;
+        public const int MeterSpecialHitDefender = 40;
+        public const int MeterSpecialBlockAttacker = 40;
+        public const int MeterSpecialBlockDefender = 20;
+        public const int MeterSpecialStart = 20;
+        public const int MeterThrowHitAttacker = 80;
+        public const int MeterThrowHitDefender = 40;
     }
 }

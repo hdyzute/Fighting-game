@@ -96,6 +96,22 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Bottom Super Meter Bar -->
+        <ui:VisualElement name="meter-bar" class="meter-bar" picking-mode="Ignore">
+            <ui:VisualElement name="p1-meter-col" class="meter-col meter-col--p1" picking-mode="Ignore">
+                <ui:Label name="p1-super-label" text="SUPER" class="super-ready-label" picking-mode="Ignore" />
+                <ui:VisualElement name="p1-meter-frame" class="meter-frame" picking-mode="Ignore">
+                    <ui:VisualElement name="p1-meter-fill" class="meter-fill meter-fill--p1" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="p2-meter-col" class="meter-col meter-col--p2" picking-mode="Ignore">
+                <ui:Label name="p2-super-label" text="SUPER" class="super-ready-label" picking-mode="Ignore" />
+                <ui:VisualElement name="p2-meter-frame" class="meter-frame" picking-mode="Ignore">
+                    <ui:VisualElement name="p2-meter-fill" class="meter-fill meter-fill--p2" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Center Announcement Overlay -->
         <ui:VisualElement name="announcement-container" class="announcement-container" picking-mode="Ignore">
             <ui:VisualElement name="announcement-box" class="announcement-box" picking-mode="Ignore">

@@ -18,6 +18,10 @@ namespace GamePK.EditorTools
         public const string AirLightAssetPath = MovesFolder + "/AirLight.asset";
         public const string AirMediumAssetPath = MovesFolder + "/AirMedium.asset";
         public const string AirHeavyAssetPath = MovesFolder + "/AirHeavy.asset";
+        public const string ProjectileAssetPath = MovesFolder + "/Projectile.asset";
+        public const string RushAssetPath = MovesFolder + "/Rush.asset";
+        public const string AntiAirAssetPath = MovesFolder + "/AntiAir.asset";
+        public const string SuperAssetPath = MovesFolder + "/Super.asset";
 
         [MenuItem("GamePK/Build Move Assets")]
         public static void Build()
@@ -93,6 +97,40 @@ namespace GamePK.EditorTools
                 hitLevel: HitLevel.High, blockstun: 18, blockHitstop: 9, blockPushback: 600,
                 hitboxX: 450, hitboxY: -350, hitboxWidth: 700, hitboxHeight: 500, knockdown: false);
 
+            // Chiêu đặc biệt và Tuyệt kỹ (chỉ tạo mới, không ghi đè file đã có)
+            dirty |= CreateOrMigrateMove(
+                ProjectileAssetPath,
+                startup: 12, active: 1, recovery: 32,
+                damage: 600, hitstun: 20, hitstop: 8, pushback: 400,
+                hitLevel: HitLevel.Mid, blockstun: 18, blockHitstop: 6, blockPushback: 500,
+                hitboxX: 500, hitboxY: 900, hitboxWidth: 400, hitboxHeight: 400, knockdown: false,
+                projectileSpawnTick: 12, projectileSpawnOffsetX: 500, projectileSpawnY: 900,
+                projectileWidth: 400, projectileHeight: 400, projectileSpeed: 90);
+
+            dirty |= CreateOrMigrateMove(
+                RushAssetPath,
+                startup: 14, active: 4, recovery: 22,
+                damage: 800, hitstun: 0, hitstop: 11, pushback: 700,
+                hitLevel: HitLevel.Mid, blockstun: 16, blockHitstop: 9, blockPushback: 800,
+                hitboxX: 400, hitboxY: 700, hitboxWidth: 600, hitboxHeight: 500, knockdown: true,
+                forwardSpeed: 100, forwardStartTick: 3, forwardEndTick: 17);
+
+            dirty |= CreateOrMigrateMove(
+                AntiAirAssetPath,
+                startup: 4, active: 8, recovery: 30,
+                damage: 1000, hitstun: 0, hitstop: 12, pushback: 500,
+                hitLevel: HitLevel.Mid, blockstun: 15, blockHitstop: 8, blockPushback: 600,
+                hitboxX: 300, hitboxY: 600, hitboxWidth: 500, hitboxHeight: 1400, knockdown: true,
+                invulnerableTicks: 6);
+
+            dirty |= CreateOrMigrateMove(
+                SuperAssetPath,
+                startup: 4, active: 12, recovery: 40,
+                damage: 2500, hitstun: 0, hitstop: 20, pushback: 1000,
+                hitLevel: HitLevel.Mid, blockstun: 30, blockHitstop: 12, blockPushback: 1200,
+                hitboxX: 1650, hitboxY: 500, hitboxWidth: 2700, hitboxHeight: 900, knockdown: true,
+                invulnerableTicks: 8);
+
             if (dirty)
             {
                 AssetDatabase.SaveAssets();
@@ -120,7 +158,17 @@ namespace GamePK.EditorTools
             int hitboxWidth,
             int hitboxHeight,
             bool knockdown,
-            int migratePushbackFrom = -1)
+            int migratePushbackFrom = -1,
+            int invulnerableTicks = 0,
+            int forwardSpeed = 0,
+            int forwardStartTick = 0,
+            int forwardEndTick = 0,
+            int projectileSpawnTick = 0,
+            int projectileSpawnOffsetX = 0,
+            int projectileSpawnY = 0,
+            int projectileWidth = 0,
+            int projectileHeight = 0,
+            int projectileSpeed = 0)
         {
             MoveAsset existing = AssetDatabase.LoadAssetAtPath<MoveAsset>(assetPath);
             if (existing != null)
@@ -175,6 +223,16 @@ namespace GamePK.EditorTools
             asset.HitboxY = hitboxY;
             asset.HitboxWidth = hitboxWidth;
             asset.HitboxHeight = hitboxHeight;
+            asset.InvulnerableTicks = invulnerableTicks;
+            asset.ForwardSpeed = forwardSpeed;
+            asset.ForwardStartTick = forwardStartTick;
+            asset.ForwardEndTick = forwardEndTick;
+            asset.ProjectileSpawnTick = projectileSpawnTick;
+            asset.ProjectileSpawnOffsetX = projectileSpawnOffsetX;
+            asset.ProjectileSpawnY = projectileSpawnY;
+            asset.ProjectileWidth = projectileWidth;
+            asset.ProjectileHeight = projectileHeight;
+            asset.ProjectileSpeed = projectileSpeed;
 
             AssetDatabase.CreateAsset(asset, assetPath);
             Debug.Log($"[MoveAssetBuilder] Created {assetPath}");

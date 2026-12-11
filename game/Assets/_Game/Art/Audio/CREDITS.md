@@ -13,6 +13,7 @@ Tất cả file âm thanh trong thư mục này thuộc phạm vi công cộng t
   - `impactMetal_heavy_000.ogg`, `impactMetal_heavy_001.ogg` (K.O.)
   - `impactMetal_light_000.ogg`, `impactMetal_light_001.ogg`, `impactMetal_light_002.ogg` (đỡ đòn)
   - `impactSoft_heavy_000.ogg`, `impactSoft_heavy_001.ogg`, `impactSoft_heavy_002.ogg` (ngã xuống đất)
+  - `impactBell_heavy_000.ogg`, `impactBell_heavy_001.ogg` (nạp lực tuyệt kỹ)
 
 ## 2. RPG Audio — Kenney
 - **Tác giả:** Kenney (https://kenney.nl)
@@ -20,6 +21,7 @@ Tất cả file âm thanh trong thư mục này thuộc phạm vi công cộng t
 - **Giấy phép:** CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
 - **Các file sử dụng:**
   - `knifeSlice.ogg`, `knifeSlice2.ogg`, `chop.ogg` (tiếng vung đòn)
+  - `drawKnife1.ogg`, `drawKnife2.ogg` (phát chiêu đặc biệt / chưởng)
 
 ## 3. Voiceover Pack: Fighter — Kenney
 - **Tác giả:** Kenney (https://kenney.nl)

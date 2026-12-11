@@ -16,6 +16,8 @@ namespace GamePK.Runtime
         [SerializeField] private AudioClip[] blockClips;
         [SerializeField] private AudioClip[] koClips;
         [SerializeField] private AudioClip[] knockdownClips;
+        [SerializeField] private AudioClip[] specialCastClips;
+        [SerializeField] private AudioClip[] superChargeClips;
 
         [Header("Announcer Voiceover")]
         [SerializeField] private AudioClip round1Clip;
@@ -35,6 +37,8 @@ namespace GamePK.Runtime
         private int _blockCursor;
         private int _koCursor;
         private int _knockdownCursor;
+        private int _specialCastCursor;
+        private int _superChargeCursor;
 
         private void Awake()
         {
@@ -111,6 +115,15 @@ namespace GamePK.Runtime
                     break;
                 case CombatEventType.ThrowTech:
                     PlayBlock(AttackStrength.Heavy);
+                    break;
+                case CombatEventType.ProjectileSpawned:
+                    PlayNext(specialCastClips, ref _specialCastCursor, 0.85f);
+                    break;
+                case CombatEventType.ProjectileClash:
+                    PlayBlock(AttackStrength.Medium);
+                    break;
+                case CombatEventType.SuperActivated:
+                    PlayNext(superChargeClips, ref _superChargeCursor, 1.0f);
                     break;
             }
         }

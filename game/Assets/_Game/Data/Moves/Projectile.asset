@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79b95d323add43340b8e64b856ba97fa, type: 3}
+  m_Name: Projectile
+  m_EditorClassIdentifier: GamePK.Runtime::GamePK.Runtime.MoveAsset
+  Startup: 12
+  Active: 1
+  Recovery: 32
+  Damage: 600
+  Hitstun: 20
+  Hitstop: 8
+  Pushback: 400
+  Knockdown: 0
+  HitLevel: 0
+  Blockstun: 18
+  BlockHitstop: 6
+  BlockPushback: 500
+  HitboxX: 500
+  HitboxY: 900
+  HitboxWidth: 400
+  HitboxHeight: 400
+  InvulnerableTicks: 0
+  ForwardSpeed: 0
+  ForwardStartTick: 0
+  ForwardEndTick: 0
+  ProjectileSpawnTick: 12
+  ProjectileSpawnOffsetX: 500
+  ProjectileSpawnY: 900
+  ProjectileWidth: 400
+  ProjectileHeight: 400
+  ProjectileSpeed: 90

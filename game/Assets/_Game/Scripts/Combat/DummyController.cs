@@ -120,13 +120,13 @@ namespace GamePK.Combat
                     return new FrameInput(ComputeBackButton(p1, p2) | InputButtons.Down);
 
                 case DummyMode.BlockAll:
-                    return ComputeBlockAllInput(p1, p2);
+                    return ComputeBlockAllInput(state);
 
                 case DummyMode.BlockAfterFirstHit:
-                    return _blockAfterHitActive ? ComputeBlockAllInput(p1, p2) : default;
+                    return _blockAfterHitActive ? ComputeBlockAllInput(state) : default;
 
                 case DummyMode.RandomBlock:
-                    return _randomBlockDecision ? ComputeBlockAllInput(p1, p2) : default;
+                    return _randomBlockDecision ? ComputeBlockAllInput(state) : default;
 
                 case DummyMode.Off:
                 default:
@@ -218,14 +218,23 @@ namespace GamePK.Combat
             return x;
         }
 
-        private static FrameInput ComputeBlockAllInput(FighterState p1, FighterState p2)
+        private static FrameInput ComputeBlockAllInput(MatchState state)
         {
+            FighterState p1 = state.P1;
+            FighterState p2 = state.P2;
             bool p1Attacking = p1.Action == FighterAction.Attacking && p1.CurrentMove != null;
             bool p2InBlockstun = p2.Action == FighterAction.Blockstun;
+            bool projectileNear = state.P1Projectile.Active &&
+                                  System.Math.Abs(state.P1Projectile.X - p2.X) <= 850;
 
-            if (!p1Attacking && !p2InBlockstun)
+            if (!p1Attacking && !p2InBlockstun && !projectileNear)
             {
                 return default;
+            }
+
+            if (projectileNear && !p1Attacking && !p2InBlockstun)
+            {
+                return new FrameInput(state.P1Projectile.FacingRight ? InputButtons.Left : InputButtons.Right);
             }
 
             InputButtons back = ComputeBackButton(p1, p2);

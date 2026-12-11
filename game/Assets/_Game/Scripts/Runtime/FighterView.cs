@@ -20,6 +20,7 @@ namespace GamePK.Runtime
         [SerializeField] private Material blockShieldMaterial;
 
         private CombatVisualOverlay _overlay;
+        private SpecialEffectsView _specialEffects;
         private SwordVisual _p1Sword;
         private SwordVisual _p2Sword;
         private GameObject _p1BlockShield;
@@ -32,7 +33,8 @@ namespace GamePK.Runtime
 
         private float _p1Squash;
         private float _p2Squash;
-        private Vector3 _cameraBasePosition;
+        private Vector3 _cameraDefaultPosition;
+        private Vector3 _cameraCurrentPosition;
         private bool _initialized;
 
         public void EnsureInitialized()
@@ -44,6 +46,7 @@ namespace GamePK.Runtime
 
             _initialized = true;
             _overlay = new CombatVisualOverlay();
+            _specialEffects = new SpecialEffectsView();
 
             _p1Sword = gameObject.AddComponent<SwordVisual>();
             _p1Sword.Initialize("P1", new Color(0.20f, 0.65f, 1.0f, 1f), swordTrailMaterial);
@@ -74,13 +77,15 @@ namespace GamePK.Runtime
 
             if (cameraTransform != null)
             {
-                _cameraBasePosition = cameraTransform.position;
+                _cameraDefaultPosition = cameraTransform.position;
+                _cameraCurrentPosition = cameraTransform.position;
             }
         }
 
         private void OnDestroy()
         {
             _overlay?.Dispose();
+            _specialEffects?.Dispose();
             if (_p1BlockShield != null) Destroy(_p1BlockShield);
             if (_p2BlockShield != null) Destroy(_p2BlockShield);
             if (_runtimeShieldMat != null) Destroy(_runtimeShieldMat);
@@ -105,6 +110,7 @@ namespace GamePK.Runtime
             _p2Squash = 0f;
             _p1Sword?.ResetVisual();
             _p2Sword?.ResetVisual();
+            _specialEffects?.ResetAll();
 
             SyncVisuals(state, default, default, settings, showDebugBoxes);
             SnapCamera(state);
@@ -123,6 +129,7 @@ namespace GamePK.Runtime
             UpdateSquashRecovery(state, settings, rawDeltaTime);
             SyncVisuals(state, p1Input, p2Input, settings, showDebugBoxes);
             UpdateCamera(state, cameraShake, rawDeltaTime);
+            _specialEffects?.UpdateEffects(state, cameraTransform, rawDeltaTime);
         }
 
         private void UpdateSquashRecovery(MatchState state, FeelSettings settings, float deltaTime)
@@ -238,22 +245,39 @@ namespace GamePK.Runtime
 
                 target.localScale = new Vector3(scaleX, scaleY, scaleZ);
 
+                float visualOffsetY = 0f;
                 if (fighter.Action == FighterAction.KoLaunched)
                 {
                     float tumbleDeg = Mathf.Clamp(fighter.ActionTick * 4.5f, 0f, 85f);
                     target.rotation = Quaternion.Euler(0f, 0f, fighter.FacingRight ? tumbleDeg : -tumbleDeg);
+                }
+                else if (fighter.Action == FighterAction.Attacking &&
+                         fighter.CurrentMoveKind == MoveKind.SpecialRush &&
+                         fighter.CurrentMove != null &&
+                         fighter.ActionTick >= fighter.CurrentMove.ForwardStartTick &&
+                         fighter.ActionTick <= fighter.CurrentMove.ForwardEndTick)
+                {
+                    target.rotation = Quaternion.Euler(0f, 0f, -facingSign * 24f);
+                }
+                else if (fighter.Action == FighterAction.Attacking &&
+                         fighter.CurrentMoveKind == MoveKind.SpecialAntiAir &&
+                         fighter.CurrentMove != null)
+                {
+                    float riseT = Mathf.Clamp01(fighter.ActionTick / (float)(fighter.CurrentMove.ActiveEndTick + 6));
+                    visualOffsetY = Mathf.Sin(riseT * Mathf.PI) * 0.85f;
+                    target.rotation = Quaternion.Euler(0f, 0f, -facingSign * 10f);
                 }
                 else
                 {
                     target.rotation = Quaternion.identity;
                 }
 
-                target.position = new Vector3(xMeters + forwardLeanOffset, yMeters + scaleY, 0f);
+                target.position = new Vector3(xMeters + forwardLeanOffset, yMeters + visualOffsetY + scaleY, 0f);
             }
 
             if (renderer != null && _overlay != null)
             {
-                bool flashWhite = inHitstop && fighter.WasHitInCurrentHitstop;
+                bool flashWhite = (inHitstop && fighter.WasHitInCurrentHitstop) || SpecialSystem.IsInvulnerable(fighter);
                 renderer.sharedMaterial = flashWhite ? _overlay.HitFlashMaterial : baseMaterial;
             }
 
@@ -315,8 +339,8 @@ namespace GamePK.Runtime
                 return;
             }
 
-            _cameraBasePosition.x = ComputeTargetCameraX(state);
-            cameraTransform.position = _cameraBasePosition;
+            _cameraCurrentPosition = new Vector3(ComputeTargetCameraX(state), _cameraDefaultPosition.y, _cameraDefaultPosition.z);
+            cameraTransform.position = _cameraCurrentPosition;
         }
 
         private void UpdateCamera(MatchState state, CameraShake cameraShake, float deltaTime)
@@ -326,12 +350,18 @@ namespace GamePK.Runtime
                 return;
             }
 
-            float targetX = ComputeTargetCameraX(state);
+            Vector3 normalTarget = new Vector3(ComputeTargetCameraX(state), _cameraDefaultPosition.y, _cameraDefaultPosition.z);
+            Vector3 targetPos = normalTarget;
+            if (_specialEffects != null && _specialEffects.TryGetSuperCameraTarget(state, normalTarget, out Vector3 zoomTarget))
+            {
+                targetPos = zoomTarget;
+            }
+
             float t = 1f - Mathf.Exp(-cameraFollowSpeed * deltaTime);
-            _cameraBasePosition.x = Mathf.Lerp(_cameraBasePosition.x, targetX, t);
+            _cameraCurrentPosition = Vector3.Lerp(_cameraCurrentPosition, targetPos, t);
 
             Vector3 shakeOffset = cameraShake != null ? cameraShake.SampleOffset(deltaTime) : Vector3.zero;
-            cameraTransform.position = _cameraBasePosition + shakeOffset;
+            cameraTransform.position = _cameraCurrentPosition + shakeOffset;
         }
 
         private static float ComputeTargetCameraX(MatchState state)

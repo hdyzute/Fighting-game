@@ -272,6 +272,16 @@ namespace GamePK.EditorTools
                 AudioFolder + "/impactSoft_heavy_001.ogg",
                 AudioFolder + "/impactSoft_heavy_002.ogg"
             });
+            AssignAudioClips(serializedAudio, "specialCastClips", new[]
+            {
+                AudioFolder + "/drawKnife1.ogg",
+                AudioFolder + "/drawKnife2.ogg"
+            });
+            AssignAudioClips(serializedAudio, "superChargeClips", new[]
+            {
+                AudioFolder + "/impactBell_heavy_000.ogg",
+                AudioFolder + "/impactBell_heavy_001.ogg"
+            });
             AssignAudioClip(serializedAudio, "round1Clip", AudioFolder + "/round_1.ogg");
             AssignAudioClip(serializedAudio, "round2Clip", AudioFolder + "/round_2.ogg");
             AssignAudioClip(serializedAudio, "finalRoundClip", AudioFolder + "/final_round.ogg");
@@ -292,6 +302,10 @@ namespace GamePK.EditorTools
             AssignMoveAsset(serializedRunner, "airLightMove", MoveAssetBuilder.AirLightAssetPath);
             AssignMoveAsset(serializedRunner, "airMediumMove", MoveAssetBuilder.AirMediumAssetPath);
             AssignMoveAsset(serializedRunner, "airHeavyMove", MoveAssetBuilder.AirHeavyAssetPath);
+            AssignMoveAsset(serializedRunner, "projectileMove", MoveAssetBuilder.ProjectileAssetPath);
+            AssignMoveAsset(serializedRunner, "rushMove", MoveAssetBuilder.RushAssetPath);
+            AssignMoveAsset(serializedRunner, "antiAirMove", MoveAssetBuilder.AntiAirAssetPath);
+            AssignMoveAsset(serializedRunner, "superMove", MoveAssetBuilder.SuperAssetPath);
             serializedRunner.FindProperty("feelSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FeelSettings>(FeelSettingsBuilder.FeelSettingsAssetPath);
             serializedRunner.FindProperty("fighterView").objectReferenceValue = fighterView;
             serializedRunner.FindProperty("debugHud").objectReferenceValue = debugHud;

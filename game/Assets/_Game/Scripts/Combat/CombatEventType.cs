@@ -15,6 +15,9 @@ namespace GamePK.Combat
         MatchWon,
         ThrowGrab,
         ThrowTech,
-        ThrowLand
+        ThrowLand,
+        ProjectileSpawned,
+        ProjectileClash,
+        SuperActivated
     }
 }

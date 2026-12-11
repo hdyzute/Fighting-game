@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79b95d323add43340b8e64b856ba97fa, type: 3}
+  m_Name: AntiAir
+  m_EditorClassIdentifier: GamePK.Runtime::GamePK.Runtime.MoveAsset
+  Startup: 4
+  Active: 8
+  Recovery: 30
+  Damage: 1000
+  Hitstun: 0
+  Hitstop: 12
+  Pushback: 500
+  Knockdown: 1
+  HitLevel: 0
+  Blockstun: 15
+  BlockHitstop: 8
+  BlockPushback: 600
+  HitboxX: 300
+  HitboxY: 600
+  HitboxWidth: 500
+  HitboxHeight: 1400
+  InvulnerableTicks: 6
+  ForwardSpeed: 0
+  ForwardStartTick: 0
+  ForwardEndTick: 0
+  ProjectileSpawnTick: 0
+  ProjectileSpawnOffsetX: 0
+  ProjectileSpawnY: 0
+  ProjectileWidth: 0
+  ProjectileHeight: 0
+  ProjectileSpeed: 0

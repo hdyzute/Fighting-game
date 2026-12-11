@@ -87,7 +87,7 @@ namespace GamePK.Runtime
         private void RecordP1InputChange(FrameInput input)
         {
             int dir = 5 + input.HorizontalDirection + input.VerticalDirection * 3;
-            InputButtons atk = input.Buttons & (InputButtons.Light | InputButtons.Medium | InputButtons.Heavy);
+            InputButtons atk = input.Buttons & (InputButtons.Light | InputButtons.Medium | InputButtons.Heavy | InputButtons.Special | InputButtons.Super);
 
             if (!_hasRecordedInput)
             {
@@ -119,8 +119,10 @@ namespace GamePK.Runtime
             bool l = (atk & InputButtons.Light) != 0;
             bool m = (atk & InputButtons.Medium) != 0;
             bool h = (atk & InputButtons.Heavy) != 0;
+            bool sp = (atk & InputButtons.Special) != 0;
+            bool su = (atk & InputButtons.Super) != 0;
 
-            if (!l && !m && !h)
+            if (!l && !m && !h && !sp && !su)
             {
                 return numpadDir.ToString();
             }
@@ -129,6 +131,8 @@ namespace GamePK.Runtime
             if (l) buttons = "L";
             if (m) buttons = buttons.Length > 0 ? buttons + " M" : "M";
             if (h) buttons = buttons.Length > 0 ? buttons + " H" : "H";
+            if (sp) buttons = buttons.Length > 0 ? buttons + " U" : "U";
+            if (su) buttons = buttons.Length > 0 ? buttons + " I" : "I";
             return $"{numpadDir}  {buttons}";
         }
     }

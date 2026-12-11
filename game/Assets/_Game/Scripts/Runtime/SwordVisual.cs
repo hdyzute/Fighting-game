@@ -135,8 +135,13 @@ namespace GamePK.Runtime
                 handHeight = isLow ? 0.65f : 1.05f;
             }
 
+            bool isAntiAir = fighter.Action == FighterAction.Attacking && fighter.CurrentMoveKind == MoveKind.SpecialAntiAir && fighter.CurrentMove != null;
+            float antiAirLift = isAntiAir
+                ? Mathf.Sin(Mathf.Clamp01(fighter.ActionTick / (float)(fighter.CurrentMove.ActiveEndTick + 6)) * Mathf.PI) * 0.85f
+                : 0f;
+
             float pivotForward = isAirAttack && fighter.CurrentMoveStrength == AttackStrength.Medium ? 0.08f : 0.26f;
-            _pivot.position = new Vector3(baseX + facingSign * pivotForward, baseY + handHeight, -0.18f);
+            _pivot.position = new Vector3(baseX + facingSign * pivotForward, baseY + handHeight + antiAirLift, -0.18f);
 
             // Góc kiếm tính thuần từ trạng thái logic (Action, CurrentMove, CurrentAttackStance, ActionTick).
             float swingAngleDeg = ComputeSwingAngle(fighter);
@@ -295,6 +300,28 @@ namespace GamePK.Runtime
 
         private static void GetSwingArc(FighterState fighter, out float windupDeg, out float activeEndDeg)
         {
+            if (fighter.CurrentMoveKind == MoveKind.SpecialAntiAir)
+            {
+                // Chống nhảy: chém thẳng từ thấp vút lên trên đầu.
+                windupDeg = 135f;
+                activeEndDeg = -18f;
+                return;
+            }
+
+            if (fighter.CurrentMoveKind == MoveKind.SpecialRush)
+            {
+                windupDeg = -55f;
+                activeEndDeg = 108f;
+                return;
+            }
+
+            if (fighter.CurrentMoveKind == MoveKind.SpecialProjectile || fighter.CurrentMoveKind == MoveKind.Super)
+            {
+                windupDeg = -45f;
+                activeEndDeg = 90f;
+                return;
+            }
+
             AttackStrength strength = fighter.CurrentMoveStrength;
             if (fighter.CurrentAttackStance == AttackStance.Crouching)
             {

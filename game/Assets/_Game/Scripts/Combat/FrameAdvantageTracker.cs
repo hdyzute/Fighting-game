@@ -52,6 +52,7 @@ namespace GamePK.Combat
         private int _contactTick;
         private int _attackerFreeTick;
         private int _defenderFreeTick;
+        private int _prevSuperFreezeTicks;
 
         public FrameAdvantageRecord Latest { get; private set; }
         public bool IsTracking => _tracking;
@@ -72,6 +73,7 @@ namespace GamePK.Combat
             _contactTick = -1;
             _attackerFreeTick = -1;
             _defenderFreeTick = -1;
+            _prevSuperFreezeTicks = 0;
             Latest = default;
         }
 
@@ -85,8 +87,20 @@ namespace GamePK.Combat
             if (state.Phase != MatchPhase.Fighting || state.IsRoundOver)
             {
                 _tracking = false;
+                _prevSuperFreezeTicks = 0;
                 return;
             }
+
+            // Bỏ qua đúng 40 tick dừng tuyệt kỹ khỏi phép đếm Startup của chiêu vừa kích hoạt.
+            if (_prevSuperFreezeTicks > 0)
+            {
+                if (_attackStartTick[0] > 0) _attackStartTick[0]++;
+                if (_attackStartTick[1] > 0) _attackStartTick[1]++;
+                _prevSuperFreezeTicks = state.SuperFreezeTicks;
+                return;
+            }
+
+            _prevSuperFreezeTicks = state.SuperFreezeTicks;
 
             bool p1StartedAttack = false;
             bool p2StartedAttack = false;
@@ -162,6 +176,11 @@ namespace GamePK.Combat
                                     : (attackerState.CurrentMove != null ? attackerState.CurrentMove.Startup : 0);
                                 ContactKind kind = ev.Type == CombatEventType.Hit ? ContactKind.Hit : ContactKind.Block;
                                 BeginTracking(ev.Player, ev.Target, kind, startup, ev.Tick);
+                                // Nếu người bắn chưởng đã xong hồi chiêu từ trước khi quả chạm, coi như tự do ngay lúc chạm.
+                                if (IsFighterFree(attackerState, startedNewAttackThisTick: false))
+                                {
+                                    _attackerFreeTick = ev.Tick;
+                                }
                                 startedNewContactThisTick = true;
                             }
                             break;

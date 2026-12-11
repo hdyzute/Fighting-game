@@ -45,6 +45,7 @@ namespace GamePK.Runtime
         [SerializeField] private UIDocument uiDocument;
 
         private readonly TrainingHud _trainingHud = new TrainingHud();
+        private readonly MeterHud _meterHud = new MeterHud();
         private VisualElement _hudRoot;
         private VisualElement _p1HealthFill;
         private VisualElement _p1DamageFill;
@@ -98,6 +99,7 @@ namespace GamePK.Runtime
             HideCombo(ref _p2Combo);
             HideTechLabels();
             ApplyBarsAndHeader(state, rules);
+            _meterHud.Update(state);
             _hudRoot?.EnableInClassList("hud-root--training", rules != null && rules.IsTraining);
             _trainingHud.Update(rules, training);
         }
@@ -185,6 +187,7 @@ namespace GamePK.Runtime
             UpdateTechLabel(_p1TechLabel, ref _p1TechRemaining, rawDeltaTime);
             UpdateTechLabel(_p2TechLabel, ref _p2TechRemaining, rawDeltaTime);
             UpdateAnnouncementAnimation(rawDeltaTime);
+            _meterHud.Update(state);
             _hudRoot?.EnableInClassList("hud-root--training", rules != null && rules.IsTraining);
             _trainingHud.Update(rules, training);
         }
@@ -231,6 +234,7 @@ namespace GamePK.Runtime
             _p1TechLabel = root.Q<Label>("p1-tech-label");
             _p2TechLabel = root.Q<Label>("p2-tech-label");
             _trainingHud.Bind(root);
+            _meterHud.Bind(root);
 
             _bound = _p1HealthFill != null && _timerLabel != null && _announcementBox != null;
             if (_bound && !_announcementVisible)

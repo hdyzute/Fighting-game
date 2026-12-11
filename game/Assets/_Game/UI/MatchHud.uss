@@ -460,3 +460,67 @@
 .training-input-row--latest {
     color: rgb(255, 232, 118);
 }
+
+.meter-bar {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    bottom: 28px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.meter-col {
+    width: 460px;
+    flex-direction: column;
+}
+
+.meter-col--p1 {
+    align-items: flex-start;
+}
+
+.meter-col--p2 {
+    align-items: flex-end;
+}
+
+.super-ready-label {
+    color: rgb(255, 232, 76);
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.92);
+    margin-bottom: 4px;
+    padding: 0;
+}
+
+.meter-frame {
+    width: 100%;
+    height: 24px;
+    background-color: rgba(14, 16, 22, 0.88);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-color: rgba(215, 226, 244, 0.85);
+    border-radius: 5px;
+    overflow: hidden;
+    position: relative;
+}
+
+.meter-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    border-top-width: 4px;
+    border-top-color: rgba(255, 255, 255, 0.35);
+}
+
+.meter-fill--p1 {
+    left: 0;
+}
+
+.meter-fill--p2 {
+    right: 0;
+}

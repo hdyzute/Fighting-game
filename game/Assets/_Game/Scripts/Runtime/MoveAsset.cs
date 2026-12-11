@@ -30,6 +30,20 @@ namespace GamePK.Runtime
         public int HitboxWidth = 500;
         public int HitboxHeight = 300;
 
+        [Header("Special / Super Properties")]
+        public int InvulnerableTicks;
+        public int ForwardSpeed;
+        public int ForwardStartTick;
+        public int ForwardEndTick;
+
+        [Header("Projectile Properties (SpawnTick > 0 enables projectile)")]
+        public int ProjectileSpawnTick;
+        public int ProjectileSpawnOffsetX;
+        public int ProjectileSpawnY;
+        public int ProjectileWidth;
+        public int ProjectileHeight;
+        public int ProjectileSpeed;
+
         public MoveData ToMoveData()
         {
             return new MoveData(
@@ -45,7 +59,17 @@ namespace GamePK.Runtime
                 Blockstun,
                 BlockHitstop,
                 BlockPushback,
-                Knockdown);
+                Knockdown,
+                InvulnerableTicks,
+                ForwardSpeed,
+                ForwardStartTick,
+                ForwardEndTick,
+                ProjectileSpawnTick,
+                ProjectileSpawnOffsetX,
+                ProjectileSpawnY,
+                ProjectileWidth,
+                ProjectileHeight,
+                ProjectileSpeed);
         }
     }
 }

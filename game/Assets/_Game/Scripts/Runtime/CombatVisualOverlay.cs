@@ -19,6 +19,8 @@ namespace GamePK.Runtime
         private readonly GameObject _p2PushboxQuad;
         private readonly GameObject _p1ThrowRangeRing;
         private readonly GameObject _p2ThrowRangeRing;
+        private readonly GameObject _p1ProjectileQuad;
+        private readonly GameObject _p2ProjectileQuad;
 
         private readonly Material _hitboxMat;
         private readonly Material _hurtboxMat;
@@ -49,6 +51,8 @@ namespace GamePK.Runtime
             _p2PushboxQuad = CreateQuad("P2_Pushbox", _pushboxMat);
             _p1ThrowRangeRing = CreateRingObject("P1_ThrowRange", _throwRangeMesh, _throwRangeMat);
             _p2ThrowRangeRing = CreateRingObject("P2_ThrowRange", _throwRangeMesh, _throwRangeMat);
+            _p1ProjectileQuad = CreateQuad("P1_ProjectileHitbox", _hitboxMat);
+            _p2ProjectileQuad = CreateQuad("P2_ProjectileHitbox", _hitboxMat);
         }
 
         public void UpdateOverlay(MatchState state, bool showDebugBoxes)
@@ -63,6 +67,8 @@ namespace GamePK.Runtime
                 _p2PushboxQuad.SetActive(false);
                 _p1ThrowRangeRing.SetActive(false);
                 _p2ThrowRangeRing.SetActive(false);
+                _p1ProjectileQuad.SetActive(false);
+                _p2ProjectileQuad.SetActive(false);
                 return;
             }
 
@@ -74,6 +80,9 @@ namespace GamePK.Runtime
 
             UpdateOptionalDebugQuad(_p1HitboxQuad, HitResolver.GetActiveHitbox(state.P1), -0.60f);
             UpdateOptionalDebugQuad(_p2HitboxQuad, HitResolver.GetActiveHitbox(state.P2), -0.60f);
+
+            UpdateOptionalDebugQuad(_p1ProjectileQuad, state.P1Projectile.Active ? state.P1Projectile.GetHitbox() : (Box?)null, -0.61f);
+            UpdateOptionalDebugQuad(_p2ProjectileQuad, state.P2Projectile.Active ? state.P2Projectile.GetHitbox() : (Box?)null, -0.61f);
 
             UpdateThrowRangeRing(_p1ThrowRangeRing, state.P1);
             UpdateThrowRangeRing(_p2ThrowRangeRing, state.P2);

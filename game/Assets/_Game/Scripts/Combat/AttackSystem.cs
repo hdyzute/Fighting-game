@@ -112,7 +112,7 @@ namespace GamePK.Combat
                 return false;
             }
 
-            if (history != null && moveSet != null)
+            if (fighter.CurrentMoveKind == MoveKind.Normal && history != null && moveSet != null)
             {
                 bool holdingDown = input.VerticalDirection < 0;
                 AttackStance nextStance = holdingDown ? AttackStance.Crouching : AttackStance.Standing;
@@ -173,6 +173,7 @@ namespace GamePK.Combat
                 fighter.CurrentMove = null;
                 fighter.CurrentMoveStrength = AttackStrength.None;
                 fighter.CurrentAttackStance = AttackStance.Standing;
+                fighter.CurrentMoveKind = MoveKind.None;
                 fighter.HasHitCurrentMove = false;
                 fighter.LastContactTick = -1;
                 fighter.ChainCancelTicksRemaining = 0;
@@ -182,7 +183,7 @@ namespace GamePK.Combat
             }
 
             fighter.ActionTick++;
-            fighter.VelX = 0;
+            fighter.VelX = SpecialSystem.ComputeMoveVelX(fighter);
             fighter.VelY = 0;
             return true;
         }
@@ -259,6 +260,7 @@ namespace GamePK.Combat
             fighter.CurrentMove = null;
             fighter.CurrentMoveStrength = AttackStrength.None;
             fighter.CurrentAttackStance = AttackStance.Standing;
+            fighter.CurrentMoveKind = MoveKind.None;
             fighter.HasHitCurrentMove = false;
             fighter.HasUsedAirAttack = false;
         }
@@ -372,6 +374,7 @@ namespace GamePK.Combat
             fighter.CurrentMove = move;
             fighter.CurrentMoveStrength = strength;
             fighter.CurrentAttackStance = stance;
+            fighter.CurrentMoveKind = MoveKind.Normal;
             fighter.HasHitCurrentMove = false;
             fighter.LastContactTick = -1;
             fighter.ChainCancelTicksRemaining = 0;

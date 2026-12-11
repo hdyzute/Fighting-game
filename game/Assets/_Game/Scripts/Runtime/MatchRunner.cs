@@ -7,8 +7,6 @@ namespace GamePK.Runtime
 {
     public sealed class MatchRunner : MonoBehaviour
     {
-        private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
-
         [Header("Data Assets")]
         [SerializeField] private MoveAsset lightMove;
         [SerializeField] private MoveAsset mediumMove;
@@ -19,6 +17,10 @@ namespace GamePK.Runtime
         [SerializeField] private MoveAsset airLightMove;
         [SerializeField] private MoveAsset airMediumMove;
         [SerializeField] private MoveAsset airHeavyMove;
+        [SerializeField] private MoveAsset projectileMove;
+        [SerializeField] private MoveAsset rushMove;
+        [SerializeField] private MoveAsset antiAirMove;
+        [SerializeField] private MoveAsset superMove;
         [SerializeField] private FeelSettings feelSettings;
 
         [Header("Components")]
@@ -145,59 +147,9 @@ namespace GamePK.Runtime
                 combatAudio.HandleEvent(ev, state, _match.Rules, koThisTick);
                 matchHud?.HandleEvent(ev, state, _match.Rules);
                 debugHud.HandleEvent(ev);
-                HandleVisualEvent(ev, state, koThisTick);
-            }
-        }
-
-        private void HandleVisualEvent(CombatEvent ev, MatchState state, bool koThisTick)
-        {
-            switch (ev.Type)
-            {
-                case CombatEventType.Hit:
-                    if (!koThisTick)
-                    {
-                        StrengthFeelProfile profile = _activeFeel.GetProfile(ev.Strength, false);
-                        float hitstopSec = state.HitstopTicks / (float)TickClock.TicksPerSecond;
-                        hitEffects.SpawnHit(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, false, _activeFeel);
-                        cameraShake.Trigger(profile.CameraShakeAmplitude, hitstopSec);
-                        fighterView.ApplySquash(ev.Target, profile.SquashPercent);
-                    }
-                    break;
-
-                case CombatEventType.Blocked:
-                {
-                    StrengthFeelProfile profile = _activeFeel.GetProfile(ev.Strength, false);
-                    float hitstopSec = state.HitstopTicks / (float)TickClock.TicksPerSecond;
-                    float shakeRatio = _activeFeel.BlockShakeRatio > 0f ? _activeFeel.BlockShakeRatio : 0.5f;
-                    hitEffects.SpawnBlock(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, _activeFeel);
-                    cameraShake.Trigger(profile.CameraShakeAmplitude * shakeRatio, hitstopSec);
-                    break;
-                }
-
-                case CombatEventType.KO:
-                {
-                    StrengthFeelProfile koProfile = _activeFeel.GetProfile(ev.Strength, true);
-                    float koHitstopSec = CombatConfig.KoHitstop / (float)TickClock.TicksPerSecond;
-                    hitEffects.SpawnHit(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, true, _activeFeel);
-                    cameraShake.Trigger(koProfile.CameraShakeAmplitude, koHitstopSec);
-                    if (ev.Target == 1 || ev.Target == 0) fighterView.ApplySquash(1, koProfile.SquashPercent);
-                    if (ev.Target == 2 || ev.Target == 0) fighterView.ApplySquash(2, koProfile.SquashPercent);
-                    _koSlowMoPending = true;
-                    _koSlowMoRemaining = 0f;
-                    break;
-                }
-
-                case CombatEventType.JumpStarted:
-                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), false); break;
-                case CombatEventType.Landed:
-                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), (ev.Player == 1 ? state.P1 : state.P2).Action == FighterAction.KnockedDown); break;
-                case CombatEventType.RoundStart:
-                    if (state.Tick > 0) ResetRoundVisuals(state); break;
-                case CombatEventType.ThrowLand:
-                    cameraShake.Trigger(_activeFeel.GetProfile(AttackStrength.Heavy, false).CameraShakeAmplitude, 0.22f);
-                    hitEffects.SpawnDust(ToWorld(ev.X, 0), true); break;
-                case CombatEventType.ThrowTech:
-                    hitEffects.SpawnThrowTech(ToWorld(ev.X, ev.Y), _activeFeel); break;
+                CombatVisualEvents.Handle(
+                    ev, state, koThisTick, _activeFeel, hitEffects, cameraShake, fighterView,
+                    ref _koSlowMoPending, ref _koSlowMoRemaining, ResetRoundVisuals);
             }
         }
 
@@ -206,7 +158,8 @@ namespace GamePK.Runtime
             MoveSet moveSet = new MoveSet(
                 ToData(lightMove), ToData(mediumMove), ToData(heavyMove),
                 ToData(crouchLightMove), ToData(crouchMediumMove), ToData(crouchHeavyMove),
-                ToData(airLightMove), ToData(airMediumMove), ToData(airHeavyMove));
+                ToData(airLightMove), ToData(airMediumMove), ToData(airHeavyMove),
+                ToData(projectileMove), ToData(rushMove), ToData(antiAirMove), ToData(superMove));
 
             _match = new Match(moveSet, moveSet, _trainingMode ? MatchRules.Training : MatchRules.Versus);
             _clock.Reset();
@@ -238,10 +191,5 @@ namespace GamePK.Runtime
                 if (events[i].Type == CombatEventType.KO) return true;
             return false;
         }
-
-        private static Vector3 ToWorld(int x, int y) => new Vector3(x * UnitsToMeters, y * UnitsToMeters, 0f);
-
-        private static int GetAttackDir(int player, MatchState state) =>
-            player == 1 ? (state.P1.FacingRight ? 1 : -1) : player == 2 ? (state.P2.FacingRight ? 1 : -1) : 1;
     }
 }

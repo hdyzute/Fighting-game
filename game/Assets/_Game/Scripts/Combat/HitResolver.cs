@@ -36,7 +36,8 @@ namespace GamePK.Combat
                 fighter.Action == FighterAction.AirHitstun ||
                 fighter.Action == FighterAction.KoLaunched ||
                 fighter.Action == FighterAction.Throwing ||
-                fighter.Action == FighterAction.Thrown)
+                fighter.Action == FighterAction.Thrown ||
+                SpecialSystem.IsInvulnerable(fighter))
             {
                 return null;
             }
@@ -88,7 +89,9 @@ namespace GamePK.Combat
 
         public static Box? GetActiveHitbox(FighterState fighter)
         {
-            if (fighter.HasHitCurrentMove || AttackSystem.GetPhase(fighter) != AttackPhase.Active)
+            if (fighter.HasHitCurrentMove ||
+                (fighter.CurrentMove != null && fighter.CurrentMove.IsProjectileMove) ||
+                AttackSystem.GetPhase(fighter) != AttackPhase.Active)
             {
                 return null;
             }
@@ -135,96 +138,49 @@ namespace GamePK.Combat
             if (p1TouchesP2 && p1Move != null)
             {
                 p1.HasHitCurrentMove = true;
-                MarkContactForChainCancel(ref p1, contactTick);
+                MarkContactForCancel(ref p1, contactTick);
                 int awayDir = ComputeAwayDirection(p1Before.X, p2Before.X, p1Before.FacingRight);
                 if (TryResolveBlock(p2Before, p2Input, p1Before.X, p1Move.HitLevel, out bool crouchBlock))
                 {
                     ApplyBlock(ref p2, p1Move, awayDir, crouchBlock);
+                    MeterSystem.OnMeleeBlocked(ref p1, ref p2, p1Before.CurrentMoveKind);
                     events.Add(new CombatEvent(CombatEventType.Blocked, 1, 2, p1Strength, p1HitX, p1HitY, eventTick));
-                    if (p1Move.BlockHitstop > maxHitstop)
-                    {
-                        maxHitstop = p1Move.BlockHitstop;
-                    }
+                    if (p1Move.BlockHitstop > maxHitstop) maxHitstop = p1Move.BlockHitstop;
                 }
                 else
                 {
-                    ApplyHit(ref p2, p1Move, awayDir);
+                    int minPct = p1Before.CurrentMoveKind == MoveKind.Super ? CombatConfig.SuperComboMinPercent : CombatConfig.NormalComboMinPercent;
+                    ApplyHit(ref p2, p1Move, awayDir, minPct);
+                    MeterSystem.OnMeleeHit(ref p1, ref p2, p1Before.CurrentMoveKind);
                     events.Add(new CombatEvent(CombatEventType.Hit, 1, 2, p1Strength, p1HitX, p1HitY, eventTick));
-                    if (p1Move.Hitstop > maxHitstop)
-                    {
-                        maxHitstop = p1Move.Hitstop;
-                    }
+                    if (p1Move.Hitstop > maxHitstop) maxHitstop = p1Move.Hitstop;
                 }
             }
 
             if (p2TouchesP1 && p2Move != null)
             {
                 p2.HasHitCurrentMove = true;
-                MarkContactForChainCancel(ref p2, contactTick);
+                MarkContactForCancel(ref p2, contactTick);
                 int awayDir = ComputeAwayDirection(p2Before.X, p1Before.X, p2Before.FacingRight);
                 if (TryResolveBlock(p1Before, p1Input, p2Before.X, p2Move.HitLevel, out bool crouchBlock))
                 {
                     ApplyBlock(ref p1, p2Move, awayDir, crouchBlock);
+                    MeterSystem.OnMeleeBlocked(ref p2, ref p1, p2Before.CurrentMoveKind);
                     events.Add(new CombatEvent(CombatEventType.Blocked, 2, 1, p2Strength, p2HitX, p2HitY, eventTick));
-                    if (p2Move.BlockHitstop > maxHitstop)
-                    {
-                        maxHitstop = p2Move.BlockHitstop;
-                    }
+                    if (p2Move.BlockHitstop > maxHitstop) maxHitstop = p2Move.BlockHitstop;
                 }
                 else
                 {
-                    ApplyHit(ref p1, p2Move, awayDir);
+                    int minPct = p2Before.CurrentMoveKind == MoveKind.Super ? CombatConfig.SuperComboMinPercent : CombatConfig.NormalComboMinPercent;
+                    ApplyHit(ref p1, p2Move, awayDir, minPct);
+                    MeterSystem.OnMeleeHit(ref p2, ref p1, p2Before.CurrentMoveKind);
                     events.Add(new CombatEvent(CombatEventType.Hit, 2, 1, p2Strength, p2HitX, p2HitY, eventTick));
-                    if (p2Move.Hitstop > maxHitstop)
-                    {
-                        maxHitstop = p2Move.Hitstop;
-                    }
+                    if (p2Move.Hitstop > maxHitstop) maxHitstop = p2Move.Hitstop;
                 }
             }
 
-            bool p1Dead = p1.Health <= 0;
-            bool p2Dead = p2.Health <= 0;
-
-            if (p1Dead || p2Dead)
+            if (FinalizeKoIfAny(state, ref p1, ref p2, p1Before, p2Before, p1TouchesP2, p2TouchesP1, p1Strength, p2Strength, p1HitX, p1HitY, p2HitX, p2HitY, eventTick, events))
             {
-                state.IsRoundOver = true;
-                state.HitstopTicks = CombatConfig.KoHitstop;
-
-                if (p1Dead)
-                {
-                    int awayDir = ComputeAwayDirection(p2Before.X, p1Before.X, p2Before.FacingRight);
-                    LaunchForKO(ref p1, awayDir);
-                }
-
-                if (p2Dead)
-                {
-                    int awayDir = ComputeAwayDirection(p1Before.X, p2Before.X, p1Before.FacingRight);
-                    LaunchForKO(ref p2, awayDir);
-                }
-
-                if (p1Dead && p2Dead)
-                {
-                    state.RoundWinner = MatchWinner.None;
-                    int koX = p1TouchesP2 && p2TouchesP1 ? (p1HitX + p2HitX) / 2 : (p1.X + p2.X) / 2;
-                    int koY = p1TouchesP2 && p2TouchesP1 ? (p1HitY + p2HitY) / 2 : (p1.Y + p2.Y) / 2;
-                    AttackStrength koStrength = p1Strength >= p2Strength ? p1Strength : p2Strength;
-                    events.Add(new CombatEvent(CombatEventType.KO, 0, 0, koStrength, koX, koY, eventTick));
-                }
-                else if (p2Dead)
-                {
-                    state.RoundWinner = MatchWinner.Player1;
-                    int koX = p1TouchesP2 ? p1HitX : p2.X;
-                    int koY = p1TouchesP2 ? p1HitY : p2.Y;
-                    events.Add(new CombatEvent(CombatEventType.KO, 1, 2, p1Strength, koX, koY, eventTick));
-                }
-                else
-                {
-                    state.RoundWinner = MatchWinner.Player2;
-                    int koX = p2TouchesP1 ? p2HitX : p1.X;
-                    int koY = p2TouchesP1 ? p2HitY : p1.Y;
-                    events.Add(new CombatEvent(CombatEventType.KO, 2, 1, p2Strength, koX, koY, eventTick));
-                }
-
                 return;
             }
 
@@ -234,7 +190,54 @@ namespace GamePK.Combat
             }
         }
 
-        private static bool TryResolveBlock(
+        internal static bool FinalizeKoIfAny(
+            MatchState state,
+            ref FighterState p1,
+            ref FighterState p2,
+            FighterState p1Before,
+            FighterState p2Before,
+            bool p1TouchesP2,
+            bool p2TouchesP1,
+            AttackStrength p1Strength,
+            AttackStrength p2Strength,
+            int p1HitX,
+            int p1HitY,
+            int p2HitX,
+            int p2HitY,
+            int eventTick,
+            List<CombatEvent> events)
+        {
+            bool p1Dead = p1.Health <= 0;
+            bool p2Dead = p2.Health <= 0;
+            if (!p1Dead && !p2Dead) return false;
+
+            state.IsRoundOver = true;
+            state.HitstopTicks = CombatConfig.KoHitstop;
+            if (p1Dead) LaunchForKO(ref p1, ComputeAwayDirection(p2Before.X, p1Before.X, p2Before.FacingRight));
+            if (p2Dead) LaunchForKO(ref p2, ComputeAwayDirection(p1Before.X, p2Before.X, p1Before.FacingRight));
+
+            if (p1Dead && p2Dead)
+            {
+                state.RoundWinner = MatchWinner.None;
+                int koX = p1TouchesP2 && p2TouchesP1 ? (p1HitX + p2HitX) / 2 : (p1.X + p2.X) / 2;
+                int koY = p1TouchesP2 && p2TouchesP1 ? (p1HitY + p2HitY) / 2 : (p1.Y + p2.Y) / 2;
+                events.Add(new CombatEvent(CombatEventType.KO, 0, 0, p1Strength >= p2Strength ? p1Strength : p2Strength, koX, koY, eventTick));
+            }
+            else if (p2Dead)
+            {
+                state.RoundWinner = MatchWinner.Player1;
+                events.Add(new CombatEvent(CombatEventType.KO, 1, 2, p1Strength, p1TouchesP2 ? p1HitX : p2.X, p1TouchesP2 ? p1HitY : p2.Y, eventTick));
+            }
+            else
+            {
+                state.RoundWinner = MatchWinner.Player2;
+                events.Add(new CombatEvent(CombatEventType.KO, 2, 1, p2Strength, p2TouchesP1 ? p2HitX : p1.X, p2TouchesP1 ? p2HitY : p1.Y, eventTick));
+            }
+
+            return true;
+        }
+
+        internal static bool TryResolveBlock(
             FighterState defender,
             FrameInput defenderInput,
             int attackerX,
@@ -294,22 +297,15 @@ namespace GamePK.Combat
             return defender.FacingRight ? -1 : 1;
         }
 
-        private static void MarkContactForChainCancel(ref FighterState attacker, int contactTick)
+        internal static void MarkContactForCancel(ref FighterState attacker, int contactTick)
         {
             attacker.LastContactTick = contactTick;
-            if (attacker.CurrentAttackStance != AttackStance.Airborne &&
-                (attacker.CurrentMoveStrength == AttackStrength.Light ||
-                 attacker.CurrentMoveStrength == AttackStrength.Medium))
-            {
-                attacker.ChainCancelTicksRemaining = CombatConfig.ChainCancelWindowTicks;
-            }
-            else
-            {
-                attacker.ChainCancelTicksRemaining = 0;
-            }
+            attacker.ChainCancelTicksRemaining = SpecialSystem.CanBeCanceledToSuper(attacker)
+                ? CombatConfig.ChainCancelWindowTicks
+                : 0;
         }
 
-        private static void ApplyBlock(ref FighterState defender, MoveData move, int awayDir, bool isCrouchBlock)
+        internal static void ApplyBlock(ref FighterState defender, MoveData move, int awayDir, bool isCrouchBlock)
         {
             defender.Action = FighterAction.Blockstun;
             defender.ActionTick = 0;
@@ -322,6 +318,7 @@ namespace GamePK.Combat
             defender.CurrentMove = null;
             defender.CurrentMoveStrength = AttackStrength.None;
             defender.CurrentAttackStance = AttackStance.Standing;
+            defender.CurrentMoveKind = MoveKind.None;
             defender.HasHitCurrentMove = false;
             defender.LastContactTick = -1;
             defender.ChainCancelTicksRemaining = 0;
@@ -334,7 +331,7 @@ namespace GamePK.Combat
             SetupPushback(ref defender, move.BlockPushback, awayDir);
         }
 
-        private static void ApplyHit(ref FighterState defender, MoveData move, int awayDir)
+        internal static void ApplyHit(ref FighterState defender, MoveData move, int awayDir, int minScalingPercent)
         {
             bool continuingCombo = defender.Health > 0 &&
                                    (defender.Action == FighterAction.Hitstun ||
@@ -350,7 +347,7 @@ namespace GamePK.Combat
                 defender.ComboDamage = 0;
             }
 
-            int finalDamage = ComboScaling.ScaleDamage(move.Damage, defender.ComboCount);
+            int finalDamage = ComboScaling.ScaleDamage(move.Damage, defender.ComboCount, minScalingPercent);
             defender.ComboDamage += finalDamage;
 
             int newHealth = defender.Health - finalDamage;
@@ -360,6 +357,7 @@ namespace GamePK.Combat
             defender.CurrentMove = null;
             defender.CurrentMoveStrength = AttackStrength.None;
             defender.CurrentAttackStance = AttackStance.Standing;
+            defender.CurrentMoveKind = MoveKind.None;
             defender.HasHitCurrentMove = false;
             defender.HasUsedAirAttack = false;
             defender.LastContactTick = -1;
@@ -434,6 +432,7 @@ namespace GamePK.Combat
             loser.CurrentMove = null;
             loser.CurrentMoveStrength = AttackStrength.None;
             loser.CurrentAttackStance = AttackStance.Standing;
+            loser.CurrentMoveKind = MoveKind.None;
             loser.HasHitCurrentMove = false;
             loser.HasUsedAirAttack = false;
             loser.LastContactTick = -1;

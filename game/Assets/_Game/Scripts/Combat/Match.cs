@@ -37,7 +37,15 @@ namespace GamePK.Combat
             State.P1InputHistory.Record(p1Input);
             State.P2InputHistory.Record(p2Input);
 
-            // 2. Đang hitstop: giảm bộ đếm, tăng Tick, dừng (không phát sự kiện, đồng hồ không giảm).
+            // 2. Đang dừng tuyệt kỹ hoặc hitstop: giảm bộ đếm, tăng Tick, dừng mọi thứ.
+            if (State.SuperFreezeTicks > 0)
+            {
+                State.SuperFreezeTicks--;
+                if (State.SuperFreezeTicks == 0) State.SuperFreezeCaster = 0;
+                State.Tick++;
+                return;
+            }
+
             if (State.HitstopTicks > 0)
             {
                 State.HitstopTicks--;
@@ -80,8 +88,11 @@ namespace GamePK.Combat
             // 4..9. Giai đoạn Fighting: chạy logic chiến đấu và đồng hồ.
             bool bothFreeBefore = RoundFlow.AreBothFreeForTrainingRegen(State);
             StepSimulation(p1Input, p2Input, allowInputAndHits: true, currentTick, eventTick);
-            RoundFlow.AdvanceFightingTimer(State, Rules, eventTick, _events);
-            RoundFlow.AdvanceTrainingHealthRegen(State, Rules, bothFreeBefore);
+            if (State.SuperFreezeTicks <= 0)
+            {
+                RoundFlow.AdvanceFightingTimer(State, Rules, eventTick, _events);
+                RoundFlow.AdvanceTrainingHealthRegen(State, Rules, bothFreeBefore);
+            }
 
             // 10. Tăng Tick.
             State.Tick++;
@@ -114,9 +125,19 @@ namespace GamePK.Combat
                 return;
             }
 
-            // 4. Cập nhật Action (đòn đánh, ném, hitstun, blockstun, ngã, di chuyển).
-            FighterUpdate.UpdateActionAndVelocity(ref p1, 1, p2StartX, p1Input, p1History, _p1Moves, currentTick, eventTick, _events);
-            FighterUpdate.UpdateActionAndVelocity(ref p2, 2, p1StartX, p2Input, p2History, _p2Moves, currentTick, eventTick, _events);
+            // 4. Cập nhật Action (đòn đánh, chiêu đặc biệt, tuyệt kỹ, ném, hitstun, blockstun, ngã, di chuyển).
+            FighterUpdate.UpdateActionAndVelocity(State, ref p1, 1, p2StartX, p1Input, p1History, _p1Moves, currentTick, eventTick, _events);
+            FighterUpdate.UpdateActionAndVelocity(State, ref p2, 2, p1StartX, p2Input, p2History, _p2Moves, currentTick, eventTick, _events);
+
+            // Vừa kích hoạt tuyệt kỹ trên tick này: dừng ngay chuyển động, quả chưởng và va chạm.
+            if (State.SuperFreezeTicks > 0)
+            {
+                State.P1 = p1;
+                State.P2 = p2;
+                return;
+            }
+
+            ProjectileSystem.SpawnPendingProjectiles(State, p1, p2, currentTick, eventTick, _events);
 
             int p1PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p1);
             int p2PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p2);
@@ -124,9 +145,10 @@ namespace GamePK.Combat
             int p1MoveX = p1.VelX + p1PushbackDelta;
             int p2MoveX = p2.VelX + p2PushbackDelta;
 
-            // 5. Di chuyển (vận tốc, đẩy lùi).
+            // 5. Di chuyển (vận tốc, đẩy lùi, quả chưởng).
             FighterUpdate.IntegrateMovement(ref p1, 1, eventTick, _events);
             FighterUpdate.IntegrateMovement(ref p2, 2, eventTick, _events);
+            ProjectileSystem.AdvanceProjectiles(State, currentTick);
 
             int p1X = p1.X;
             int p2X = p2.X;
@@ -146,12 +168,14 @@ namespace GamePK.Combat
             p1.X = p1X;
             p2.X = p2X;
 
-            // 7 & 8. Dò trúng/đỡ (đòn đánh thắng ném nếu cùng tick), rồi xét ném.
+            // 7 & 8. Dò trúng/đỡ, ném và quả chưởng.
             if (allowInputAndHits)
             {
                 HitResolver.ResolveHitsAndKO(State, ref p1, ref p2, p1Input, p2Input, eventTick, _events);
                 ThrowSystem.ResolveThrows(State, ref p1, ref p2, p1Input, p2Input, currentTick, eventTick, _events);
             }
+
+            ProjectileSystem.ResolveProjectiles(State, ref p1, ref p2, p1Input, p2Input, allowInputAndHits, eventTick, _events);
 
             // 9. Quay mặt: chỉ khi Standing, Crouching, JumpSquat, Landing.
             if (p1X != p2X)

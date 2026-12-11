@@ -45,6 +45,7 @@ namespace GamePK.Combat
             // Nới 1 tick: tick trước đã ra Nhẹ hoặc Vừa trên đất (không phải từ chain cancel) và mới ở tick đầu tiên.
             if (history == null ||
                 fighter.Action != FighterAction.Attacking ||
+                fighter.CurrentMoveKind != MoveKind.Normal ||
                 fighter.ActionTick != 1 ||
                 fighter.CurrentAttackStance == AttackStance.Airborne ||
                 fighter.HasHitCurrentMove ||
@@ -234,7 +235,7 @@ namespace GamePK.Combat
 
         private static bool CanBeThrown(FighterState target)
         {
-            if (target.Y != 0)
+            if (target.Y != 0 || SpecialSystem.IsInvulnerable(target))
             {
                 return false;
             }
@@ -261,6 +262,7 @@ namespace GamePK.Combat
             fighter.CurrentMove = null;
             fighter.CurrentMoveStrength = AttackStrength.None;
             fighter.CurrentAttackStance = AttackStance.Standing;
+            fighter.CurrentMoveKind = MoveKind.None;
             fighter.HasHitCurrentMove = false;
             fighter.LastContactTick = -1;
             fighter.ChainCancelTicksRemaining = 0;
@@ -298,6 +300,7 @@ namespace GamePK.Combat
             thrower.ThrowGrabTick = currentTick;
             thrower.CurrentMove = null;
             thrower.CurrentMoveStrength = AttackStrength.None;
+            thrower.CurrentMoveKind = MoveKind.None;
             thrower.HasHitCurrentMove = false;
             thrower.ChainCancelTicksRemaining = 0;
             thrower.VelX = 0;
@@ -312,6 +315,7 @@ namespace GamePK.Combat
             victim.CurrentMove = null;
             victim.CurrentMoveStrength = AttackStrength.None;
             victim.CurrentAttackStance = AttackStance.Standing;
+            victim.CurrentMoveKind = MoveKind.None;
             victim.HasHitCurrentMove = false;
             victim.ChainCancelTicksRemaining = 0;
             victim.PendingJumpVelX = 0;
@@ -435,6 +439,7 @@ namespace GamePK.Combat
             victim.ComboDamage = CombatConfig.ThrowDamage;
             int newHealth = victim.Health - CombatConfig.ThrowDamage;
             victim.Health = newHealth > 0 ? newHealth : 0;
+            MeterSystem.OnThrowLand(ref thrower, ref victim);
 
             events.Add(new CombatEvent(
                 CombatEventType.ThrowLand,
@@ -486,6 +491,7 @@ namespace GamePK.Combat
             fighter.CurrentMove = null;
             fighter.CurrentMoveStrength = AttackStrength.None;
             fighter.CurrentAttackStance = AttackStance.Standing;
+            fighter.CurrentMoveKind = MoveKind.None;
             fighter.HasHitCurrentMove = false;
             fighter.ChainCancelTicksRemaining = 0;
             fighter.VelX = 0;

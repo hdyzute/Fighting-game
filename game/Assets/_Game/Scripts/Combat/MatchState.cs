@@ -12,6 +12,10 @@ namespace GamePK.Combat
         public InputHistory P1InputHistory { get; internal set; }
         public InputHistory P2InputHistory { get; internal set; }
         public int HitstopTicks { get; internal set; }
+        public int SuperFreezeTicks { get; internal set; }
+        public int SuperFreezeCaster { get; internal set; }
+        public ProjectileState P1Projectile { get; internal set; }
+        public ProjectileState P2Projectile { get; internal set; }
         public MatchPhase Phase { get; internal set; }
         public int RoundNumber { get; internal set; }
         public int P1RoundWins { get; internal set; }
@@ -31,6 +35,10 @@ namespace GamePK.Combat
             P1InputHistory = new InputHistory();
             P2InputHistory = new InputHistory();
             HitstopTicks = 0;
+            SuperFreezeTicks = 0;
+            SuperFreezeCaster = 0;
+            P1Projectile = default;
+            P2Projectile = default;
             Phase = MatchPhase.Fighting;
             RoundNumber = 1;
             P1RoundWins = 0;
@@ -53,6 +61,10 @@ namespace GamePK.Combat
                 P1InputHistory = P1InputHistory.Clone(),
                 P2InputHistory = P2InputHistory.Clone(),
                 HitstopTicks = HitstopTicks,
+                SuperFreezeTicks = SuperFreezeTicks,
+                SuperFreezeCaster = SuperFreezeCaster,
+                P1Projectile = P1Projectile,
+                P2Projectile = P2Projectile,
                 Phase = Phase,
                 RoundNumber = RoundNumber,
                 P1RoundWins = P1RoundWins,

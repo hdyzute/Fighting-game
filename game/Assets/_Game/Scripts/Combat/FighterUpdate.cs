@@ -5,6 +5,7 @@ namespace GamePK.Combat
     internal static class FighterUpdate
     {
         internal static void UpdateActionAndVelocity(
+            MatchState state,
             ref FighterState fighter,
             int playerNumber,
             int opponentX,
@@ -33,32 +34,33 @@ namespace GamePK.Combat
 
                 case FighterAction.Attacking:
                     if (ThrowSystem.TryPlinkReplaceWithThrow(ref fighter, history, currentTick)) return;
+                    if (SpecialSystem.TryCancel(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events)) return;
                     if (AttackSystem.TryChainCancel(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events)) return;
                     if (!AttackSystem.AdvanceAttack(ref fighter))
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                        UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     return;
 
                 case FighterAction.ThrowAttempt:
                     if (!ThrowSystem.AdvanceThrowAttempt(ref fighter))
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                        UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     return;
 
                 case FighterAction.ThrowRecovering:
                     if (!ThrowSystem.AdvanceThrowRecovery(ref fighter))
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                        UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     return;
 
                 case FighterAction.Hitstun:
                     if (!AttackSystem.AdvanceHitstun(ref fighter))
                     {
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                        UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     }
                     return;
 
                 case FighterAction.Blockstun:
                     if (!AttackSystem.AdvanceBlockstun(ref fighter, input))
                     {
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                        UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     }
                     return;
 
@@ -70,7 +72,7 @@ namespace GamePK.Combat
                             fighter.FacingRight = fighter.X < opponentX;
                         }
 
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                        UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     }
                     return;
 
@@ -106,7 +108,7 @@ namespace GamePK.Combat
                     {
                         fighter.Action = FighterAction.Standing;
                         fighter.ActionTick = 0;
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                        UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     }
                     else
                     {
@@ -119,12 +121,13 @@ namespace GamePK.Combat
                 case FighterAction.Standing:
                 case FighterAction.Crouching:
                 default:
-                    UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
+                    UpdateGroundedAction(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events);
                     return;
             }
         }
 
         internal static void UpdateGroundedAction(
+            MatchState state,
             ref FighterState fighter,
             int playerNumber,
             FrameInput input,
@@ -137,14 +140,28 @@ namespace GamePK.Combat
             int vertical = input.VerticalDirection;
             bool holdingDown = vertical < 0;
 
-            if (ThrowSystem.TryStartThrow(ref fighter, history, currentTick))
+            // Ưu tiên: Tuyệt kỹ > Đặc biệt > Ném > Mạnh > Vừa > Nhẹ.
+            if (SpecialSystem.TryStartSuper(state, ref fighter, playerNumber, history, moveSet, currentTick, eventTick, events))
             {
                 return;
             }
 
-            if (AttackSystem.TryStartGroundAttack(ref fighter, playerNumber, history, moveSet, holdingDown, currentTick, eventTick, events))
+            if (SpecialSystem.TryStartSpecial(state, ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, events, out bool blockedProjectile))
             {
                 return;
+            }
+
+            if (!blockedProjectile)
+            {
+                if (ThrowSystem.TryStartThrow(ref fighter, history, currentTick))
+                {
+                    return;
+                }
+
+                if (AttackSystem.TryStartGroundAttack(ref fighter, playerNumber, history, moveSet, holdingDown, currentTick, eventTick, events))
+                {
+                    return;
+                }
             }
 
             if (holdingDown)

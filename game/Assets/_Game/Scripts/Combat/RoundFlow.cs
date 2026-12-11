@@ -20,9 +20,19 @@ namespace GamePK.Combat
                 state.MatchWinner = MatchWinner.None;
             }
 
-            state.P1 = new FighterState(MatchState.InitialPlayer1X, 0, true);
-            state.P2 = new FighterState(MatchState.InitialPlayer2X, 0, false);
+            int savedP1Meter = resetWins ? 0 : state.P1.Meter;
+            int savedP2Meter = resetWins ? 0 : state.P2.Meter;
+            FighterState p1 = new FighterState(MatchState.InitialPlayer1X, 0, true);
+            FighterState p2 = new FighterState(MatchState.InitialPlayer2X, 0, false);
+            p1.Meter = savedP1Meter;
+            p2.Meter = savedP2Meter;
+            state.P1 = p1;
+            state.P2 = p2;
             state.HitstopTicks = 0;
+            state.SuperFreezeTicks = 0;
+            state.SuperFreezeCaster = 0;
+            state.P1Projectile = default;
+            state.P2Projectile = default;
             state.IsRoundOver = false;
             state.RoundWinner = MatchWinner.None;
             state.TimerTicks = rules.RoundTimeTicks;
@@ -322,8 +332,11 @@ namespace GamePK.Combat
                 return;
             }
 
-            bool needsHeal = state.P1.Health < CombatConfig.MaxHealth || state.P2.Health < CombatConfig.MaxHealth;
-            if (!needsHeal || !bothFreeBefore || !AreBothFreeForTrainingRegen(state))
+            bool needsRecover = state.P1.Health < CombatConfig.MaxHealth ||
+                                state.P2.Health < CombatConfig.MaxHealth ||
+                                state.P1.Meter < CombatConfig.MaxMeter ||
+                                state.P2.Meter < CombatConfig.MaxMeter;
+            if (!needsRecover || !bothFreeBefore || !AreBothFreeForTrainingRegen(state))
             {
                 state.TrainingFreeTicks = 0;
                 return;
@@ -336,6 +349,8 @@ namespace GamePK.Combat
                 FighterState p2 = state.P2;
                 p1.Health = CombatConfig.MaxHealth;
                 p2.Health = CombatConfig.MaxHealth;
+                p1.Meter = CombatConfig.MaxMeter;
+                p2.Meter = CombatConfig.MaxMeter;
                 state.P1 = p1;
                 state.P2 = p2;
                 state.TrainingFreeTicks = 0;
