@@ -163,7 +163,7 @@ namespace GamePK.Combat
 
             if (p1Dead || p2Dead)
             {
-                state.IsOver = true;
+                state.IsRoundOver = true;
                 state.HitstopTicks = CombatConfig.KoHitstop;
 
                 if (p1Dead)
@@ -180,7 +180,7 @@ namespace GamePK.Combat
 
                 if (p1Dead && p2Dead)
                 {
-                    state.Winner = MatchWinner.None;
+                    state.RoundWinner = MatchWinner.None;
                     int koX = p1TouchesP2 && p2TouchesP1 ? (p1HitX + p2HitX) / 2 : (p1.X + p2.X) / 2;
                     int koY = p1TouchesP2 && p2TouchesP1 ? (p1HitY + p2HitY) / 2 : (p1.Y + p2.Y) / 2;
                     AttackStrength koStrength = p1Strength >= p2Strength ? p1Strength : p2Strength;
@@ -188,14 +188,14 @@ namespace GamePK.Combat
                 }
                 else if (p2Dead)
                 {
-                    state.Winner = MatchWinner.Player1;
+                    state.RoundWinner = MatchWinner.Player1;
                     int koX = p1TouchesP2 ? p1HitX : p2.X;
                     int koY = p1TouchesP2 ? p1HitY : p2.Y;
                     events.Add(new CombatEvent(CombatEventType.KO, 1, 2, p1Strength, koX, koY, eventTick));
                 }
                 else
                 {
-                    state.Winner = MatchWinner.Player2;
+                    state.RoundWinner = MatchWinner.Player2;
                     int koX = p2TouchesP1 ? p2HitX : p1.X;
                     int koY = p2TouchesP1 ? p2HitY : p1.Y;
                     events.Add(new CombatEvent(CombatEventType.KO, 2, 1, p2Strength, koX, koY, eventTick));

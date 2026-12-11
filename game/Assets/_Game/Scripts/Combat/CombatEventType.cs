@@ -7,6 +7,11 @@ namespace GamePK.Combat
         KO,
         JumpStarted,
         Landed,
-        Blocked
+        Blocked,
+        RoundStart,
+        Fight,
+        TimeOver,
+        RoundWon,
+        MatchWon
     }
 }

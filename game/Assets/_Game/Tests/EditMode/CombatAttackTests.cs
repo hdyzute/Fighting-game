@@ -337,8 +337,8 @@ namespace GamePK.Tests.EditMode
             }
 
             Assert.That(match.State.P2.Health, Is.EqualTo(0));
-            Assert.That(match.State.IsOver, Is.True);
-            Assert.That(match.State.Winner, Is.EqualTo(MatchWinner.Player1));
+            Assert.That(match.State.IsRoundOver, Is.True);
+            Assert.That(match.State.RoundWinner, Is.EqualTo(MatchWinner.Player1));
 
             int koP1X = match.State.P1.X;
             int koP2X = match.State.P2.X;
@@ -415,8 +415,8 @@ namespace GamePK.Tests.EditMode
 
             Assert.That(matchA.State.Tick, Is.EqualTo(matchB.State.Tick));
             Assert.That(matchA.State.HitstopTicks, Is.EqualTo(matchB.State.HitstopTicks));
-            Assert.That(matchA.State.IsOver, Is.EqualTo(matchB.State.IsOver));
-            Assert.That(matchA.State.Winner, Is.EqualTo(matchB.State.Winner));
+            Assert.That(matchA.State.IsRoundOver, Is.EqualTo(matchB.State.IsRoundOver));
+            Assert.That(matchA.State.RoundWinner, Is.EqualTo(matchB.State.RoundWinner));
             AssertFightersIdentical(matchA.State.P1, matchB.State.P1);
             AssertFightersIdentical(matchA.State.P2, matchB.State.P2);
         }

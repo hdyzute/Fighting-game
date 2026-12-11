@@ -9,29 +9,36 @@ namespace GamePK.Combat
         private readonly MoveSet _p2Moves;
         private readonly List<CombatEvent> _events = new List<CombatEvent>(8);
 
+        public MatchRules Rules { get; }
         public MatchState State { get; }
         public IReadOnlyList<CombatEvent> Events => _events;
 
-        public Match() : this(MoveSet.Empty, MoveSet.Empty)
+        public Match() : this(MoveSet.Empty, MoveSet.Empty, MatchRules.Training)
         {
         }
 
-        public Match(MoveSet p1Moves, MoveSet p2Moves)
+        public Match(MoveSet p1Moves, MoveSet p2Moves) : this(p1Moves, p2Moves, MatchRules.Training)
+        {
+        }
+
+        public Match(MoveSet p1Moves, MoveSet p2Moves, MatchRules rules)
         {
             _p1Moves = p1Moves ?? MoveSet.Empty;
             _p2Moves = p2Moves ?? MoveSet.Empty;
+            Rules = rules ?? MatchRules.Training;
             State = new MatchState();
+            InitializeRound(1, resetWins: true, eventTick: 0);
         }
 
         public void Tick(FrameInput p1Input, FrameInput p2Input)
         {
             _events.Clear();
 
-            // 1. Ghi lịch sử phím.
+            // 1. Ghi lịch sử phím (luôn ghi ở mọi giai đoạn).
             State.P1InputHistory.Record(p1Input);
             State.P2InputHistory.Record(p2Input);
 
-            // 2. Đang hitstop: giảm bộ đếm, tăng Tick, dừng (không phát sự kiện).
+            // 2. Đang hitstop: giảm bộ đếm, tăng Tick, dừng (không phát sự kiện, đồng hồ không giảm).
             if (State.HitstopTicks > 0)
             {
                 State.HitstopTicks--;
@@ -42,25 +49,102 @@ namespace GamePK.Combat
             int currentTick = State.Tick;
             int eventTick = currentTick + 1;
 
-            // 3. Trận đã kết thúc: người thắng đứng yên, người thua tiếp tục bay KoLaunched đến khi KnockedDown.
-            if (State.IsOver)
+            // 3. Xử lý theo giai đoạn trận đấu.
+            if (State.Phase == MatchPhase.Intro)
             {
-                FighterState koP1 = State.P1;
-                FighterState koP2 = State.P2;
-                koP1.WasHitInCurrentHitstop = false;
-                koP2.WasHitInCurrentHitstop = false;
-                koP1.WasBlockedInCurrentHitstop = false;
-                koP2.WasBlockedInCurrentHitstop = false;
-
-                AdvanceKoPostMatch(ref koP1, 1, eventTick);
-                AdvanceKoPostMatch(ref koP2, 2, eventTick);
-
-                State.P1 = koP1;
-                State.P2 = koP2;
+                TickIntro(currentTick, eventTick);
                 State.Tick++;
                 return;
             }
 
+            if (State.Phase == MatchPhase.MatchEnd)
+            {
+                TickMatchEnd(eventTick);
+                State.Tick++;
+                return;
+            }
+
+            if (State.Phase == MatchPhase.RoundEnd || State.IsRoundOver)
+            {
+                TickRoundEnd(eventTick);
+                State.Tick++;
+                return;
+            }
+
+            // 4..9. Giai đoạn Fighting: chạy logic chiến đấu và đồng hồ.
+            TickFighting(p1Input, p2Input, currentTick, eventTick);
+
+            // 10. Tăng Tick.
+            State.Tick++;
+        }
+
+        private void InitializeRound(int roundNumber, bool resetWins, int eventTick)
+        {
+            State.RoundNumber = roundNumber;
+            if (resetWins)
+            {
+                State.P1RoundWins = 0;
+                State.P2RoundWins = 0;
+                State.MatchWinner = MatchWinner.None;
+            }
+
+            State.P1 = new FighterState(MatchState.InitialPlayer1X, 0, true);
+            State.P2 = new FighterState(MatchState.InitialPlayer2X, 0, false);
+            State.HitstopTicks = 0;
+            State.IsRoundOver = false;
+            State.RoundWinner = MatchWinner.None;
+            State.TimerTicks = Rules.RoundTimeTicks;
+            State.PhaseTick = 0;
+
+            if (Rules.IntroTicks > 0)
+            {
+                State.Phase = MatchPhase.Intro;
+                _events.Add(new CombatEvent(
+                    CombatEventType.RoundStart,
+                    0,
+                    0,
+                    AttackStrength.None,
+                    0,
+                    0,
+                    eventTick,
+                    roundNumber));
+            }
+            else
+            {
+                State.Phase = MatchPhase.Fighting;
+            }
+        }
+
+        private void TickIntro(int currentTick, int eventTick)
+        {
+            State.PhaseTick++;
+            if (State.PhaseTick >= Rules.IntroTicks)
+            {
+                State.Phase = MatchPhase.Fighting;
+                State.PhaseTick = 0;
+
+                // Không ăn phím tấn công bấm trước khi bắt đầu Fighting.
+                FighterState p1 = State.P1;
+                FighterState p2 = State.P2;
+                p1.LastConsumedAttackTick = currentTick;
+                p2.LastConsumedAttackTick = currentTick;
+                State.P1 = p1;
+                State.P2 = p2;
+
+                _events.Add(new CombatEvent(
+                    CombatEventType.Fight,
+                    0,
+                    0,
+                    AttackStrength.None,
+                    0,
+                    0,
+                    eventTick,
+                    State.RoundNumber));
+            }
+        }
+
+        private void TickFighting(FrameInput p1Input, FrameInput p2Input, int currentTick, int eventTick)
+        {
             FighterState p1 = State.P1;
             FighterState p2 = State.P2;
             p1.WasHitInCurrentHitstop = false;
@@ -121,8 +205,196 @@ namespace GamePK.Combat
             State.P1 = p1;
             State.P2 = p2;
 
-            // 10. Tăng Tick.
-            State.Tick++;
+            if (State.IsRoundOver)
+            {
+                FinishRound(State.RoundWinner, eventTick);
+                return;
+            }
+
+            State.PhaseTick++;
+
+            if (Rules.RoundTimeTicks > 0)
+            {
+                if (State.TimerTicks > 0)
+                {
+                    State.TimerTicks--;
+                }
+
+                if (State.TimerTicks <= 0)
+                {
+                    State.TimerTicks = 0;
+                    State.HitstopTicks = 0;
+
+                    p1.VelX = 0;
+                    p1.VelY = 0;
+                    p2.VelX = 0;
+                    p2.VelY = 0;
+                    State.P1 = p1;
+                    State.P2 = p2;
+
+                    MatchWinner timeWinner;
+                    if (p1.Health > p2.Health)
+                    {
+                        timeWinner = MatchWinner.Player1;
+                    }
+                    else if (p2.Health > p1.Health)
+                    {
+                        timeWinner = MatchWinner.Player2;
+                    }
+                    else
+                    {
+                        timeWinner = MatchWinner.None;
+                    }
+
+                    State.IsRoundOver = true;
+                    State.RoundWinner = timeWinner;
+
+                    _events.Add(new CombatEvent(
+                        CombatEventType.TimeOver,
+                        0,
+                        0,
+                        AttackStrength.None,
+                        0,
+                        0,
+                        eventTick,
+                        State.RoundNumber));
+
+                    FinishRound(timeWinner, eventTick);
+                }
+            }
+        }
+
+        private void FinishRound(MatchWinner roundWinner, int eventTick)
+        {
+            int winnerPlayer;
+            if (roundWinner == MatchWinner.Player1)
+            {
+                State.P1RoundWins++;
+                winnerPlayer = 1;
+            }
+            else if (roundWinner == MatchWinner.Player2)
+            {
+                State.P2RoundWins++;
+                winnerPlayer = 2;
+            }
+            else
+            {
+                State.P1RoundWins++;
+                State.P2RoundWins++;
+                winnerPlayer = 0;
+            }
+
+            State.Phase = MatchPhase.RoundEnd;
+            State.PhaseTick = 0;
+
+            _events.Add(new CombatEvent(
+                CombatEventType.RoundWon,
+                winnerPlayer,
+                0,
+                AttackStrength.None,
+                0,
+                0,
+                eventTick,
+                State.RoundNumber));
+        }
+
+        private void TickRoundEnd(int eventTick)
+        {
+            FighterState p1 = State.P1;
+            FighterState p2 = State.P2;
+            p1.WasHitInCurrentHitstop = false;
+            p2.WasHitInCurrentHitstop = false;
+            p1.WasBlockedInCurrentHitstop = false;
+            p2.WasBlockedInCurrentHitstop = false;
+
+            bool wasStillLaunching = p1.Action == FighterAction.KoLaunched || p2.Action == FighterAction.KoLaunched;
+
+            AdvanceKoPostMatch(ref p1, 1, eventTick);
+            AdvanceKoPostMatch(ref p2, 2, eventTick);
+
+            State.P1 = p1;
+            State.P2 = p2;
+
+            // Chế độ Training (RoundEndTicks == 0): dừng hẳn sau K.O.
+            if (Rules.RoundEndTicks <= 0)
+            {
+                return;
+            }
+
+            // Đếm RoundEndTicks tính từ sau khi người thua chạm đất (hoặc ngay lúc hết giờ).
+            if (wasStillLaunching)
+            {
+                return;
+            }
+
+            State.PhaseTick++;
+            if (State.PhaseTick < Rules.RoundEndTicks)
+            {
+                return;
+            }
+
+            bool p1Reached = State.P1RoundWins >= Rules.RoundsToWin;
+            bool p2Reached = State.P2RoundWins >= Rules.RoundsToWin;
+
+            if (p1Reached || p2Reached)
+            {
+                int winnerPlayer;
+                if (p1Reached && p2Reached)
+                {
+                    State.MatchWinner = MatchWinner.None;
+                    winnerPlayer = 0;
+                }
+                else if (p1Reached)
+                {
+                    State.MatchWinner = MatchWinner.Player1;
+                    winnerPlayer = 1;
+                }
+                else
+                {
+                    State.MatchWinner = MatchWinner.Player2;
+                    winnerPlayer = 2;
+                }
+
+                State.Phase = MatchPhase.MatchEnd;
+                State.PhaseTick = 0;
+
+                _events.Add(new CombatEvent(
+                    CombatEventType.MatchWon,
+                    winnerPlayer,
+                    0,
+                    AttackStrength.None,
+                    0,
+                    0,
+                    eventTick,
+                    State.RoundNumber));
+                return;
+            }
+
+            InitializeRound(State.RoundNumber + 1, resetWins: false, eventTick: eventTick);
+        }
+
+        private void TickMatchEnd(int eventTick)
+        {
+            if (State.PhaseTick >= Rules.RematchDelayTicks && HasRematchButtonJustPressed())
+            {
+                InitializeRound(1, resetWins: true, eventTick: eventTick);
+                return;
+            }
+
+            State.PhaseTick++;
+        }
+
+        private bool HasRematchButtonJustPressed()
+        {
+            return IsRematchButtonPressed(State.P1InputHistory) ||
+                   IsRematchButtonPressed(State.P2InputHistory);
+        }
+
+        private static bool IsRematchButtonPressed(InputHistory history)
+        {
+            return history.WasPressed(InputButtons.Light, 1) ||
+                   history.WasPressed(InputButtons.Medium, 1) ||
+                   history.WasPressed(InputButtons.Heavy, 1);
         }
 
         private void AdvanceKoPostMatch(ref FighterState fighter, int playerNumber, int eventTick)

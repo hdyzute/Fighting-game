@@ -9,6 +9,7 @@ namespace GamePK.Combat
         public int X { get; }
         public int Y { get; }
         public int Tick { get; }
+        public int RoundNumber { get; }
 
         public CombatEvent(
             CombatEventType type,
@@ -17,7 +18,8 @@ namespace GamePK.Combat
             AttackStrength strength,
             int x,
             int y,
-            int tick)
+            int tick,
+            int roundNumber = 0)
         {
             Type = type;
             Player = player;
@@ -26,6 +28,7 @@ namespace GamePK.Combat
             X = x;
             Y = y;
             Tick = tick;
+            RoundNumber = roundNumber;
         }
     }
 }

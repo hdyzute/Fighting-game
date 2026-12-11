@@ -12,8 +12,15 @@ namespace GamePK.Combat
         public InputHistory P1InputHistory { get; internal set; }
         public InputHistory P2InputHistory { get; internal set; }
         public int HitstopTicks { get; internal set; }
-        public bool IsOver { get; internal set; }
-        public MatchWinner Winner { get; internal set; }
+        public MatchPhase Phase { get; internal set; }
+        public int RoundNumber { get; internal set; }
+        public int P1RoundWins { get; internal set; }
+        public int P2RoundWins { get; internal set; }
+        public int TimerTicks { get; internal set; }
+        public int PhaseTick { get; internal set; }
+        public bool IsRoundOver { get; internal set; }
+        public MatchWinner RoundWinner { get; internal set; }
+        public MatchWinner MatchWinner { get; internal set; }
 
         public MatchState()
         {
@@ -23,8 +30,15 @@ namespace GamePK.Combat
             P1InputHistory = new InputHistory();
             P2InputHistory = new InputHistory();
             HitstopTicks = 0;
-            IsOver = false;
-            Winner = MatchWinner.None;
+            Phase = MatchPhase.Fighting;
+            RoundNumber = 1;
+            P1RoundWins = 0;
+            P2RoundWins = 0;
+            TimerTicks = 0;
+            PhaseTick = 0;
+            IsRoundOver = false;
+            RoundWinner = MatchWinner.None;
+            MatchWinner = MatchWinner.None;
         }
 
         public MatchState Clone()
@@ -37,8 +51,15 @@ namespace GamePK.Combat
                 P1InputHistory = P1InputHistory.Clone(),
                 P2InputHistory = P2InputHistory.Clone(),
                 HitstopTicks = HitstopTicks,
-                IsOver = IsOver,
-                Winner = Winner
+                Phase = Phase,
+                RoundNumber = RoundNumber,
+                P1RoundWins = P1RoundWins,
+                P2RoundWins = P2RoundWins,
+                TimerTicks = TimerTicks,
+                PhaseTick = PhaseTick,
+                IsRoundOver = IsRoundOver,
+                RoundWinner = RoundWinner,
+                MatchWinner = MatchWinner
             };
         }
     }

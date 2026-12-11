@@ -474,8 +474,8 @@ namespace GamePK.Tests.EditMode
 
             Assert.That(matchA.State.Tick, Is.EqualTo(matchB.State.Tick));
             Assert.That(matchA.State.HitstopTicks, Is.EqualTo(matchB.State.HitstopTicks));
-            Assert.That(matchA.State.IsOver, Is.EqualTo(matchB.State.IsOver));
-            Assert.That(matchA.State.Winner, Is.EqualTo(matchB.State.Winner));
+            Assert.That(matchA.State.IsRoundOver, Is.EqualTo(matchB.State.IsRoundOver));
+            Assert.That(matchA.State.RoundWinner, Is.EqualTo(matchB.State.RoundWinner));
             AssertFightersEqual(matchA.State.P1, matchB.State.P1);
             AssertFightersEqual(matchA.State.P2, matchB.State.P2);
         }
