@@ -1,0 +1,17 @@
+{
+    "name": "GamePK.Runtime",
+    "rootNamespace": "GamePK.Runtime",
+    "references": [
+        "GamePK.Combat",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,69 @@
+# TASK-001: Dựng nền móng dự án
+
+Giai đoạn 0. Trạng thái: **chờ làm**.
+
+## Mục tiêu
+
+Có một dự án Unity sạch, đúng cấu trúc, có vòng lặp 60 tick, có test chạy được, có Git. Chưa có gameplay.
+
+## Điều kiện trước khi làm
+
+**Đã xong (11/12/2026):** dự án Unity đã có tại `C:\Dev\GamePK\game`, tạo bằng Unity CLI từ template 3D URP, Unity 6000.6.10f1, không liên kết Unity Cloud. Đã mở thử một lần, không lỗi biên dịch.
+
+Dự án có sẵn các gói `com.unity.pipeline` (để Claude điều khiển Editor khi nghiệm thu) và `com.unity.cinemachine` (camera, dùng sau). Không xóa hai gói này. Thư mục mẫu `Assets/TutorialInfo` và `Assets/Readme.asset` của template thì xóa được.
+
+## Việc cần làm
+
+1. **Git** tại `C:\Dev\GamePK`:
+   - `git init`, rồi `git lfs install`.
+   - `.gitignore` ở gốc repo. Dự án Unity nằm trong `game/` nên đường dẫn phải có `game/`, ví dụ `/game/[Ll]ibrary/`, `/game/[Tt]emp/`, `/game/[Oo]bj/`, `/game/[Ll]ogs/`, `/game/[Uu]ser[Ss]ettings/`, `/game/[Bb]uild*/`, cùng `*.csproj`, `*.sln`, `.vs/`, `.idea/`.
+   - `.gitattributes` đưa vào LFS: `*.fbx *.obj *.blend *.png *.jpg *.jpeg *.tga *.psd *.exr *.wav *.mp3 *.ogg *.ttf *.otf`.
+2. **Gói test:** thêm `com.unity.test-framework` vào `game/Packages/manifest.json` (template 3D URP không có sẵn).
+3. **Thư mục và asmdef** đúng cấu trúc trong `AGENTS.md`:
+   - `GamePK.Combat`: `noEngineReferences: true`, không tham chiếu gì.
+   - `GamePK.Runtime`: tham chiếu `GamePK.Combat` và `Unity.InputSystem`.
+   - `GamePK.Editor`: chỉ nền tảng Editor, tham chiếu `GamePK.Runtime`, `GamePK.Combat`.
+   - `GamePK.Tests.EditMode`: chỉ nền tảng Editor, tham chiếu `GamePK.Combat`, `UnityEngine.TestRunner`, `UnityEditor.TestRunner`; `overrideReferences: true` với `nunit.framework.dll`; `defineConstraints: ["UNITY_INCLUDE_TESTS"]`.
+4. **Logic trong `GamePK.Combat`:**
+   - `MatchState`: số tick, vị trí X của 2 đấu sĩ (kiểu `int`), ban đầu `-2000` và `2000`.
+   - `Match`: giữ một `MatchState`, có hàm `Tick(FrameInput p1, FrameInput p2)` tăng số tick lên 1. `FrameInput` là struct rỗng tạm thời, phiếu sau mới thêm nút.
+   - `TickClock`: nhận thời gian trôi qua (`double` giây), trả về số tick cần chạy, giữ phần dư cho lần sau. Tối đa 5 tick mỗi lần gọi; vượt quá thì bỏ phần thừa, để máy giật không làm game chạy dồn.
+5. **`GamePK.Runtime`:** một MonoBehaviour `MatchRunner`:
+   - Mỗi `Update`, đưa `Time.unscaledDeltaTime` vào `TickClock`, gọi `Match.Tick` đủ số lần.
+   - Đặt 2 capsule theo vị trí trong `MatchState` (chia 1000 ra mét).
+   - Vẽ số tick ở góc trên trái bằng `OnGUI`.
+6. **Scene `Assets/_Game/Scenes/Arena.unity`**, tạo bằng script `GamePK.EditorTools.ArenaSceneBuilder.Build` (chạy bằng lệnh trong `AGENTS.md`), không sửa tay file scene:
+   - Sàn phẳng rộng 16 m.
+   - 2 capsule cao khoảng 1,8 m: xanh bên trái, đỏ bên phải, gắn vào `MatchRunner`.
+   - Camera phối cảnh nhìn ngang, FOV khoảng 30, thấy rõ cả hai.
+   - Một đèn Directional.
+   - Đưa scene vào danh sách scene build ở vị trí đầu (`EditorBuildSettings.scenes`).
+7. **Test EditMode**, ít nhất:
+   - Đưa vào tổng 1 giây, chia thành 30, 60 hoặc 144 lần gọi `TickClock`, đều ra 60 tick (sai số tối đa 1).
+   - Đưa vào 1 lần 2 giây chỉ ra 5 tick.
+   - `MatchState` ban đầu có đúng vị trí 2 đấu sĩ.
+   - Gọi `Match.Tick` 10 lần thì số tick là 10.
+
+## Không làm trong phiếu này
+
+Di chuyển, đọc phím, đòn đánh, model nhân vật, menu, âm thanh.
+
+## Điều kiện đạt
+
+- [ ] Lệnh dựng scene chạy xong, exit code 0, log không có `error CS`
+- [ ] Lệnh chạy test cho exit code 0, ít nhất 4 test, tất cả đạt
+- [ ] `GamePK.Combat.asmdef` có `noEngineReferences: true` và thư mục `Combat/` không có `using UnityEngine`
+- [ ] Đã commit, `git status` sạch, `git ls-files` không có `Library/`
+- [ ] **(chủ dự án)** Mở `Arena.unity`, bấm Play: thấy sàn, khối xanh trái, khối đỏ phải, số tick tăng khoảng 60 mỗi giây, Console không có lỗi đỏ
+
+---
+
+## Báo cáo (Antigravity điền)
+
+**Đã làm:**
+
+**Kết quả từng điều kiện đạt:**
+
+**Exit code và số test:**
+
+**Vấn đề hoặc đề xuất:**
