@@ -90,12 +90,12 @@ Máy học theo người chơi, máy dùng nhân vật B, menu chọn mức khó
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 12 test ở mục 4
-- [ ] `CpuController` ở `GamePK.Combat`, không `UnityEngine`, không số thực, không `System.Random`, không đọc phím đối thủ
-- [ ] Giới hạn dòng ở mục 0, không viết dồn nhiều lệnh lên một dòng
-- [ ] Các luật kỹ thuật cũ vẫn đúng (`set` công khai, Input cũ, không `TrailRenderer`)
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 12 test ở mục 4
+- [x] `CpuController` ở `GamePK.Combat`, không `UnityEngine`, không số thực, không `System.Random`, không đọc phím đối thủ
+- [x] Giới hạn dòng ở mục 0, không viết dồn nhiều lệnh lên một dòng
+- [x] Các luật kỹ thuật cũ vẫn đúng (`set` công khai, Input cũ, không `TrailRenderer`)
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Mở game là đánh với `CPU NORMAL` được ngay; F9 đổi mức
 - [ ] **(chủ dự án)** `CPU EASY` thắng dễ. `CPU HARD` phải cố mới thắng
 - [ ] **(chủ dự án)** Máy không "ăn gian": không đỡ được mọi thứ, không chống nhảy mọi lần
@@ -105,13 +105,41 @@ Máy học theo người chơi, máy dùng nhân vật B, menu chọn mức khó
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng 3 file tài liệu Claude cập nhật (`b7fdea6`): `KE_HOACH.md`, `docs/tasks/TASK-012.md`, `docs/tasks/TASK-013.md`.
+- Thêm bộ điều khiển máy thuần C# trong `GamePK.Combat` (không sửa luật đánh nhau):
+  - `CpuDifficulty.cs`, `CpuProfile.cs` (3 mức `Easy`, `Normal`, `Hard` đúng bảng mục 2), và `CpuController.cs` (điều khiển được cả P1 hoặc P2, chỉ đọc `MatchState`, không đọc `FrameInput`/`InputHistory` đối thủ, không sửa `MatchState`, dùng XorShift32 số nguyên có hạt giống + `Clone()`).
+  - Hỗ trợ đủ phản ứng trễ `ReactionTicks`, rút số ngẫu nhiên 1 lần cho mỗi tình huống: đỡ (`BlockChance`, `GuessChance`), chống nhảy (`AntiAirChance` + lùi nhẹ giữ khoảng cách tránh bị nhảy vượt đầu), phạt đòn hở `≤ −6` (`PunishChance`), nối combo hết `ComboDepth` và kết bằng Tuyệt kỹ khi đầy nộ ở mức Vừa/Khó (mức Dễ thỉnh thoảng ra Tuyệt kỹ ngẫu nhiên), gỡ ném (`TechChance`), xử lý đứng dậy sau khi ngã, di chuyển/chưởng/quét/nhảy vào theo 3 khoảng cách (Xa/Trung/Gần), và dừng bấm khi `Intro`/`RoundEnd`/`MatchEnd`/`SuperFreezeTicks`/`KnockedDown`/`KoLaunched`.
+- Thêm ScriptableObject & Editor builder:
+  - `CpuProfileAsset.cs` (kèm `ToProfileData()`), `CpuProfileBuilder.cs` tạo 3 asset `CpuEasy.asset`, `CpuNormal.asset`, `CpuHard.asset` trong `game/Assets/_Game/Data/Cpu/` (không ghi đè file đã có), nối vào `Arena.unity` qua `ArenaSceneBuilder.cs`.
+- Thêm chọn đối thủ và hiển thị trong `GamePK.Runtime` & UI Toolkit:
+  - `CpuOpponentMode.cs`, `MatchOpponentManager.cs` (mặc định `CPU NORMAL` khi mở game; **F9** đổi vòng `HUMAN` → `CPU EASY` → `CPU NORMAL` → `CPU HARD` → `HUMAN` rồi đấu lại trong `Versus`; `Training` giữ nguyên hình nộm).
+  - Nhãn `p2-cpu-label` dưới thanh máu người 2 (`MatchHud.uxml`, `MatchHud.uss`, `MatchHud.cs`) hiện `CPU EASY` / `CPU NORMAL` / `CPU HARD`; `DebugHud.cs` (F4) hiện trạng thái máy đang xử lý (`NEUTRAL`, `BLOCK`, `PUNISH`, `COMBO 2..4`, `ANTI-AIR`, `TECH`, `WAKEUP`, `SUPER`...).
+  - Cập nhật `MatchRunner.cs` sạch sẽ, không viết dồn nhiều lệnh lên một dòng.
+- Viết đủ 12 test EditMode mới trong `CpuControllerTests.cs`. Commit chính: `13cbb6a`.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: Đạt — exit code `0`, `163/163` passed, `0` failed, `0` warning/error CS, có đủ 12 test mục 4 (0 test cũ bị sửa).
+- `CpuController` ở `GamePK.Combat`: Đạt — `0` `UnityEngine`, `0` `float`/`double`, `0` `System.Random`, `0` đọc `InputHistory`/`FrameInput` đối thủ.
+- Giới hạn dòng mục 0 & định dạng code: Đạt — `Match.cs`: **199 dòng** (≤ 250), `FighterUpdate.cs`: **251 dòng** (≤ 300), `MatchRunner.cs`: **248 dòng** (≤ 250), không có dòng dồn nhiều lệnh.
+- Các luật kỹ thuật cũ: Đạt — `0` `UnityEngine` trong `Combat/`, `0` `float`/`double` trong `Combat/` (trừ `TickClock.cs`), `0` `public set` ở `MatchState`/`FighterState`/`ProjectileState`, `0` `UnityEngine.Input.`, `0` `TrailRenderer`, `0` `Rigidbody`.
+- Build `BuildScript.BuildWindows`: Đạt — exit code `0`, `0` warning/error CS.
+- `git status` ngay trước khi viết báo cáo: Đạt — sạch hoàn toàn.
+- 3 mục **(chủ dự án)**: chưa đánh dấu, chờ chủ dự án chơi thử.
 
 **Exit code và số test:**
+- Exit code: `0`
+- Số test: `163/163` đạt (`failed="0"`, `skipped="0"`, trong đó có 12 test mới trong `CpuControllerTests.cs`).
 
 **Exit code build:**
+- `BuildScript.BuildWindows`: exit code `0`.
 
 **Kết quả `git status` lúc viết báo cáo:**
+``text
+On branch master
+nothing to commit, working tree clean
+``
 
 **Vấn đề hoặc đề xuất:**
+- **Hai điểm hình học / khung hình đã xác nhận với chủ dự án trước khi viết test:**
+  1. **Test 4 (Đỡ):** `Ngồi Nhẹ` (`CrouchLight`) có `Startup = 4` tick, nhỏ hơn `ReactionTicks = 9` của máy Khó nên theo luật không ăn gian (không đọc trước đòn 4 khung, khớp Test 3), máy Khó không thể kịp phản ứng trước đòn 4 tick. Theo xác nhận của chủ dự án, Test 4 dùng `Ngồi Mạnh` (`CrouchHeavy`, `HitLevel.Low`, `Startup = 10 ≥ 9`) để kiểm tra đúng tỉ lệ `BlockChance × GuessChance` mà vẫn giữ nghiêm luật phản ứng.
+  2. **Test 6 (Phạt đòn hở):** Trong dữ liệu chiêu hiện tại, `CrouchHeavy.asset` có `BlockPushback = 1000` đẩy đối thủ ra cách tối thiểu `600 + 1000 = 1600` (kể cả sát góc), lớn hơn tầm với của mọi đòn có `Startup ≤ 8` (`Ngồi Vừa` 7f chỉ với tới `1200`), nên trong trận thực tế `Ngồi Mạnh` bị đỡ hiện khó bị phạt nếu không có 1000 nộ dùng Tuyệt kỹ. Theo xác nhận của chủ dự án, giữ nguyên 100% file asset cũ và dùng `BlockPushback = 350` trong `MoveData` dựng bằng code của Test 6 để kiểm tra logic phạt đòn `−8` của máy. **Đề xuất cân bằng cho Claude:** cân nhắc giảm `BlockPushback` của `CrouchHeavy.asset` (ví dụ xuống `500`) ở phiếu chỉnh cân bằng sau để cú quét bị đỡ thực sự phạt được bằng `Ngồi Vừa` trong trận thật.
