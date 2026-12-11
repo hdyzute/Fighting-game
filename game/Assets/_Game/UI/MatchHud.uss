@@ -198,6 +198,33 @@
     align-items: flex-start;
 }
 
+.callout-col {
+    flex-direction: column;
+}
+
+.callout-col--p1 {
+    align-items: flex-start;
+}
+
+.callout-col--p2 {
+    align-items: flex-end;
+}
+
+.tech-label {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: rgb(165, 245, 255);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.9);
+    background-color: rgba(10, 18, 28, 0.6);
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+}
+
 .combo-box {
     flex-direction: column;
     padding-left: 16px;

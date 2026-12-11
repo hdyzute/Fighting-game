@@ -167,6 +167,28 @@ namespace GamePK.Runtime
             SpawnFlashRing(hitPos, profile.FlashRingDiameter, settings.FlashRingDuration);
         }
 
+        public void SpawnThrowTech(Vector3 worldPos, FeelSettings settings)
+        {
+            EnsurePoolsCreated();
+            Vector3 midPos = new Vector3(worldPos.x, worldPos.y, -0.35f);
+            SpawnFlashRing(midPos, 1.45f, Mathf.Max(0.14f, settings.FlashRingDuration));
+
+            for (int i = 0; i < 12; i++)
+            {
+                float angleRad = (i * 30f + Random.Range(-10f, 10f)) * Mathf.Deg2Rad;
+                float speed = Random.Range(settings.SparkMinSpeed, settings.SparkMaxSpeed) * 0.85f;
+                Vector3 vel = new Vector3(Mathf.Cos(angleRad) * speed, Mathf.Sin(angleRad) * speed, 0f);
+                SpawnSpark(
+                    midPos,
+                    vel,
+                    Random.Range(0.14f, 0.24f),
+                    Random.Range(0.16f, 0.28f),
+                    0.045f,
+                    Color.white,
+                    new Color(0.85f, 0.95f, 1f, 0f));
+            }
+        }
+
         public void SpawnBlock(Vector3 worldPos, int attackDirX, AttackStrength strength, FeelSettings settings)
         {
             EnsurePoolsCreated();

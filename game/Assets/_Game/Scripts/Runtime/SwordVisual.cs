@@ -81,8 +81,8 @@ namespace GamePK.Runtime
                 return;
             }
 
-            // Ẩn kiếm khi bị đánh văng / nằm gục K.O.
-            if (fighter.Action == FighterAction.KnockedDown)
+            // Ẩn kiếm khi bị đánh văng / nằm gục / đang bị ném.
+            if (fighter.Action == FighterAction.KnockedDown || fighter.Action == FighterAction.Thrown)
             {
                 _pivot.gameObject.SetActive(false);
                 ClearTrailIfActive();
@@ -102,6 +102,17 @@ namespace GamePK.Runtime
                 _pivot.position = new Vector3(baseX + facingSign * 0.42f, baseY + guardY, -0.22f);
                 // Dựng chéo che trước người.
                 _pivot.rotation = Quaternion.Euler(0f, 0f, -facingSign * -16f);
+                ClearTrailIfActive();
+                _lastAttackTick = -1;
+                return;
+            }
+
+            if (fighter.Action == FighterAction.ThrowAttempt || fighter.Action == FighterAction.Throwing)
+            {
+                // Vươn tay / chuôi kiếm ra trước khi ném.
+                float dir = fighter.Action == FighterAction.Throwing && fighter.ThrowBackward ? -facingSign : facingSign;
+                _pivot.position = new Vector3(baseX + dir * 0.42f, baseY + 1.05f, -0.20f);
+                _pivot.rotation = Quaternion.Euler(0f, 0f, -dir * 82f);
                 ClearTrailIfActive();
                 _lastAttackTick = -1;
                 return;

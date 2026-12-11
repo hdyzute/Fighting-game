@@ -190,6 +190,17 @@ namespace GamePK.Runtime
                 target.rotation = Quaternion.Euler(0f, 0f, fighter.FacingRight ? 90f : -90f);
                 target.position = new Vector3(xMeters, BaseCapsuleWidth * 0.5f, 0f);
             }
+            else if (fighter.Action == FighterAction.Thrown)
+            {
+                // Nội suy vòng cung nhấc lên rồi rơi xuống đúng chỗ rơi ở tick cuối hoạt cảnh ném.
+                float t = Mathf.Clamp01(fighter.ActionTick / (float)CombatConfig.ThrowAnimTicks);
+                float arcX = Mathf.Lerp(fighter.ThrowStartX * UnitsToMeters, fighter.ThrowTargetX * UnitsToMeters, t);
+                float arcY = Mathf.Sin(t * Mathf.PI) * 1.45f;
+                float spinDir = fighter.ThrowBackward ? -facingSign : facingSign;
+                target.localScale = new Vector3(BaseCapsuleWidth, StandingCapsuleScaleY, BaseCapsuleWidth);
+                target.rotation = Quaternion.Euler(0f, 0f, -spinDir * Mathf.Lerp(0f, 90f, t));
+                target.position = new Vector3(arcX, arcY + Mathf.Lerp(StandingCapsuleScaleY, BaseCapsuleWidth * 0.5f, t), 0f);
+            }
             else
             {
                 float baseScaleY = isLow ? CrouchingCapsuleScaleY : StandingCapsuleScaleY;
@@ -211,6 +222,18 @@ namespace GamePK.Runtime
                     scaleX = BaseCapsuleWidth * (1f + stretch);
                     scaleY = baseScaleY * (1f - stretch * 0.25f);
                     forwardLeanOffset = facingSign * 0.06f;
+                }
+                else if (fighter.Action == FighterAction.ThrowAttempt &&
+                         fighter.ActionTick >= CombatConfig.ThrowStartup &&
+                         fighter.ActionTick <= CombatConfig.ThrowStartup + CombatConfig.ThrowActive - 1)
+                {
+                    forwardLeanOffset = facingSign * 0.14f;
+                }
+                else if (fighter.Action == FighterAction.Throwing)
+                {
+                    float t = Mathf.Clamp01(fighter.ActionTick / (float)CombatConfig.ThrowAnimTicks);
+                    float dir = fighter.ThrowBackward ? -facingSign : facingSign;
+                    forwardLeanOffset = dir * Mathf.Sin(t * Mathf.PI) * 0.18f;
                 }
 
                 target.localScale = new Vector3(scaleX, scaleY, scaleZ);

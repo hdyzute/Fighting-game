@@ -62,10 +62,7 @@ namespace GamePK.Runtime
             ResetMatch();
         }
 
-        private void OnDestroy()
-        {
-            if (_fallbackFeel != null) Destroy(_fallbackFeel);
-        }
+        private void OnDestroy() { if (_fallbackFeel != null) Destroy(_fallbackFeel); }
 
         private void Update()
         {
@@ -134,6 +131,7 @@ namespace GamePK.Runtime
                 CombatEvent ev = events[i];
                 combatAudio.HandleEvent(ev, state, _match.Rules, koThisTick);
                 matchHud?.HandleEvent(ev, state, _match.Rules);
+                debugHud.HandleEvent(ev);
                 HandleVisualEvent(ev, state, koThisTick);
             }
         }
@@ -188,6 +186,15 @@ namespace GamePK.Runtime
                 case CombatEventType.RoundStart:
                     if (state.Tick > 0) ResetRoundVisuals(state);
                     break;
+
+                case CombatEventType.ThrowLand:
+                    cameraShake.Trigger(_activeFeel.GetProfile(AttackStrength.Heavy, false).CameraShakeAmplitude, 0.22f);
+                    hitEffects.SpawnDust(ToWorld(ev.X, 0), true);
+                    break;
+
+                case CombatEventType.ThrowTech:
+                    hitEffects.SpawnThrowTech(ToWorld(ev.X, ev.Y), _activeFeel);
+                    break;
             }
         }
 
@@ -204,6 +211,7 @@ namespace GamePK.Runtime
             _lastP2Input = default;
 
             ResetRoundVisuals(_match.State);
+            debugHud.ResetThrowLog();
             matchHud?.ResetHud(_match.State, _match.Rules);
             DispatchEvents(_match.Events, _match.State);
             debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
@@ -229,11 +237,7 @@ namespace GamePK.Runtime
 
         private static Vector3 ToWorld(int x, int y) => new Vector3(x * UnitsToMeters, y * UnitsToMeters, 0f);
 
-        private static int GetAttackDir(int player, MatchState state)
-        {
-            if (player == 1) return state.P1.FacingRight ? 1 : -1;
-            if (player == 2) return state.P2.FacingRight ? 1 : -1;
-            return 1;
-        }
+        private static int GetAttackDir(int player, MatchState state) =>
+            player == 1 ? (state.P1.FacingRight ? 1 : -1) : player == 2 ? (state.P2.FacingRight ? 1 : -1) : 1;
     }
 }

@@ -103,6 +103,15 @@ namespace GamePK.Runtime
                 case CombatEventType.MatchWon:
                     PlayMatchWon(ev.Player);
                     break;
+                case CombatEventType.ThrowGrab:
+                    PlaySwing(AttackStrength.Medium);
+                    break;
+                case CombatEventType.ThrowLand:
+                    PlayKnockdown();
+                    break;
+                case CombatEventType.ThrowTech:
+                    PlayBlock(AttackStrength.Heavy);
+                    break;
             }
         }
 

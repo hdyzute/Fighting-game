@@ -15,6 +15,7 @@ namespace GamePK.Runtime
         private const float ComboSettleDuration = 0.14f;
         private const float ComboEndHoldSeconds = 1.0f;
         private const float ComboFadeSeconds = 0.35f;
+        private const float TechDisplaySeconds = 1.0f;
 
         private struct ComboDisplay
         {
@@ -68,6 +69,10 @@ namespace GamePK.Runtime
         private float _announcementHoldDuration;
         private ComboDisplay _p1Combo;
         private ComboDisplay _p2Combo;
+        private Label _p1TechLabel;
+        private Label _p2TechLabel;
+        private float _p1TechRemaining;
+        private float _p2TechRemaining;
         private bool _bound;
 
         private void OnEnable()
@@ -89,6 +94,7 @@ namespace GamePK.Runtime
             HideAnnouncement();
             HideCombo(ref _p1Combo);
             HideCombo(ref _p2Combo);
+            HideTechLabels();
             ApplyBarsAndHeader(state, rules);
         }
 
@@ -143,6 +149,11 @@ namespace GamePK.Runtime
                     ShowAnnouncement(winText, "Press J or 1 to rematch", AnnouncementKind.Win, 0f);
                     break;
                 }
+
+                case CombatEventType.ThrowTech:
+                    if (ev.Player == 1 || ev.Player == 0) ShowTechLabel(_p1TechLabel, ref _p1TechRemaining);
+                    if (ev.Player == 2 || ev.Player == 0) ShowTechLabel(_p2TechLabel, ref _p2TechRemaining);
+                    break;
             }
         }
 
@@ -162,6 +173,8 @@ namespace GamePK.Runtime
             ApplyBarsAndHeader(state, rules);
             UpdateComboCounter(ref _p1Combo, state.P2, rawDeltaTime);
             UpdateComboCounter(ref _p2Combo, state.P1, rawDeltaTime);
+            UpdateTechLabel(_p1TechLabel, ref _p1TechRemaining, rawDeltaTime);
+            UpdateTechLabel(_p2TechLabel, ref _p2TechRemaining, rawDeltaTime);
             UpdateAnnouncementAnimation(rawDeltaTime);
         }
 
@@ -203,6 +216,8 @@ namespace GamePK.Runtime
             _p2Combo.Box = root.Q<VisualElement>("p2-combo-box");
             _p2Combo.HitsLabel = root.Q<Label>("p2-combo-hits");
             _p2Combo.DamageLabel = root.Q<Label>("p2-combo-damage");
+            _p1TechLabel = root.Q<Label>("p1-tech-label");
+            _p2TechLabel = root.Q<Label>("p2-tech-label");
 
             _bound = _p1HealthFill != null && _timerLabel != null && _announcementBox != null;
             if (_bound && !_announcementVisible)
@@ -214,6 +229,8 @@ namespace GamePK.Runtime
             {
                 if (!_p1Combo.Visible) HideCombo(ref _p1Combo);
                 if (!_p2Combo.Visible) HideCombo(ref _p2Combo);
+                if (_p1TechRemaining <= 0f && _p1TechLabel != null) _p1TechLabel.style.display = DisplayStyle.None;
+                if (_p2TechRemaining <= 0f && _p2TechLabel != null) _p2TechLabel.style.display = DisplayStyle.None;
             }
 
             return _bound;
@@ -469,6 +486,36 @@ namespace GamePK.Runtime
                     display.Box.style.opacity = 1f;
                 }
             }
+        }
+
+        private void HideTechLabels()
+        {
+            _p1TechRemaining = 0f;
+            _p2TechRemaining = 0f;
+            if (_p1TechLabel != null) _p1TechLabel.style.display = DisplayStyle.None;
+            if (_p2TechLabel != null) _p2TechLabel.style.display = DisplayStyle.None;
+        }
+
+        private static void ShowTechLabel(Label label, ref float remaining)
+        {
+            if (label == null) return;
+            remaining = TechDisplaySeconds;
+            label.style.display = DisplayStyle.Flex;
+            label.style.opacity = 1f;
+        }
+
+        private static void UpdateTechLabel(Label label, ref float remaining, float deltaTime)
+        {
+            if (label == null || remaining <= 0f) return;
+            remaining -= deltaTime;
+            if (remaining <= 0f)
+            {
+                remaining = 0f;
+                label.style.display = DisplayStyle.None;
+                return;
+            }
+
+            label.style.opacity = remaining < 0.25f ? Mathf.Clamp01(remaining / 0.25f) : 1f;
         }
 
         private static float GetHealthRatio(int health)
