@@ -1,6 +1,6 @@
 # TASK-003: Nhảy, ngồi, lịch sử phím
 
-Giai đoạn 1 (phần 2/2). Trạng thái: **chờ làm**.
+Giai đoạn 1 (phần 2/2). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -167,3 +167,22 @@ nothing to commit, working tree clean
 **Vấn đề hoặc đề xuất:**
 - Không có lỗi biên dịch hay lỗi test nào; toàn bộ 31 test đạt ngay lần chạy đầu.
 - Đề xuất nhỏ (chưa tự làm): `InputHistory.WasPressed` hiện dùng trường hợp nút đã bật trước tick đầu tiên của lịch sử là "chưa giữ" (trước tick 1 mọi phím đều thả). Nếu sau này cần truy vấn `withinTicks >= 32` trên trận đã chạy lâu hơn 32 tick, nên giữ `withinTicks <= InputHistoryLength - 1` (31) để luôn có tick liền trước nằm trong vòng đệm.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 2 mục chủ dự án bấm Play kiểm tra. Xong giai đoạn 1 về mặt code.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 31/31, 0 lỗi, 0 cảnh báo biên dịch |
+| Luật kỹ thuật (UnityEngine, float/double, `set` công khai, Input cũ) | Đạt |
+| `git status` sạch | Đạt, khớp báo cáo |
+
+**Đã đối chiếu code với phiếu:** đếm tick `JumpSquat` (1 đến 4), `Airborne` (41 tick, di chuyển ngay tick đầu), `Landing` (3 tick) khớp từng dòng mô tả. Hướng quay mặt chỉ đổi khi không ở trên không, đổi ngay ở tick chạm đất. Đẩy nhau chỉ khi cả hai thấp hơn 800. `Clone()` sao chép riêng lịch sử phím. Test tất định so sánh cả lịch sử phím, không chỉ vị trí.
+
+**Ghi chú nhỏ (chưa cần sửa):**
+1. `WasPressed` với cửa sổ bằng đúng 32 tick sẽ coi một nút đã giữ từ trước khi có lịch sử là "vừa bấm". Hiện chỉ dùng cửa sổ 4 nên không ảnh hưởng.
+2. F5 tạo `Match` mới nhưng không đặt lại `TickClock`. Không ảnh hưởng gì đáng kể.
+3. `Match.cs` đã hơn 300 dòng. Từ TASK-004, phần đánh nhau phải nằm ở file riêng.

@@ -1,0 +1,171 @@
+# TASK-004: Ba đòn đứng, trúng đòn, máu, KO
+
+Giai đoạn 2 (phần 1/4). Trạng thái: **chờ làm**.
+
+## Mục tiêu
+
+Hai người đánh nhau được bằng 3 đòn đứng (nhẹ, vừa, mạnh). Trúng đòn thì mất máu, bị khựng, bị đẩy lùi, có cảm giác "nặng tay" nhờ hitstop. Hết máu là K.O. Bấm F1 thấy hitbox để chỉnh đòn.
+
+Giai đoạn 2 chia 4 phiếu:
+
+| Phiếu | Nội dung |
+|---|---|
+| **TASK-004** | 3 đòn đứng, hitbox, trúng đòn, máu, KO (phiếu này) |
+| TASK-005 | Đỡ đòn (đứng, ngồi), đòn thấp phải đỡ ngồi |
+| TASK-006 | Hiệp đấu, đồng hồ, thắng 2/3 hiệp, thanh máu |
+| TASK-007 | Đòn khi ngồi và khi nhảy, nối đòn thành combo |
+
+## Việc cần làm
+
+### 0. Commit tài liệu, tách file
+
+Commit riêng các file tài liệu Claude vừa sửa (`KE_HOACH.md`, `docs/tasks/TASK-003.md`, `docs/tasks/TASK-004.md`) trước khi sửa code.
+
+Phần đánh nhau **không** viết thêm vào `Match.cs`. Tạo file riêng trong `Combat/`, ví dụ `AttackSystem.cs` (bắt đầu và tiến trình đòn), `HitResolver.cs` (dò trúng và áp kết quả), `Box.cs` (hình chữ nhật và phép giao nhau). `Match.Tick` chỉ gọi các phần này theo thứ tự.
+
+### 1. Dữ liệu đòn
+
+**Trong `GamePK.Combat`** (C# thuần):
+
+- `MoveData`: `Startup`, `Active`, `Recovery`, `Damage`, `Hitstun`, `Hitstop`, `Pushback`, `Hitbox` (kiểu `Box`).
+- `MoveSet`: `Light`, `Medium`, `Heavy` (mỗi cái là một `MoveData`, có thể null).
+- `Match` nhận `MoveSet` cho mỗi người qua constructor. Giữ `new Match()` không tham số với bộ đòn rỗng (không đánh được), để test cũ chạy y nguyên.
+
+**Trong `GamePK.Runtime`:**
+
+- `MoveAsset : ScriptableObject` có đủ các trường như trên, cùng hàm `ToMoveData()`.
+- Script Editor `MoveAssetBuilder.Build` tạo `Assets/_Game/Data/Moves/Light.asset`, `Medium.asset`, `Heavy.asset` theo bảng dưới. **Đã có file thì không ghi đè**, để chủ dự án chỉnh trong Inspector không bị mất.
+- `ArenaSceneBuilder` gán 3 asset này vào `MatchRunner`. Cả hai người dùng chung bộ đòn.
+
+**Test không dùng asset.** Test tự tạo `MoveData` bằng code với đúng các số trong bảng, để chỉnh asset sau này không làm hỏng test.
+
+### 2. Thông số đòn
+
+Đếm tick theo kiểu Street Fighter: `Startup = 4` nghĩa là hitbox xuất hiện **ở tick thứ 4** của đòn. Hitbox có ở tick `Startup` đến `Startup + Active - 1`, sau đó là `Recovery` tick hồi. Tổng thời gian đòn = `Startup - 1 + Active + Recovery`.
+
+| Đòn | Phím P1 | Startup | Active | Recovery | Tổng | Damage | Hitstun | Hitstop | Pushback |
+|---|---|---|---|---|---|---|---|---|---|
+| Nhẹ | J | 4 | 3 | 7 | 13 | 300 | 13 | 7 | 400 |
+| Vừa | K | 7 | 3 | 14 | 23 | 600 | 21 | 9 | 600 |
+| Mạnh | L | 11 | 4 | 20 | 34 | 900 | 25 | 11 | 900 |
+
+Với các số này, trúng ở tick active đầu tiên thì người đánh được lợi **+4** (nhẹ), **+5** (vừa), **+2** (mạnh).
+
+**Hitbox** (đơn vị như vị trí; `X` là tâm hộp tính từ tâm người đánh về phía trước, `Y` là đáy hộp):
+
+| Đòn | X | Y | Rộng | Cao | Với tới (tâm đến tâm) |
+|---|---|---|---|---|---|
+| Nhẹ | 350 | 1000 | 500 | 300 | dưới 950 |
+| Vừa | 450 | 800 | 600 | 400 | dưới 1100 |
+| Mạnh | 550 | 900 | 700 | 400 | dưới 1250 |
+
+Quay mặt sang trái thì lật hộp theo trục X.
+
+### 3. Hằng số chung (`CombatConfig`)
+
+| Hằng số | Giá trị |
+|---|---|
+| `MaxHealth` | 10000 |
+| Hurtbox rộng | 700 (tâm ở X của đấu sĩ) |
+| Hurtbox cao khi đứng, đi, đánh, bị đánh trên đất, `Landing` | 0 đến 1800 |
+| Hurtbox cao khi ngồi, lấy đà nhảy | 0 đến 1100 |
+| Hurtbox khi trên không | Y đến Y + 1500 |
+| `PushbackTicks` | 10 |
+| `AirHitVelX` | 30 (bay ra xa người đánh) |
+
+Hai hộp giao nhau khi phần chồng lên có độ dài **lớn hơn 0** theo cả hai trục. Chạm mép thôi thì không tính.
+
+### 4. Luật
+
+**Ra đòn:**
+- Chỉ ra đòn khi đang `Standing` (kể cả đang đi). Không ra đòn khi ngồi, lấy đà nhảy, trên không, đang khựng, đang đánh, đang bị đánh.
+- Dùng `WasPressed(nút, 4)` để ra đòn, nhờ vậy bấm sớm tối đa 3 tick trước khi được hành động vẫn ra đòn (bộ đệm phím).
+- **Mỗi lần bấm chỉ ra một đòn.** Lưu tick của lần bấm đã dùng; lần bấm đó không được dùng lại.
+- Bấm nhiều nút cùng lúc: Mạnh thắng Vừa, Vừa thắng Nhẹ.
+- Giữ Lên và bấm đòn cùng tick thì ra đòn, không nhảy.
+- Đang đánh thì đứng yên, không đổi hướng quay mặt.
+
+**Trúng đòn:**
+- Mỗi đòn chỉ trúng **một lần**, dù hitbox còn ở nhiều tick.
+- Cả hai đánh trúng nhau cùng một tick thì **cả hai đều trúng** (đổi đòn). Dò trúng cho cả hai trước, rồi mới áp kết quả.
+- Người bị đánh trên mặt đất: mất máu, chuyển sang `Hitstun` trong `Hitstun` tick (tính từ tick ngay sau hitstop), không làm gì được.
+- Người bị đánh trên không: mất máu, chuyển sang `AirHitstun`, `VelX = 30` ra xa người đánh, `VelY = 0`, rơi theo trọng lực. Chạm đất thì sang `Landing` như thường.
+- **Hitstop:** khi trúng, cả trận đứng hình `Hitstop` tick (đổi đòn thì lấy số lớn hơn). Trong lúc đứng hình, `Tick` vẫn tăng và lịch sử phím vẫn ghi, nhưng không gì khác thay đổi. Không tính vào `Hitstun`.
+- **Đẩy lùi:** người bị đánh dịch ra xa đúng `Pushback` đơn vị, chia đều trong 10 tick đầu của hitstun (chia nguyên, phần dư cộng vào tick đầu). Nếu người bị đánh đã sát mép sàn, phần không đẩy được sẽ đẩy **người đánh** lùi lại (luật dồn góc của Street Fighter).
+
+**K.O.:**
+- Máu về 0 thì giữ ở 0, trận kết thúc (`MatchState.IsOver`, `Winner`). Đổi đòn mà cả hai cùng về 0 thì hòa (`Winner` rỗng).
+- Sau K.O., `Match.Tick` chỉ tăng `Tick`, không xử lý input nữa.
+
+**Thứ tự trong `Match.Tick`:**
+
+1. Ghi lịch sử phím.
+2. Đang hitstop: giảm bộ đếm, tăng `Tick`, dừng.
+3. Trận đã kết thúc: tăng `Tick`, dừng.
+4. Cập nhật `Action` (bắt đầu đòn, tiến trình đòn, hitstun, các hành động của giai đoạn 1).
+5. Di chuyển (vận tốc, đẩy lùi).
+6. Khoảng cách tối đa, đẩy nhau, giới hạn sàn (kể cả chuyển phần đẩy lùi sang người đánh ở góc).
+7. Dò trúng và áp kết quả.
+8. Kiểm tra K.O.
+9. Quay mặt: chỉ khi `Standing`, `Crouching`, `JumpSquat`, `Landing`.
+10. Tăng `Tick`.
+
+### 5. Hiển thị (`GamePK.Runtime`)
+
+- **Tay đánh:** khi đang ra đòn, hiện một khối hộp nhỏ chìa ra từ capsule theo vị trí hitbox. Màu xám khi khởi động, đỏ khi active, xám tối khi hồi.
+- **Trúng đòn:** capsule người bị đánh chuyển trắng trong lúc hitstop.
+- **F1:** bật/tắt khung hitbox (đỏ), hurtbox (xanh lá), pushbox (vàng). Vẽ được trong **Game view**, không dùng Gizmos. Ví dụ dùng các Quad mỏng với material Unlit trong suốt.
+- **Máu:** hai thanh máu đơn giản bằng `OnGUI` ở trên cùng, trái là người 1, phải là người 2, có số.
+- **K.O.:** chữ "K.O." to giữa màn hình, kèm "F5 để chơi lại".
+- Chữ debug thêm: máu, bộ đếm hitstop.
+
+### 6. Test EditMode
+
+Mỗi test một hàm, giá trị chính xác:
+
+1. Đòn nhẹ đánh vào khoảng không: hitbox có ở tick 4, 5, 6; về `Standing` sau đúng 13 tick.
+2. Tầm đòn nhẹ: khoảng cách 949 thì trúng, 950 thì trượt.
+3. Sát thương: nhẹ còn 9700, vừa còn 9400, mạnh còn 9100.
+4. Mỗi đòn chỉ trúng một lần dù đối thủ đứng trong hitbox suốt các tick active.
+5. Hitstop: sau khi đòn nhẹ trúng, 7 tick tiếp theo X, `Action`, `ActionTick` của cả hai không đổi, `Tick` vẫn tăng.
+6. Lợi thế khi trúng ở tick active đầu tiên: nhẹ +4, vừa +5, mạnh +2 (người bị đánh hành động được muộn hơn người đánh đúng số tick đó).
+7. Đẩy lùi giữa sàn: sau đòn nhẹ, người bị đánh xa ra đúng 400, người đánh không dịch.
+8. Dồn góc: người bị đánh đứng ở 7500. Sau đòn nhẹ, người bị đánh vẫn ở 7500, người đánh lùi đúng 400.
+9. Bộ đệm: bấm Vừa khi đang hồi đòn Nhẹ, cách tick được hành động 3 tick thì Vừa ra ngay tick đó; cách 4 tick thì không ra.
+10. Bấm Nhẹ một lần rồi giữ 60 tick: chỉ ra đúng 1 đòn.
+11. Bấm Nhẹ và Mạnh cùng tick: ra Mạnh.
+12. Đổi đòn: hai người cách 700 cùng bấm Nhẹ cùng tick, cả hai còn 9700.
+13. Không ra đòn khi ngồi, khi trên không, khi đang bị đánh. Bấm Nhẹ ở tick đầu hitstun thì hết hitstun cũng không ra đòn.
+14. K.O.: người 2 còn 300 máu, trúng đòn nhẹ thì máu 0, `IsOver` đúng, `Winner` là người 1; sau đó 60 tick giữ phím đi mà X không đổi.
+15. Đánh người đang nhảy bằng đòn mạnh: người bị đánh sang `AirHitstun`, mất 900 máu, rơi xuống, cuối cùng `Y = 0` và qua `Landing`.
+16. Tất định: dãy input 600 tick seed 12345 có cả nút đánh, chạy hai lần, toàn bộ trạng thái cuối giống nhau, kể cả máu.
+
+Mọi test cũ phải tiếp tục đạt và không được nới lỏng giá trị kiểm tra.
+
+## Không làm trong phiếu này
+
+Đỡ đòn, đòn thấp/cao, đòn khi ngồi, đòn khi nhảy, nối đòn (cancel), counter hit, ném, chiêu đặc biệt, tuyệt kỹ, hiệp đấu, đồng hồ, âm thanh, animation, model.
+
+## Điều kiện đạt
+
+- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 16 test mới ở mục 6
+- [ ] Phần đánh nhau nằm ở file riêng, không viết thêm vào `Match.cs`
+- [ ] Ba file `Light.asset`, `Medium.asset`, `Heavy.asset` có đúng số trong bảng; chạy lại `MoveAssetBuilder.Build` không ghi đè
+- [ ] Các luật kỹ thuật cũ vẫn đúng: `Combat/` không có UnityEngine, không có float/double ngoài `TickClock`, không có `set` công khai, `Runtime/` không dùng Input cũ
+- [ ] `git status` sạch ngay trước khi viết báo cáo
+- [ ] **(chủ dự án)** Bấm Play: ra được 3 đòn, thấy tay đánh; trúng thì có khựng, chớp trắng, bị đẩy lùi, mất máu; F1 hiện khung; đánh hết máu thì hiện K.O., F5 chơi lại
+- [ ] **(chủ dự án)** Cảm giác: đòn nào quá nhanh, quá chậm, quá xa, quá gần thì ghi lại để chỉnh số
+
+---
+
+## Báo cáo (Antigravity điền)
+
+**Đã làm:**
+
+**Kết quả từng điều kiện đạt:**
+
+**Exit code và số test:**
+
+**Kết quả `git status` lúc viết báo cáo:**
+
+**Vấn đề hoặc đề xuất:**
