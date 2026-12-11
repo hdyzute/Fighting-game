@@ -17,6 +17,12 @@ namespace GamePK.Runtime
         public int Hitstop = 7;
         public int Pushback = 400;
 
+        [Header("Block Properties")]
+        public HitLevel HitLevel = HitLevel.Mid;
+        public int Blockstun;
+        public int BlockHitstop;
+        public int BlockPushback;
+
         [Header("Hitbox (1000 units = 1 m; X = center forward, Y = bottom)")]
         public int HitboxX = 350;
         public int HitboxY = 1000;
@@ -33,7 +39,11 @@ namespace GamePK.Runtime
                 Hitstun,
                 Hitstop,
                 Pushback,
-                new Box(HitboxX, HitboxY, HitboxWidth, HitboxHeight));
+                new Box(HitboxX, HitboxY, HitboxWidth, HitboxHeight),
+                HitLevel,
+                Blockstun,
+                BlockHitstop,
+                BlockPushback);
         }
     }
 }

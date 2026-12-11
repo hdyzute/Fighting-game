@@ -74,7 +74,7 @@ namespace GamePK.Runtime
             _trail?.Clear();
         }
 
-        public void UpdateFromState(FighterState fighter, FeelSettings settings, bool inHitstop)
+        public void UpdateFromState(FighterState fighter, BlockStance guardStance, FeelSettings settings, bool inHitstop)
         {
             if (_pivot == null)
             {
@@ -94,6 +94,19 @@ namespace GamePK.Runtime
             float facingSign = fighter.FacingRight ? 1f : -1f;
             float baseX = fighter.X / (float)MatchState.UnitsPerMeter;
             float baseY = fighter.Y / (float)MatchState.UnitsPerMeter;
+
+            if (guardStance != BlockStance.None && fighter.Action != FighterAction.Attacking)
+            {
+                bool crouchGuard = guardStance == BlockStance.Crouching;
+                float guardY = crouchGuard ? 0.30f : 0.62f;
+                _pivot.position = new Vector3(baseX + facingSign * 0.42f, baseY + guardY, -0.22f);
+                // Dựng chéo che trước người.
+                _pivot.rotation = Quaternion.Euler(0f, 0f, -facingSign * -16f);
+                ClearTrailIfActive();
+                _lastAttackTick = -1;
+                return;
+            }
+
             bool isLow = fighter.Action == FighterAction.Crouching || fighter.Action == FighterAction.JumpSquat;
             float handHeight = isLow ? 0.65f : 1.05f;
 

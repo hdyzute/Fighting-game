@@ -11,6 +11,7 @@ namespace GamePK.Combat
         Hitstun,
         AirHitstun,
         KoLaunched,
-        KnockedDown
+        KnockedDown,
+        Blockstun
     }
 }

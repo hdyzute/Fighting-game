@@ -14,9 +14,12 @@ namespace GamePK.Combat
         public AttackStrength CurrentMoveStrength { get; internal set; }
         public bool HasHitCurrentMove { get; internal set; }
         public bool WasHitInCurrentHitstop { get; internal set; }
+        public bool WasBlockedInCurrentHitstop { get; internal set; }
+        public bool IsCrouchBlocking { get; internal set; }
 
         internal int PendingJumpVelX { get; set; }
         internal int HitstunDuration { get; set; }
+        internal int BlockstunDuration { get; set; }
         internal int LastConsumedAttackTick { get; set; }
         internal int PushbackTicksRemaining { get; set; }
         internal int PushbackPerTick { get; set; }
@@ -37,8 +40,11 @@ namespace GamePK.Combat
             CurrentMoveStrength = AttackStrength.None;
             HasHitCurrentMove = false;
             WasHitInCurrentHitstop = false;
+            WasBlockedInCurrentHitstop = false;
+            IsCrouchBlocking = false;
             PendingJumpVelX = 0;
             HitstunDuration = 0;
+            BlockstunDuration = 0;
             LastConsumedAttackTick = -1;
             PushbackTicksRemaining = 0;
             PushbackPerTick = 0;

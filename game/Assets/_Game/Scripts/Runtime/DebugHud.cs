@@ -143,16 +143,25 @@ namespace GamePK.Runtime
             FighterState p2 = state.P2;
             string p1Facing = p1.FacingRight ? "Right" : "Left";
             string p2Facing = p2.FacingRight ? "Right" : "Left";
+            string p1Guard = FormatGuard(HitResolver.GetGuardStance(p1, _p1Input));
+            string p2Guard = FormatGuard(HitResolver.GetGuardStance(p2, _p2Input));
             string boxesState = _showDebugBoxes ? "ON" : "OFF";
             string shakeState = _shakeEnabled ? "ON" : "OFF";
             string slowState = _debugSlowMo ? "0.25x" : "1.0x";
 
             string text =
                 $"Tick: {state.Tick} | Hitstop: {state.HitstopTicks} | F1 Boxes: {boxesState} | F2 Shake: {shakeState} | F3 Slow: {slowState} | F5 Reset\n" +
-                $"P1: HP={p1.Health} X={p1.X} Y={p1.Y} Facing={p1Facing} Action={p1.Action}({p1.ActionTick}) | Input: {_p1Input.Buttons}\n" +
-                $"P2: HP={p2.Health} X={p2.X} Y={p2.Y} Facing={p2Facing} Action={p2.Action}({p2.ActionTick}) | Input: {_p2Input.Buttons}";
+                $"P1: HP={p1.Health} X={p1.X} Y={p1.Y} Facing={p1Facing} Action={p1.Action}({p1.ActionTick}){p1Guard} | Input: {_p1Input.Buttons}\n" +
+                $"P2: HP={p2.Health} X={p2.X} Y={p2.Y} Facing={p2Facing} Action={p2.Action}({p2.ActionTick}){p2Guard} | Input: {_p2Input.Buttons}";
 
-            GUI.Label(new Rect(20f, 52f, 860f, 72f), text, _debugLabelStyle);
+            GUI.Label(new Rect(20f, 52f, 940f, 72f), text, _debugLabelStyle);
+        }
+
+        private static string FormatGuard(BlockStance stance)
+        {
+            if (stance == BlockStance.Standing) return " [đỡ đứng]";
+            if (stance == BlockStance.Crouching) return " [đỡ ngồi]";
+            return string.Empty;
         }
 
         private void DrawKoBanner(MatchState state)

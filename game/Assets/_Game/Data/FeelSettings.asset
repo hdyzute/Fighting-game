@@ -47,3 +47,7 @@ MonoBehaviour:
   KoSlowMoScale: 0.3
   KoSlowMoDuration: 1
   DebugSlowMoScale: 0.25
+  BlockSparkRatio: 0.6
+  BlockShakeRatio: 0.5
+  BlockShieldWidth: 0.25
+  BlockShieldHeight: 1.25

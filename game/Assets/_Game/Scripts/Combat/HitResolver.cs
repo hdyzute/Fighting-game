@@ -4,6 +4,27 @@ namespace GamePK.Combat
 {
     public static class HitResolver
     {
+        public static BlockStance GetGuardStance(FighterState fighter, FrameInput input)
+        {
+            if (fighter.Action == FighterAction.Blockstun)
+            {
+                return fighter.IsCrouchBlocking ? BlockStance.Crouching : BlockStance.Standing;
+            }
+
+            if (fighter.Action != FighterAction.Standing && fighter.Action != FighterAction.Crouching)
+            {
+                return BlockStance.None;
+            }
+
+            int backDir = fighter.FacingRight ? -1 : 1;
+            if (input.HorizontalDirection != backDir)
+            {
+                return BlockStance.None;
+            }
+
+            return input.VerticalDirection < 0 ? BlockStance.Crouching : BlockStance.Standing;
+        }
+
         public static Box GetHurtbox(FighterState fighter)
         {
             int height;
@@ -12,6 +33,11 @@ namespace GamePK.Combat
                 case FighterAction.Crouching:
                 case FighterAction.JumpSquat:
                     height = CombatConfig.CrouchingHurtboxHeight;
+                    break;
+                case FighterAction.Blockstun:
+                    height = fighter.IsCrouchBlocking
+                        ? CombatConfig.CrouchingHurtboxHeight
+                        : CombatConfig.StandingHurtboxHeight;
                     break;
                 case FighterAction.Airborne:
                 case FighterAction.AirHitstun:
@@ -55,6 +81,8 @@ namespace GamePK.Combat
             MatchState state,
             ref FighterState p1,
             ref FighterState p2,
+            FrameInput p1Input,
+            FrameInput p2Input,
             int eventTick,
             List<CombatEvent> events)
         {
@@ -68,58 +96,65 @@ namespace GamePK.Combat
             int p1HitX = 0, p1HitY = 0;
             int p2HitX = 0, p2HitY = 0;
 
-            bool p1HitsP2 = p1Hitbox.HasValue && p1Hitbox.Value.TryGetIntersectionCenter(p2Hurtbox, out p1HitX, out p1HitY);
-            bool p2HitsP1 = p2Hitbox.HasValue && p2Hitbox.Value.TryGetIntersectionCenter(p1Hurtbox, out p2HitX, out p2HitY);
+            bool p1TouchesP2 = p1Hitbox.HasValue && p1Hitbox.Value.TryGetIntersectionCenter(p2Hurtbox, out p1HitX, out p1HitY);
+            bool p2TouchesP1 = p2Hitbox.HasValue && p2Hitbox.Value.TryGetIntersectionCenter(p1Hurtbox, out p2HitX, out p2HitY);
 
-            MoveData p1Move = p1HitsP2 ? p1.CurrentMove : null;
-            MoveData p2Move = p2HitsP1 ? p2.CurrentMove : null;
-            AttackStrength p1Strength = p1HitsP2 ? p1.CurrentMoveStrength : AttackStrength.None;
-            AttackStrength p2Strength = p2HitsP1 ? p2.CurrentMoveStrength : AttackStrength.None;
+            MoveData p1Move = p1TouchesP2 ? p1.CurrentMove : null;
+            MoveData p2Move = p2TouchesP1 ? p2.CurrentMove : null;
+            AttackStrength p1Strength = p1TouchesP2 ? p1.CurrentMoveStrength : AttackStrength.None;
+            AttackStrength p2Strength = p2TouchesP1 ? p2.CurrentMoveStrength : AttackStrength.None;
 
-            int p1XBefore = p1.X;
-            int p2XBefore = p2.X;
-            bool p1FacingBefore = p1.FacingRight;
-            bool p2FacingBefore = p2.FacingRight;
+            // Lưu trạng thái trước khi áp kết quả để đổi đòn đánh giá độc lập.
+            FighterState p1Before = p1;
+            FighterState p2Before = p2;
 
             int maxHitstop = 0;
 
-            if (p1HitsP2 && p1Move != null)
+            if (p1TouchesP2 && p1Move != null)
             {
                 p1.HasHitCurrentMove = true;
-                int awayDir = ComputeAwayDirection(p1XBefore, p2XBefore, p1FacingBefore);
-                ApplyHit(ref p2, p1Move, awayDir);
-                events.Add(new CombatEvent(
-                    CombatEventType.Hit,
-                    1,
-                    2,
-                    p1Strength,
-                    p1HitX,
-                    p1HitY,
-                    eventTick));
-
-                if (p1Move.Hitstop > maxHitstop)
+                int awayDir = ComputeAwayDirection(p1Before.X, p2Before.X, p1Before.FacingRight);
+                if (TryResolveBlock(p2Before, p2Input, p1Move.HitLevel, out bool crouchBlock))
                 {
-                    maxHitstop = p1Move.Hitstop;
+                    ApplyBlock(ref p2, p1Move, awayDir, crouchBlock);
+                    events.Add(new CombatEvent(CombatEventType.Blocked, 1, 2, p1Strength, p1HitX, p1HitY, eventTick));
+                    if (p1Move.BlockHitstop > maxHitstop)
+                    {
+                        maxHitstop = p1Move.BlockHitstop;
+                    }
+                }
+                else
+                {
+                    ApplyHit(ref p2, p1Move, awayDir);
+                    events.Add(new CombatEvent(CombatEventType.Hit, 1, 2, p1Strength, p1HitX, p1HitY, eventTick));
+                    if (p1Move.Hitstop > maxHitstop)
+                    {
+                        maxHitstop = p1Move.Hitstop;
+                    }
                 }
             }
 
-            if (p2HitsP1 && p2Move != null)
+            if (p2TouchesP1 && p2Move != null)
             {
                 p2.HasHitCurrentMove = true;
-                int awayDir = ComputeAwayDirection(p2XBefore, p1XBefore, p2FacingBefore);
-                ApplyHit(ref p1, p2Move, awayDir);
-                events.Add(new CombatEvent(
-                    CombatEventType.Hit,
-                    2,
-                    1,
-                    p2Strength,
-                    p2HitX,
-                    p2HitY,
-                    eventTick));
-
-                if (p2Move.Hitstop > maxHitstop)
+                int awayDir = ComputeAwayDirection(p2Before.X, p1Before.X, p2Before.FacingRight);
+                if (TryResolveBlock(p1Before, p1Input, p2Move.HitLevel, out bool crouchBlock))
                 {
-                    maxHitstop = p2Move.Hitstop;
+                    ApplyBlock(ref p1, p2Move, awayDir, crouchBlock);
+                    events.Add(new CombatEvent(CombatEventType.Blocked, 2, 1, p2Strength, p2HitX, p2HitY, eventTick));
+                    if (p2Move.BlockHitstop > maxHitstop)
+                    {
+                        maxHitstop = p2Move.BlockHitstop;
+                    }
+                }
+                else
+                {
+                    ApplyHit(ref p1, p2Move, awayDir);
+                    events.Add(new CombatEvent(CombatEventType.Hit, 2, 1, p2Strength, p2HitX, p2HitY, eventTick));
+                    if (p2Move.Hitstop > maxHitstop)
+                    {
+                        maxHitstop = p2Move.Hitstop;
+                    }
                 }
             }
 
@@ -133,36 +168,36 @@ namespace GamePK.Combat
 
                 if (p1Dead)
                 {
-                    int awayDir = ComputeAwayDirection(p2XBefore, p1XBefore, p2FacingBefore);
+                    int awayDir = ComputeAwayDirection(p2Before.X, p1Before.X, p2Before.FacingRight);
                     LaunchForKO(ref p1, awayDir);
                 }
 
                 if (p2Dead)
                 {
-                    int awayDir = ComputeAwayDirection(p1XBefore, p2XBefore, p1FacingBefore);
+                    int awayDir = ComputeAwayDirection(p1Before.X, p2Before.X, p1Before.FacingRight);
                     LaunchForKO(ref p2, awayDir);
                 }
 
                 if (p1Dead && p2Dead)
                 {
                     state.Winner = MatchWinner.None;
-                    int koX = p1HitsP2 && p2HitsP1 ? (p1HitX + p2HitX) / 2 : (p1.X + p2.X) / 2;
-                    int koY = p1HitsP2 && p2HitsP1 ? (p1HitY + p2HitY) / 2 : (p1.Y + p2.Y) / 2;
+                    int koX = p1TouchesP2 && p2TouchesP1 ? (p1HitX + p2HitX) / 2 : (p1.X + p2.X) / 2;
+                    int koY = p1TouchesP2 && p2TouchesP1 ? (p1HitY + p2HitY) / 2 : (p1.Y + p2.Y) / 2;
                     AttackStrength koStrength = p1Strength >= p2Strength ? p1Strength : p2Strength;
                     events.Add(new CombatEvent(CombatEventType.KO, 0, 0, koStrength, koX, koY, eventTick));
                 }
                 else if (p2Dead)
                 {
                     state.Winner = MatchWinner.Player1;
-                    int koX = p1HitsP2 ? p1HitX : p2.X;
-                    int koY = p1HitsP2 ? p1HitY : p2.Y;
+                    int koX = p1TouchesP2 ? p1HitX : p2.X;
+                    int koY = p1TouchesP2 ? p1HitY : p2.Y;
                     events.Add(new CombatEvent(CombatEventType.KO, 1, 2, p1Strength, koX, koY, eventTick));
                 }
                 else
                 {
                     state.Winner = MatchWinner.Player2;
-                    int koX = p2HitsP1 ? p2HitX : p1.X;
-                    int koY = p2HitsP1 ? p2HitY : p1.Y;
+                    int koX = p2TouchesP1 ? p2HitX : p1.X;
+                    int koY = p2TouchesP1 ? p2HitY : p1.Y;
                     events.Add(new CombatEvent(CombatEventType.KO, 2, 1, p2Strength, koX, koY, eventTick));
                 }
 
@@ -175,6 +210,69 @@ namespace GamePK.Combat
             }
         }
 
+        private static bool TryResolveBlock(
+            FighterState defender,
+            FrameInput defenderInput,
+            HitLevel hitLevel,
+            out bool isCrouchBlock)
+        {
+            isCrouchBlock = false;
+
+            bool canBlock;
+            if (defender.Action == FighterAction.Blockstun)
+            {
+                // Trong Blockstun tự động đỡ tiếp, không cần giữ lùi.
+                canBlock = true;
+            }
+            else if (defender.Action == FighterAction.Standing || defender.Action == FighterAction.Crouching)
+            {
+                int backDir = defender.FacingRight ? -1 : 1;
+                canBlock = defenderInput.HorizontalDirection == backDir;
+            }
+            else
+            {
+                canBlock = false;
+            }
+
+            if (!canBlock)
+            {
+                return false;
+            }
+
+            isCrouchBlock = defenderInput.VerticalDirection < 0;
+
+            if (hitLevel == HitLevel.Low)
+            {
+                return isCrouchBlock;
+            }
+
+            if (hitLevel == HitLevel.High)
+            {
+                return !isCrouchBlock;
+            }
+
+            return true;
+        }
+
+        private static void ApplyBlock(ref FighterState defender, MoveData move, int awayDir, bool isCrouchBlock)
+        {
+            defender.Action = FighterAction.Blockstun;
+            defender.ActionTick = 0;
+            defender.BlockstunDuration = move.Blockstun;
+            defender.IsCrouchBlocking = isCrouchBlock;
+            defender.HitstunDuration = 0;
+            defender.CurrentMove = null;
+            defender.CurrentMoveStrength = AttackStrength.None;
+            defender.HasHitCurrentMove = false;
+            defender.WasHitInCurrentHitstop = false;
+            defender.WasBlockedInCurrentHitstop = true;
+            defender.PendingJumpVelX = 0;
+            defender.VelX = 0;
+            defender.VelY = 0;
+
+            SetupPushback(ref defender, move.BlockPushback, awayDir);
+        }
+
         private static void ApplyHit(ref FighterState defender, MoveData move, int awayDir)
         {
             int newHealth = defender.Health - move.Damage;
@@ -183,6 +281,9 @@ namespace GamePK.Combat
             defender.CurrentMoveStrength = AttackStrength.None;
             defender.HasHitCurrentMove = false;
             defender.WasHitInCurrentHitstop = true;
+            defender.WasBlockedInCurrentHitstop = false;
+            defender.IsCrouchBlocking = false;
+            defender.BlockstunDuration = 0;
             defender.PendingJumpVelX = 0;
 
             bool isAirborne = defender.Action == FighterAction.Airborne ||
@@ -196,10 +297,7 @@ namespace GamePK.Combat
                 defender.HitstunDuration = 0;
                 defender.VelX = awayDir * CombatConfig.AirHitVelX;
                 defender.VelY = 0;
-                defender.PushbackTicksRemaining = 0;
-                defender.PushbackPerTick = 0;
-                defender.PushbackFirstTickExtra = 0;
-                defender.PushbackDir = 0;
+                ClearPushback(ref defender);
                 return;
             }
 
@@ -209,20 +307,30 @@ namespace GamePK.Combat
             defender.VelX = 0;
             defender.VelY = 0;
 
-            if (move.Pushback > 0)
+            SetupPushback(ref defender, move.Pushback, awayDir);
+        }
+
+        private static void SetupPushback(ref FighterState defender, int pushback, int awayDir)
+        {
+            if (pushback > 0)
             {
                 defender.PushbackTicksRemaining = CombatConfig.PushbackTicks;
-                defender.PushbackPerTick = move.Pushback / CombatConfig.PushbackTicks;
-                defender.PushbackFirstTickExtra = move.Pushback % CombatConfig.PushbackTicks;
+                defender.PushbackPerTick = pushback / CombatConfig.PushbackTicks;
+                defender.PushbackFirstTickExtra = pushback % CombatConfig.PushbackTicks;
                 defender.PushbackDir = awayDir;
             }
             else
             {
-                defender.PushbackTicksRemaining = 0;
-                defender.PushbackPerTick = 0;
-                defender.PushbackFirstTickExtra = 0;
-                defender.PushbackDir = 0;
+                ClearPushback(ref defender);
             }
+        }
+
+        private static void ClearPushback(ref FighterState defender)
+        {
+            defender.PushbackTicksRemaining = 0;
+            defender.PushbackPerTick = 0;
+            defender.PushbackFirstTickExtra = 0;
+            defender.PushbackDir = 0;
         }
 
         private static void LaunchForKO(ref FighterState loser, int awayDir)
@@ -233,12 +341,12 @@ namespace GamePK.Combat
             loser.CurrentMoveStrength = AttackStrength.None;
             loser.HasHitCurrentMove = false;
             loser.HitstunDuration = 0;
+            loser.BlockstunDuration = 0;
+            loser.IsCrouchBlocking = false;
+            loser.WasBlockedInCurrentHitstop = false;
             loser.VelX = awayDir * CombatConfig.KoLaunchVelX;
             loser.VelY = CombatConfig.KoLaunchVelY;
-            loser.PushbackTicksRemaining = 0;
-            loser.PushbackPerTick = 0;
-            loser.PushbackFirstTickExtra = 0;
-            loser.PushbackDir = 0;
+            ClearPushback(ref loser);
         }
 
         private static int ComputeAwayDirection(int attackerX, int defenderX, bool attackerFacingRight)

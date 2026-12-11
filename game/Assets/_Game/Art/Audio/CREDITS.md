@@ -11,6 +11,7 @@ Tất cả file âm thanh trong thư mục này thuộc phạm vi công cộng t
   - `impactPunch_medium_000.ogg`, `impactPunch_medium_001.ogg`, `impactPunch_medium_002.ogg` (trúng đòn Vừa)
   - `impactPunch_heavy_000.ogg`, `impactPunch_heavy_001.ogg`, `impactPunch_heavy_002.ogg` (trúng đòn Mạnh)
   - `impactMetal_heavy_000.ogg`, `impactMetal_heavy_001.ogg` (K.O.)
+  - `impactMetal_light_000.ogg`, `impactMetal_light_001.ogg`, `impactMetal_light_002.ogg` (đỡ đòn)
 
 ## 2. RPG Audio — Kenney
 - **Tác giả:** Kenney (https://kenney.nl)

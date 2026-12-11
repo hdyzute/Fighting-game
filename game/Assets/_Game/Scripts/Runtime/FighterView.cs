@@ -17,10 +17,14 @@ namespace GamePK.Runtime
         [SerializeField] private Transform cameraTransform;
         [SerializeField] private float cameraFollowSpeed = 10f;
         [SerializeField] private Material swordTrailMaterial;
+        [SerializeField] private Material blockShieldMaterial;
 
         private CombatVisualOverlay _overlay;
         private SwordVisual _p1Sword;
         private SwordVisual _p2Sword;
+        private GameObject _p1BlockShield;
+        private GameObject _p2BlockShield;
+        private Material _runtimeShieldMat;
         private MeshRenderer _fighter1Renderer;
         private MeshRenderer _fighter2Renderer;
         private Material _fighter1BaseMat;
@@ -46,6 +50,10 @@ namespace GamePK.Runtime
 
             _p2Sword = gameObject.AddComponent<SwordVisual>();
             _p2Sword.Initialize("P2", new Color(1.0f, 0.25f, 0.22f, 1f), swordTrailMaterial);
+
+            Material shieldMat = ResolveShieldMaterial();
+            _p1BlockShield = CreateShieldQuad("P1_BlockShield", shieldMat);
+            _p2BlockShield = CreateShieldQuad("P2_BlockShield", shieldMat);
 
             if (fighter1Visual != null)
             {
@@ -73,6 +81,9 @@ namespace GamePK.Runtime
         private void OnDestroy()
         {
             _overlay?.Dispose();
+            if (_p1BlockShield != null) Destroy(_p1BlockShield);
+            if (_p2BlockShield != null) Destroy(_p2BlockShield);
+            if (_runtimeShieldMat != null) Destroy(_runtimeShieldMat);
         }
 
         public void ApplySquash(int targetPlayer, float squashAmount)
@@ -95,12 +106,14 @@ namespace GamePK.Runtime
             _p1Sword?.ResetVisual();
             _p2Sword?.ResetVisual();
 
-            SyncVisuals(state, settings, showDebugBoxes);
+            SyncVisuals(state, default, default, settings, showDebugBoxes);
             SnapCamera(state);
         }
 
         public void UpdateView(
             MatchState state,
+            FrameInput p1Input,
+            FrameInput p2Input,
             FeelSettings settings,
             bool showDebugBoxes,
             CameraShake cameraShake,
@@ -108,7 +121,7 @@ namespace GamePK.Runtime
         {
             EnsureInitialized();
             UpdateSquashRecovery(state, settings, rawDeltaTime);
-            SyncVisuals(state, settings, showDebugBoxes);
+            SyncVisuals(state, p1Input, p2Input, settings, showDebugBoxes);
             UpdateCamera(state, cameraShake, rawDeltaTime);
         }
 
@@ -128,15 +141,23 @@ namespace GamePK.Runtime
             }
         }
 
-        private void SyncVisuals(MatchState state, FeelSettings settings, bool showDebugBoxes)
+        private void SyncVisuals(
+            MatchState state,
+            FrameInput p1Input,
+            FrameInput p2Input,
+            FeelSettings settings,
+            bool showDebugBoxes)
         {
             bool inHitstop = state.HitstopTicks > 0;
 
-            ApplyFighterVisual(fighter1Visual, _fighter1Renderer, _fighter1BaseMat, state.P1, _p1Squash, settings, inHitstop);
-            ApplyFighterVisual(fighter2Visual, _fighter2Renderer, _fighter2BaseMat, state.P2, _p2Squash, settings, inHitstop);
+            ApplyFighterVisual(fighter1Visual, _fighter1Renderer, _fighter1BaseMat, _p1BlockShield, state.P1, _p1Squash, settings, inHitstop);
+            ApplyFighterVisual(fighter2Visual, _fighter2Renderer, _fighter2BaseMat, _p2BlockShield, state.P2, _p2Squash, settings, inHitstop);
 
-            _p1Sword?.UpdateFromState(state.P1, settings, inHitstop);
-            _p2Sword?.UpdateFromState(state.P2, settings, inHitstop);
+            BlockStance p1Guard = HitResolver.GetGuardStance(state.P1, p1Input);
+            BlockStance p2Guard = HitResolver.GetGuardStance(state.P2, p2Input);
+
+            _p1Sword?.UpdateFromState(state.P1, p1Guard, settings, inHitstop);
+            _p2Sword?.UpdateFromState(state.P2, p2Guard, settings, inHitstop);
             _overlay?.UpdateOverlay(state, showDebugBoxes);
         }
 
@@ -144,6 +165,7 @@ namespace GamePK.Runtime
             Transform target,
             MeshRenderer renderer,
             Material baseMaterial,
+            GameObject blockShield,
             FighterState fighter,
             float squash,
             FeelSettings settings,
@@ -157,6 +179,9 @@ namespace GamePK.Runtime
             float xMeters = fighter.X * UnitsToMeters;
             float yMeters = fighter.Y * UnitsToMeters;
             float facingSign = fighter.FacingRight ? 1f : -1f;
+            bool isLow = fighter.Action == FighterAction.Crouching ||
+                         fighter.Action == FighterAction.JumpSquat ||
+                         (fighter.Action == FighterAction.Blockstun && fighter.IsCrouchBlocking);
 
             if (fighter.Action == FighterAction.KnockedDown)
             {
@@ -166,7 +191,6 @@ namespace GamePK.Runtime
             }
             else
             {
-                bool isLow = fighter.Action == FighterAction.Crouching || fighter.Action == FighterAction.JumpSquat;
                 float baseScaleY = isLow ? CrouchingCapsuleScaleY : StandingCapsuleScaleY;
 
                 float scaleX = BaseCapsuleWidth;
@@ -208,6 +232,56 @@ namespace GamePK.Runtime
                 bool flashWhite = inHitstop && fighter.WasHitInCurrentHitstop;
                 renderer.sharedMaterial = flashWhite ? _overlay.HitFlashMaterial : baseMaterial;
             }
+
+            if (blockShield != null)
+            {
+                bool showShield = inHitstop && fighter.WasBlockedInCurrentHitstop;
+                blockShield.SetActive(showShield);
+                if (showShield)
+                {
+                    float shieldW = settings.BlockShieldWidth > 0f ? settings.BlockShieldWidth : 0.25f;
+                    float shieldH = settings.BlockShieldHeight > 0f ? settings.BlockShieldHeight : 1.25f;
+                    if (isLow) shieldH *= 0.72f;
+                    float shieldCenterY = yMeters + (isLow ? 0.58f : 0.95f);
+
+                    blockShield.transform.position = new Vector3(xMeters + facingSign * 0.52f, shieldCenterY, -0.30f);
+                    blockShield.transform.localScale = new Vector3(shieldW, shieldH, 1f);
+                }
+            }
+        }
+
+        private Material ResolveShieldMaterial()
+        {
+            if (blockShieldMaterial != null)
+            {
+                return blockShieldMaterial;
+            }
+
+            Shader shader = Shader.Find("Sprites/Default");
+            _runtimeShieldMat = new Material(shader);
+            Color cyan = new Color(0.55f, 0.90f, 1.0f, 0.85f);
+            if (_runtimeShieldMat.HasProperty("_BaseColor")) _runtimeShieldMat.SetColor("_BaseColor", cyan);
+            if (_runtimeShieldMat.HasProperty("_Color")) _runtimeShieldMat.SetColor("_Color", cyan);
+            return _runtimeShieldMat;
+        }
+
+        private GameObject CreateShieldQuad(string name, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            Collider col = go.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+
+            MeshRenderer r = go.GetComponent<MeshRenderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+
+            go.SetActive(false);
+            return go;
         }
 
         private void SnapCamera(MatchState state)

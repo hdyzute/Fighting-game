@@ -19,6 +19,10 @@ MonoBehaviour:
   Hitstun: 13
   Hitstop: 7
   Pushback: 400
+  HitLevel: 0
+  Blockstun: 10
+  BlockHitstop: 5
+  BlockPushback: 500
   HitboxX: 350
   HitboxY: 1000
   HitboxWidth: 500

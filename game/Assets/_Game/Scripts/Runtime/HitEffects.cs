@@ -16,9 +16,12 @@ namespace GamePK.Runtime
             public MeshRenderer Renderer;
             public MaterialPropertyBlock PropBlock;
             public Vector3 Velocity;
+            public Color StartColor;
+            public Color EndColor;
             public float Age;
             public float Lifetime;
             public float BaseLength;
+            public float BaseThickness;
             public bool Active;
         }
 
@@ -150,11 +153,50 @@ namespace GamePK.Runtime
                 float life = Random.Range(settings.SparkMinLife, settings.SparkMaxLife);
                 float length = isKo ? Random.Range(0.28f, 0.50f) : Random.Range(0.18f, 0.34f);
 
-                SpawnSpark(hitPos, vel, life, length);
+                SpawnSpark(
+                    hitPos,
+                    vel,
+                    life,
+                    length,
+                    0.055f,
+                    new Color(1f, 0.98f, 0.82f, 1f),
+                    new Color(1f, 0.62f, 0.15f, 0f));
             }
 
             // 2. Vòng sáng loé ra ở điểm trúng
             SpawnFlashRing(hitPos, profile.FlashRingDiameter, settings.FlashRingDuration);
+        }
+
+        public void SpawnBlock(Vector3 worldPos, int attackDirX, AttackStrength strength, FeelSettings settings)
+        {
+            EnsurePoolsCreated();
+
+            StrengthFeelProfile profile = settings.GetProfile(strength, false);
+            float ratio = settings.BlockSparkRatio > 0f ? settings.BlockSparkRatio : 0.6f;
+            Vector3 hitPos = new Vector3(worldPos.x, worldPos.y, -0.35f);
+
+            float baseAngleDeg = attackDirX >= 0 ? 15f : 165f;
+            float halfCone = settings.SparkConeDegrees * 0.5f;
+            int count = Mathf.Clamp(Mathf.Max(3, Mathf.RoundToInt(profile.SparkCount * ratio)), 1, SparkPoolSize);
+
+            for (int i = 0; i < count; i++)
+            {
+                float angleDeg = baseAngleDeg + Random.Range(-halfCone, halfCone);
+                float angleRad = angleDeg * Mathf.Deg2Rad;
+                float speed = Random.Range(settings.SparkMinSpeed, settings.SparkMaxSpeed) * 0.78f;
+                Vector3 vel = new Vector3(Mathf.Cos(angleRad) * speed, Mathf.Sin(angleRad) * speed, Random.Range(-0.5f, 0.5f));
+                float life = Random.Range(settings.SparkMinLife, settings.SparkMaxLife) * 0.75f;
+                float length = Random.Range(0.18f, 0.34f) * ratio;
+
+                SpawnSpark(
+                    hitPos,
+                    vel,
+                    life,
+                    length,
+                    0.055f * ratio,
+                    new Color(0.80f, 0.96f, 1f, 1f),
+                    new Color(0.20f, 0.62f, 1f, 0f));
+            }
         }
 
         public void SpawnDust(Vector3 footWorldPos, bool isBigKoLanding)
@@ -177,7 +219,14 @@ namespace GamePK.Runtime
             }
         }
 
-        private void SpawnSpark(Vector3 position, Vector3 velocity, float lifetime, float baseLength)
+        private void SpawnSpark(
+            Vector3 position,
+            Vector3 velocity,
+            float lifetime,
+            float baseLength,
+            float baseThickness,
+            Color startColor,
+            Color endColor)
         {
             int idx = _sparkCursor;
             _sparkCursor = (_sparkCursor + 1) % _sparks.Length;
@@ -188,10 +237,13 @@ namespace GamePK.Runtime
             item.Lifetime = lifetime;
             item.Velocity = velocity;
             item.BaseLength = baseLength;
+            item.BaseThickness = baseThickness;
+            item.StartColor = startColor;
+            item.EndColor = endColor;
 
             item.Go.transform.position = position;
-            OrientSpark(item.Go.transform, velocity, baseLength, 1f);
-            ApplyColor(item.Renderer, item.PropBlock, new Color(1f, 0.96f, 0.72f, 1f));
+            OrientSpark(item.Go.transform, velocity, baseLength, baseThickness, 1f);
+            ApplyColor(item.Renderer, item.PropBlock, startColor);
             item.Go.SetActive(true);
         }
 
@@ -254,8 +306,8 @@ namespace GamePK.Runtime
                 item.Velocity *= Mathf.Max(0f, 1f - 3.5f * dt);
                 item.Go.transform.position += item.Velocity * dt;
 
-                OrientSpark(item.Go.transform, item.Velocity, item.BaseLength, 1f - t * 0.65f);
-                Color c = Color.Lerp(new Color(1f, 0.98f, 0.82f, 1f), new Color(1f, 0.62f, 0.15f, 0f), t);
+                OrientSpark(item.Go.transform, item.Velocity, item.BaseLength, item.BaseThickness, 1f - t * 0.65f);
+                Color c = Color.Lerp(item.StartColor, item.EndColor, t);
                 ApplyColor(item.Renderer, item.PropBlock, c);
             }
         }
@@ -454,11 +506,11 @@ namespace GamePK.Runtime
             return go;
         }
 
-        private static void OrientSpark(Transform tr, Vector3 velocity, float baseLength, float scaleFactor)
+        private static void OrientSpark(Transform tr, Vector3 velocity, float baseLength, float baseThickness, float scaleFactor)
         {
             float angleDeg = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
             tr.rotation = Quaternion.Euler(0f, 0f, angleDeg);
-            tr.localScale = new Vector3(baseLength * scaleFactor, 0.055f * scaleFactor, 1f);
+            tr.localScale = new Vector3(baseLength * scaleFactor, baseThickness * scaleFactor, 1f);
         }
 
         private static void ApplyColor(MeshRenderer renderer, MaterialPropertyBlock block, Color color)

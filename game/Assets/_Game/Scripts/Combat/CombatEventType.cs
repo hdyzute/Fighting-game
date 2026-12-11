@@ -6,6 +6,7 @@ namespace GamePK.Combat
         Hit,
         KO,
         JumpStarted,
-        Landed
+        Landed,
+        Blocked
     }
 }

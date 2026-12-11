@@ -12,6 +12,7 @@ namespace GamePK.Runtime
         [SerializeField] private AudioClip[] lightHitClips;
         [SerializeField] private AudioClip[] mediumHitClips;
         [SerializeField] private AudioClip[] heavyHitClips;
+        [SerializeField] private AudioClip[] blockClips;
         [SerializeField] private AudioClip[] koClips;
 
         private AudioSource _source;
@@ -19,6 +20,7 @@ namespace GamePK.Runtime
         private int _lightCursor;
         private int _mediumCursor;
         private int _heavyCursor;
+        private int _blockCursor;
         private int _koCursor;
 
         private void Awake()
@@ -56,6 +58,14 @@ namespace GamePK.Runtime
                     PlayNext(lightHitClips, ref _lightCursor, 0.65f);
                     break;
             }
+        }
+
+        public void PlayBlock(AttackStrength strength)
+        {
+            float volume = strength == AttackStrength.Heavy ? 0.85f
+                : strength == AttackStrength.Medium ? 0.72f
+                : 0.60f;
+            PlayNext(blockClips, ref _blockCursor, volume);
         }
 
         public void PlayKO()

@@ -15,13 +15,38 @@ namespace GamePK.EditorTools
         {
             EnsureFolderExists(DataFolder);
 
-            if (File.Exists(FeelSettingsAssetPath) || AssetDatabase.LoadAssetAtPath<FeelSettings>(FeelSettingsAssetPath) != null)
+            FeelSettings existing = AssetDatabase.LoadAssetAtPath<FeelSettings>(FeelSettingsAssetPath);
+            if (existing != null)
             {
+                // Chỉ điền các trường đỡ đòn mới nếu asset cũ chưa có; không ghi đè trường cũ.
+                if (existing.BlockSparkRatio <= 0f && existing.BlockShakeRatio <= 0f)
+                {
+                    existing.BlockSparkRatio = 0.6f;
+                    existing.BlockShakeRatio = 0.5f;
+                    existing.BlockShieldWidth = 0.25f;
+                    existing.BlockShieldHeight = 1.25f;
+                    EditorUtility.SetDirty(existing);
+                    AssetDatabase.SaveAssets();
+                    AssetDatabase.Refresh();
+                    Debug.Log($"[FeelSettingsBuilder] Populated block feel fields on existing asset: {FeelSettingsAssetPath}");
+                    return;
+                }
+
                 Debug.Log($"[FeelSettingsBuilder] Skipped existing asset: {FeelSettingsAssetPath}");
                 return;
             }
 
+            if (File.Exists(FeelSettingsAssetPath))
+            {
+                Debug.Log($"[FeelSettingsBuilder] Skipped existing file: {FeelSettingsAssetPath}");
+                return;
+            }
+
             FeelSettings asset = ScriptableObject.CreateInstance<FeelSettings>();
+            asset.BlockSparkRatio = 0.6f;
+            asset.BlockShakeRatio = 0.5f;
+            asset.BlockShieldWidth = 0.25f;
+            asset.BlockShieldHeight = 1.25f;
             AssetDatabase.CreateAsset(asset, FeelSettingsAssetPath);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

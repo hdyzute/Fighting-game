@@ -49,6 +49,8 @@ namespace GamePK.Combat
                 FighterState koP2 = State.P2;
                 koP1.WasHitInCurrentHitstop = false;
                 koP2.WasHitInCurrentHitstop = false;
+                koP1.WasBlockedInCurrentHitstop = false;
+                koP2.WasBlockedInCurrentHitstop = false;
 
                 AdvanceKoPostMatch(ref koP1, 1, eventTick);
                 AdvanceKoPostMatch(ref koP2, 2, eventTick);
@@ -63,6 +65,8 @@ namespace GamePK.Combat
             FighterState p2 = State.P2;
             p1.WasHitInCurrentHitstop = false;
             p2.WasHitInCurrentHitstop = false;
+            p1.WasBlockedInCurrentHitstop = false;
+            p2.WasBlockedInCurrentHitstop = false;
 
             // 4. Cập nhật Action (đòn đánh, hitstun, di chuyển giai đoạn 1).
             UpdateActionAndVelocity(ref p1, 1, p1Input, State.P1InputHistory, _p1Moves, currentTick, eventTick);
@@ -96,8 +100,8 @@ namespace GamePK.Combat
             p1.X = p1X;
             p2.X = p2X;
 
-            // 7 & 8. Dò trúng, áp kết quả và kiểm tra K.O.
-            HitResolver.ResolveHitsAndKO(State, ref p1, ref p2, eventTick, _events);
+            // 7 & 8. Dò trúng/đỡ, áp kết quả và kiểm tra K.O.
+            HitResolver.ResolveHitsAndKO(State, ref p1, ref p2, p1Input, p2Input, eventTick, _events);
 
             // 9. Quay mặt: chỉ khi Standing, Crouching, JumpSquat, Landing.
             if (p1X != p2X)
@@ -177,6 +181,13 @@ namespace GamePK.Combat
 
                 case FighterAction.Hitstun:
                     if (!AttackSystem.AdvanceHitstun(ref fighter))
+                    {
+                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
+                    }
+                    return;
+
+                case FighterAction.Blockstun:
+                    if (!AttackSystem.AdvanceBlockstun(ref fighter, input))
                     {
                         UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
                     }

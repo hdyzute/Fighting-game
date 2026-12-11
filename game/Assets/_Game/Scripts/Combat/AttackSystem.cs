@@ -100,9 +100,34 @@ namespace GamePK.Combat
             return true;
         }
 
+        internal static bool AdvanceBlockstun(ref FighterState fighter, FrameInput input)
+        {
+            if (fighter.ActionTick >= fighter.BlockstunDuration)
+            {
+                fighter.Action = FighterAction.Standing;
+                fighter.ActionTick = 0;
+                fighter.BlockstunDuration = 0;
+                fighter.IsCrouchBlocking = false;
+                fighter.PushbackTicksRemaining = 0;
+                fighter.PushbackPerTick = 0;
+                fighter.PushbackFirstTickExtra = 0;
+                fighter.PushbackDir = 0;
+                fighter.VelX = 0;
+                fighter.VelY = 0;
+                return false;
+            }
+
+            fighter.ActionTick++;
+            fighter.IsCrouchBlocking = input.VerticalDirection < 0;
+            fighter.VelX = 0;
+            fighter.VelY = 0;
+            return true;
+        }
+
         internal static int ConsumePushbackDelta(ref FighterState fighter)
         {
-            if (fighter.Action != FighterAction.Hitstun || fighter.PushbackTicksRemaining <= 0)
+            bool inStun = fighter.Action == FighterAction.Hitstun || fighter.Action == FighterAction.Blockstun;
+            if (!inStun || fighter.PushbackTicksRemaining <= 0)
             {
                 return 0;
             }

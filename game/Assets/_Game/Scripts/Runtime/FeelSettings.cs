@@ -71,6 +71,12 @@ namespace GamePK.Runtime
         public float KoSlowMoDuration = 1.0f;
         public float DebugSlowMoScale = 0.25f;
 
+        [Header("Block Feel")]
+        public float BlockSparkRatio;
+        public float BlockShakeRatio;
+        public float BlockShieldWidth;
+        public float BlockShieldHeight;
+
         public StrengthFeelProfile GetProfile(AttackStrength strength, bool isKo = false)
         {
             if (isKo)

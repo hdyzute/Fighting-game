@@ -22,6 +22,7 @@ namespace GamePK.EditorTools
         private const string FlashRingMaterialPath = MaterialsFolder + "/FlashRingAdditive.mat";
         private const string DustMaterialPath = MaterialsFolder + "/DustPuff.mat";
         private const string SwordTrailMaterialPath = MaterialsFolder + "/SwordTrail.mat";
+        private const string BlockShieldMaterialPath = MaterialsFolder + "/BlockShield.mat";
 
         [MenuItem("GamePK/Build Arena Scene")]
         public static void Build()
@@ -38,8 +39,9 @@ namespace GamePK.EditorTools
 
             Material sparkMat = CreateOrUpdateAdditiveMaterial(SparkMaterialPath);
             Material flashRingMat = CreateOrUpdateAdditiveMaterial(FlashRingMaterialPath);
-            Material dustMat = CreateOrUpdateSpritesDefaultMaterial(DustMaterialPath);
-            Material swordTrailMat = CreateOrUpdateSpritesDefaultMaterial(SwordTrailMaterialPath);
+            Material dustMat = CreateOrUpdateSpritesDefaultMaterial(DustMaterialPath, Color.white);
+            Material swordTrailMat = CreateOrUpdateSpritesDefaultMaterial(SwordTrailMaterialPath, Color.white);
+            Material blockShieldMat = CreateOrUpdateSpritesDefaultMaterial(BlockShieldMaterialPath, new Color(0.55f, 0.90f, 1.0f, 0.85f));
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -60,7 +62,8 @@ namespace GamePK.EditorTools
                 sparkMat,
                 flashRingMat,
                 dustMat,
-                swordTrailMat);
+                swordTrailMat,
+                blockShieldMat);
 
             EditorSceneManager.MarkSceneDirty(scene);
             bool saved = EditorSceneManager.SaveScene(scene, ScenePath);
@@ -148,7 +151,8 @@ namespace GamePK.EditorTools
             Material sparkMat,
             Material flashRingMat,
             Material dustMat,
-            Material swordTrailMat)
+            Material swordTrailMat,
+            Material blockShieldMat)
         {
             GameObject runnerGo = new GameObject("MatchRunner");
             MatchRunner runner = runnerGo.AddComponent<MatchRunner>();
@@ -164,6 +168,7 @@ namespace GamePK.EditorTools
             serializedView.FindProperty("fighter2Visual").objectReferenceValue = fighter2;
             serializedView.FindProperty("cameraTransform").objectReferenceValue = cameraTransform;
             serializedView.FindProperty("swordTrailMaterial").objectReferenceValue = swordTrailMat;
+            serializedView.FindProperty("blockShieldMaterial").objectReferenceValue = blockShieldMat;
             serializedView.ApplyModifiedPropertiesWithoutUndo();
 
             // Gán material cho HitEffects
@@ -198,6 +203,12 @@ namespace GamePK.EditorTools
                 AudioFolder + "/impactPunch_heavy_000.ogg",
                 AudioFolder + "/impactPunch_heavy_001.ogg",
                 AudioFolder + "/impactPunch_heavy_002.ogg"
+            });
+            AssignAudioClips(serializedAudio, "blockClips", new[]
+            {
+                AudioFolder + "/impactMetal_light_000.ogg",
+                AudioFolder + "/impactMetal_light_001.ogg",
+                AudioFolder + "/impactMetal_light_002.ogg"
             });
             AssignAudioClips(serializedAudio, "koClips", new[]
             {
@@ -276,11 +287,11 @@ namespace GamePK.EditorTools
             return mat;
         }
 
-        private static Material CreateOrUpdateSpritesDefaultMaterial(string assetPath)
+        private static Material CreateOrUpdateSpritesDefaultMaterial(string assetPath, Color color)
         {
             Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
             Material mat = LoadOrCreateMaterial(assetPath, shader);
-            ApplyColor(mat, Color.white);
+            ApplyColor(mat, color);
             EditorUtility.SetDirty(mat);
             return mat;
         }

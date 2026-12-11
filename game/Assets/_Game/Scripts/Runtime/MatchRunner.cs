@@ -88,7 +88,7 @@ namespace GamePK.Runtime
             }
 
             hitEffects.TickVisuals(simDt);
-            fighterView.UpdateView(_match.State, _activeFeel, _showDebugBoxes, cameraShake, rawDt);
+            fighterView.UpdateView(_match.State, _lastP1Input, _lastP2Input, _activeFeel, _showDebugBoxes, cameraShake, rawDt);
             debugHud.UpdateData(_match.State, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
         }
 
@@ -172,6 +172,17 @@ namespace GamePK.Runtime
                             fighterView.ApplySquash(ev.Target, profile.SquashPercent);
                         }
                         break;
+
+                    case CombatEventType.Blocked:
+                    {
+                        StrengthFeelProfile profile = _activeFeel.GetProfile(ev.Strength, false);
+                        float hitstopSec = state.HitstopTicks / (float)TickClock.TicksPerSecond;
+                        float shakeRatio = _activeFeel.BlockShakeRatio > 0f ? _activeFeel.BlockShakeRatio : 0.5f;
+                        hitEffects.SpawnBlock(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, _activeFeel);
+                        cameraShake.Trigger(profile.CameraShakeAmplitude * shakeRatio, hitstopSec);
+                        combatAudio.PlayBlock(ev.Strength);
+                        break;
+                    }
 
                     case CombatEventType.KO:
                     {
