@@ -1,6 +1,6 @@
 # TASK-011: Phòng tập
 
-Giữa giai đoạn 2 và 3. Trạng thái: **chờ làm**.
+Giữa giai đoạn 2 và 3. Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -103,7 +103,7 @@ Hình nộm đánh trả, ghi lại rồi phát lại động tác, menu tạm d
 - [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
 - [x] Build `BuildScript.BuildWindows`: ghi exit code
 - [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
-- [ ] **(chủ dự án)** F6 vào phòng tập, F7 chọn `BLOCK ALL`: đánh Nhẹ → Vừa → Mạnh sát người vẫn trúng hết, đánh lẻ thì bị đỡ
+- [ ] **(chủ dự án)** F6 vào phòng tập, F7 chọn `BLOCK AFTER HIT`: đánh Nhẹ → Vừa → Mạnh sát người vẫn trúng hết; đánh Nhẹ, chờ, rồi Vừa thì bị đỡ
 - [ ] **(chủ dự án)** Số liệu lợi thế hiện đúng sau mỗi lần chạm
 - [ ] **(chủ dự án)** Làm hết danh sách trong `docs/CHOI_THU_GD2.md`
 
@@ -146,3 +146,28 @@ nothing to commit, working tree clean
 - **Làm rõ đã được chủ dự án xác nhận:**
   1. `BlockAll` đỡ mọi đòn ngay từ đòn đầu (khớp Test 3 & Test 4), nên nếu đứng tự do đánh `Nhẹ → Vừa → Mạnh` thì đòn `Nhẹ` đầu đã bị đỡ; để kiểm tra combo thật từ trạng thái tự do trong phòng tập cần dùng `BLOCK AFTER HIT` (`BlockAfterFirstHit`). Trong Test 5 đã dựng theo xác nhận của chủ dự án (cho đòn 1 trúng rồi bật `BlockAll` để kiểm tra luật "đang `Hitstun` không đỡ được"). Đề xuất Claude xem xét cập nhật chữ `BLOCK ALL` thành `BLOCK AFTER HIT` ở mục 8 của `docs/CHOI_THU_GD2.md` và dòng điều kiện chơi thử trong `TASK-011.md` nếu muốn khớp đúng tên chế độ khi chủ dự án thử combo từ trung lập.
   2. Test 11 cũ của `RoundAndMatchRulesTests.cs` (`KOStopsPermanently`) khẳng định K.O. trong `MatchRules.Training` dừng hẳn 300 tick, mâu thuẫn với luật mới của TASK-011 (tự đấu lại sau 60 tick nằm đất); đã cập nhật Test 11 theo xác nhận của chủ dự án.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 3 mục chủ dự án chơi thử, bằng bản build lúc 19:06.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 135/135, 0 lỗi, 0 cảnh báo |
+| Độ dài file | Đạt: `Match.cs` 175 (tách `FighterUpdate.cs` 234), `MatchRunner.cs` 247 |
+| `DummyController`, `FrameAdvantageTracker` thuần C# | Đạt: không `UnityEngine`, không số thực, không `System.Random` (dùng XorShift32 số nguyên, có `Clone()`) |
+| Luật kỹ thuật cũ | Đạt |
+| Build | Đạt: dữ liệu build lúc 19:06 |
+| `git status` sạch | Đạt |
+
+**Hai test bị đổi, cả hai do phiếu của Claude mâu thuẫn, không phải nới lỏng:**
+- **Test 11 của TASK-007** khẳng định "K.O. trong `Training` thì dừng hẳn", trái với luật mới ở mục 2 của phiếu này. Anti đổi sang khẳng định luật mới, với kiểm tra chặt hơn: đúng tick 60, đủ máu, đúng vị trí.
+- **Test 5 của phiếu này** đòi `BlockAll` để combo trúng cả 3 đòn. Nhưng `BlockAll` thì đỡ luôn đòn đầu. Anti cho đòn đầu trúng ở chế độ `Stand` rồi mới bật `BlockAll`. Cách này kiểm đúng ý: đang bị khựng thì không đỡ được.
+- Đã sửa mục 8 trong `docs/CHOI_THU_GD2.md` và điều kiện chơi thử ở trên: dùng `BLOCK AFTER HIT` để thử combo.
+
+**Đã đối chiếu code:**
+- `BlockAll` chỉ giữ hướng đỡ khi người 1 đang ra đòn hoặc mình đang `Blockstun`. Đòn `Low` thì đỡ ngồi.
+- `RandomBlock` quyết định một lần cho mỗi đòn mới.
+- Hồi máu cần cả hai tự do đủ 60 tick liền.

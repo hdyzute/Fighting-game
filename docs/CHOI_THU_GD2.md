@@ -31,7 +31,7 @@ F1 hộp va chạm · F2 rung màn hình · F3 chậm · F4 số liệu · F5 đ
 
 F6 vào phòng tập, F7 chọn chế độ hình nộm:
 
-- [ ] 8. `BLOCK ALL`: J → K → L sát người vẫn trúng hết. Đánh lẻ từng đòn thì bị đỡ.
+- [ ] 8. `BLOCK AFTER HIT` (đỡ sau đòn đầu): J → K → L sát người vẫn trúng hết, vì đang bị khựng thì không đỡ được. Đánh J, chờ một chút rồi K thì K bị đỡ. (`BLOCK ALL` đỡ luôn cả đòn đầu.)
 - [ ] 9. Xem số lợi thế: đòn nào bị đỡ mà số đỏ nhiều (−6, −8) thì ăn đòn trả có hợp lý không?
 - [ ] 10. `RANDOM BLOCK` + `TECH ON`: đánh trộn đòn thấp, đòn cao, ném. Có thấy "phải nghĩ" không?
 
