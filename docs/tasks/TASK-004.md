@@ -1,6 +1,6 @@
 # TASK-004: Ba đòn đứng, trúng đòn, máu, KO
 
-Giai đoạn 2 (phần 1/4). Trạng thái: **chờ làm**.
+Giai đoạn 2 (phần 1/4). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -216,3 +216,32 @@ nothing to commit, working tree clean
 **Vấn đề hoặc đề xuất:**
 - Không có lỗi biên dịch hay lỗi test nào; toàn bộ 47/47 test đạt ngay lần chạy đầu.
 - Ghi chú: khung debug F1 dùng shader `Sprites/Default` (Unlit hỗ trợ alpha, có sẵn trong `AlwaysIncludedShaders`) để đảm bảo hoạt động ổn định cả trong Game view của Editor lẫn bản build `.exe`.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 2 mục chủ dự án bấm Play kiểm tra.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 47/47, 0 lỗi, 0 cảnh báo biên dịch |
+| Tách file khỏi `Match.cs` | Đạt: `AttackSystem`, `HitResolver`, `Box`, `MoveData`, `CombatConfig` riêng; `Match.Tick` chỉ điều phối 10 bước |
+| 3 file `.asset` đúng bảng | Đạt: Claude đọc từng trường của `Light`, `Medium`, `Heavy`, khớp 100% |
+| Luật kỹ thuật cũ | Đạt |
+| `git status` sạch | Đạt, khớp báo cáo |
+
+**Đã đối chiếu code với phiếu:**
+- Đếm tick kiểu Street Fighter đúng (`ActiveStartTick = Startup`, `TotalTicks = Startup - 1 + Active + Recovery`).
+- Mỗi lần bấm chỉ ra một đòn nhờ `LastConsumedAttackTick`.
+- Dò trúng cả hai trước rồi mới áp, nên đổi đòn đúng.
+- Hướng văng tính theo vị trí **trước** khi áp đòn.
+- Đẩy lùi chia 10 tick, phần dư vào tick đầu; phần bị mép sàn chặn chuyển sang người đánh.
+- `MoveData` chỉ đọc nên `Clone()` dùng chung tham chiếu vẫn an toàn.
+- Test lợi thế khung đo đúng: hai bên cách 700, trúng ở tick active đầu tiên, so tick về `Standing` của hai người.
+
+**Ghi chú cho phiếu sau (chưa phải lỗi):**
+1. Cả 3 đòn đứng đều trúng người đang ngồi (đáy hitbox 800–1000 thấp hơn đỉnh hurtbox ngồi 1100). Tạm chấp nhận; phiếu đỡ đòn sẽ định rõ đòn cao, giữa, thấp.
+2. Vừa thả Xuống thì phải chờ 1 tick mới ra được đòn (từ `Crouching` sang `Standing` chưa kiểm tra đòn). Sửa khi làm đòn ngồi.
+3. Nhẹ không nối được vào Nhẹ vì đẩy lùi 400 đưa đối thủ ra ngoài tầm. Đây là điều tốt: chưa có combo vô hạn. Khi làm combo (TASK-008) phải kiểm tra lại.
+4. `MatchRunner.cs` đã 360 dòng. TASK-005 yêu cầu hiệu ứng nằm trong component riêng.
