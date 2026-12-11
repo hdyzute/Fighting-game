@@ -152,9 +152,19 @@ namespace GamePK.EditorTools
         {
             GameObject runnerGo = new GameObject("MatchRunner");
             MatchRunner runner = runnerGo.AddComponent<MatchRunner>();
+            FighterView fighterView = runnerGo.AddComponent<FighterView>();
+            DebugHud debugHud = runnerGo.AddComponent<DebugHud>();
             HitEffects hitEffects = runnerGo.AddComponent<HitEffects>();
             CameraShake cameraShake = runnerGo.AddComponent<CameraShake>();
             CombatAudio combatAudio = runnerGo.AddComponent<CombatAudio>();
+
+            // Gán tham chiếu cho FighterView
+            SerializedObject serializedView = new SerializedObject(fighterView);
+            serializedView.FindProperty("fighter1Visual").objectReferenceValue = fighter1;
+            serializedView.FindProperty("fighter2Visual").objectReferenceValue = fighter2;
+            serializedView.FindProperty("cameraTransform").objectReferenceValue = cameraTransform;
+            serializedView.FindProperty("swordTrailMaterial").objectReferenceValue = swordTrailMat;
+            serializedView.ApplyModifiedPropertiesWithoutUndo();
 
             // Gán material cho HitEffects
             SerializedObject serializedEffects = new SerializedObject(hitEffects);
@@ -203,17 +213,15 @@ namespace GamePK.EditorTools
             FeelSettings feelAsset = AssetDatabase.LoadAssetAtPath<FeelSettings>(FeelSettingsBuilder.FeelSettingsAssetPath);
 
             SerializedObject serializedRunner = new SerializedObject(runner);
-            serializedRunner.FindProperty("fighter1Visual").objectReferenceValue = fighter1;
-            serializedRunner.FindProperty("fighter2Visual").objectReferenceValue = fighter2;
-            serializedRunner.FindProperty("cameraTransform").objectReferenceValue = cameraTransform;
             serializedRunner.FindProperty("lightMove").objectReferenceValue = lightAsset;
             serializedRunner.FindProperty("mediumMove").objectReferenceValue = mediumAsset;
             serializedRunner.FindProperty("heavyMove").objectReferenceValue = heavyAsset;
             serializedRunner.FindProperty("feelSettings").objectReferenceValue = feelAsset;
+            serializedRunner.FindProperty("fighterView").objectReferenceValue = fighterView;
+            serializedRunner.FindProperty("debugHud").objectReferenceValue = debugHud;
             serializedRunner.FindProperty("hitEffects").objectReferenceValue = hitEffects;
             serializedRunner.FindProperty("cameraShake").objectReferenceValue = cameraShake;
             serializedRunner.FindProperty("combatAudio").objectReferenceValue = combatAudio;
-            serializedRunner.FindProperty("swordTrailMaterial").objectReferenceValue = swordTrailMat;
             serializedRunner.ApplyModifiedPropertiesWithoutUndo();
         }
 
