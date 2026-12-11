@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using GamePK.Combat;
 using GamePK.Runtime;
@@ -48,7 +47,7 @@ namespace GamePK.EditorTools
                 throw new IOException($"Failed to save scene at {ScenePath}");
             }
 
-            RegisterSceneFirstInBuildSettings(ScenePath);
+            SetBuildSettingsSceneOnly(ScenePath);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
@@ -181,29 +180,12 @@ namespace GamePK.EditorTools
             }
         }
 
-        private static void RegisterSceneFirstInBuildSettings(string scenePath)
+        private static void SetBuildSettingsSceneOnly(string scenePath)
         {
-            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>
+            EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(scenePath, true)
             };
-
-            foreach (EditorBuildSettingsScene existing in EditorBuildSettings.scenes)
-            {
-                if (existing == null || string.IsNullOrEmpty(existing.path))
-                {
-                    continue;
-                }
-
-                if (existing.path == scenePath)
-                {
-                    continue;
-                }
-
-                scenes.Add(existing);
-            }
-
-            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         private static void EnsureFolderExists(string assetFolderPath)
