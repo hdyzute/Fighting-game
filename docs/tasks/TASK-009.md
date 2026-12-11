@@ -1,6 +1,6 @@
 # TASK-009: Nối đòn thành combo
 
-Giai đoạn 2 (phần 6/7). Trạng thái: **chờ làm**.
+Giai đoạn 2 (phần 6/7). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -158,3 +158,27 @@ nothing to commit, working tree clean
 
 **Vấn đề hoặc đề xuất:**
 - Không có vấn đề chặn nào; mọi bộ test (109/109) và bản build Windows `.exe` đã sẵn sàng cho chủ dự án chơi thử (bấm **F6** để chuyển sang chế độ `Training` tập combo không giới hạn thời gian).
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 3 mục chủ dự án chơi thử, bằng bản build lúc 18:09.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 109/109 (96 cũ + 13 mới), 0 lỗi, 0 cảnh báo. Test cũ chỉ sửa đúng dòng chú thích được yêu cầu |
+| `Pushback` Nhẹ 250, Vừa 350 | Đạt: chỉ 2 dòng `Pushback` đổi; `Knockdown: 0` được ghi thêm (giá trị mặc định, không đổi hành vi). Chỉ sửa khi giá trị còn là số cũ |
+| Độ dài file | Đạt: `Match.cs` 375, `MatchRunner.cs` 241 |
+| Luật kỹ thuật cũ | Đạt |
+| Build | Đạt: dữ liệu build lúc 18:09 |
+| `git status` sạch | Đạt |
+
+**Đã đối chiếu code:**
+- Cửa sổ hủy đòn chỉ đếm khi không còn hitstop, nên đúng là 8 tick sau hitstop.
+- Phím tính từ 4 tick trước tick chạm. Chặn dùng lại phím bằng `LastConsumedAttackTick`.
+- Chỉ hủy lên đòn mạnh hơn. Đòn trên không và đòn Mạnh không mở cửa sổ hủy.
+- Cả trúng lẫn bị đỡ đều tính là "đã chạm", nên chuỗi đỡ vẫn hủy được.
+- Giảm sát thương đúng công thức. Bộ đếm combo của người 1 đọc số liệu của người 2 (người bị đánh), đúng phía.
+
+**Cần để ý:** `AttackSystem.cs` (405 dòng) và `HitResolver.cs` (464 dòng) đang lớn dần. Phần ném ở TASK-010 phải viết vào file riêng.
