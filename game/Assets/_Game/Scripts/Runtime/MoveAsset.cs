@@ -16,6 +16,7 @@ namespace GamePK.Runtime
         public int Hitstun = 13;
         public int Hitstop = 7;
         public int Pushback = 400;
+        public bool Knockdown;
 
         [Header("Block Properties")]
         public HitLevel HitLevel = HitLevel.Mid;
@@ -43,7 +44,8 @@ namespace GamePK.Runtime
                 HitLevel,
                 Blockstun,
                 BlockHitstop,
-                BlockPushback);
+                BlockPushback,
+                Knockdown);
         }
     }
 }

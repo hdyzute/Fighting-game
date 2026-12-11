@@ -12,6 +12,12 @@ namespace GamePK.EditorTools
         public const string LightAssetPath = MovesFolder + "/Light.asset";
         public const string MediumAssetPath = MovesFolder + "/Medium.asset";
         public const string HeavyAssetPath = MovesFolder + "/Heavy.asset";
+        public const string CrouchLightAssetPath = MovesFolder + "/CrouchLight.asset";
+        public const string CrouchMediumAssetPath = MovesFolder + "/CrouchMedium.asset";
+        public const string CrouchHeavyAssetPath = MovesFolder + "/CrouchHeavy.asset";
+        public const string AirLightAssetPath = MovesFolder + "/AirLight.asset";
+        public const string AirMediumAssetPath = MovesFolder + "/AirMedium.asset";
+        public const string AirHeavyAssetPath = MovesFolder + "/AirHeavy.asset";
 
         [MenuItem("GamePK/Build Move Assets")]
         public static void Build()
@@ -19,26 +25,71 @@ namespace GamePK.EditorTools
             EnsureFolderExists(MovesFolder);
 
             bool dirty = false;
+            // Đòn đứng (đã có thì không ghi đè)
             dirty |= CreateOrMigrateMove(
                 LightAssetPath,
                 startup: 4, active: 3, recovery: 7,
                 damage: 300, hitstun: 13, hitstop: 7, pushback: 400,
                 hitLevel: HitLevel.Mid, blockstun: 10, blockHitstop: 5, blockPushback: 500,
-                hitboxX: 350, hitboxY: 1000, hitboxWidth: 500, hitboxHeight: 300);
+                hitboxX: 350, hitboxY: 1000, hitboxWidth: 500, hitboxHeight: 300, knockdown: false);
 
             dirty |= CreateOrMigrateMove(
                 MediumAssetPath,
                 startup: 7, active: 3, recovery: 14,
                 damage: 600, hitstun: 21, hitstop: 9, pushback: 600,
                 hitLevel: HitLevel.Mid, blockstun: 14, blockHitstop: 7, blockPushback: 700,
-                hitboxX: 450, hitboxY: 800, hitboxWidth: 600, hitboxHeight: 400);
+                hitboxX: 450, hitboxY: 800, hitboxWidth: 600, hitboxHeight: 400, knockdown: false);
 
             dirty |= CreateOrMigrateMove(
                 HeavyAssetPath,
                 startup: 11, active: 4, recovery: 20,
                 damage: 900, hitstun: 25, hitstop: 11, pushback: 900,
                 hitLevel: HitLevel.Mid, blockstun: 17, blockHitstop: 9, blockPushback: 1000,
-                hitboxX: 550, hitboxY: 900, hitboxWidth: 700, hitboxHeight: 400);
+                hitboxX: 550, hitboxY: 900, hitboxWidth: 700, hitboxHeight: 400, knockdown: false);
+
+            // Đòn ngồi (HitLevel.Low)
+            dirty |= CreateOrMigrateMove(
+                CrouchLightAssetPath,
+                startup: 4, active: 2, recovery: 8,
+                damage: 250, hitstun: 13, hitstop: 7, pushback: 250,
+                hitLevel: HitLevel.Low, blockstun: 10, blockHitstop: 5, blockPushback: 450,
+                hitboxX: 400, hitboxY: 100, hitboxWidth: 500, hitboxHeight: 300, knockdown: false);
+
+            dirty |= CreateOrMigrateMove(
+                CrouchMediumAssetPath,
+                startup: 7, active: 3, recovery: 15,
+                damage: 550, hitstun: 20, hitstop: 9, pushback: 350,
+                hitLevel: HitLevel.Low, blockstun: 14, blockHitstop: 7, blockPushback: 650,
+                hitboxX: 500, hitboxY: 50, hitboxWidth: 700, hitboxHeight: 250, knockdown: false);
+
+            dirty |= CreateOrMigrateMove(
+                CrouchHeavyAssetPath,
+                startup: 10, active: 3, recovery: 24,
+                damage: 900, hitstun: 0, hitstop: 11, pushback: 600,
+                hitLevel: HitLevel.Low, blockstun: 18, blockHitstop: 9, blockPushback: 1000,
+                hitboxX: 550, hitboxY: 0, hitboxWidth: 800, hitboxHeight: 250, knockdown: true);
+
+            // Đòn trên không (HitLevel.High)
+            dirty |= CreateOrMigrateMove(
+                AirLightAssetPath,
+                startup: 4, active: 6, recovery: 8,
+                damage: 300, hitstun: 14, hitstop: 7, pushback: 300,
+                hitLevel: HitLevel.High, blockstun: 12, blockHitstop: 5, blockPushback: 400,
+                hitboxX: 300, hitboxY: -100, hitboxWidth: 500, hitboxHeight: 400, knockdown: false);
+
+            dirty |= CreateOrMigrateMove(
+                AirMediumAssetPath,
+                startup: 6, active: 5, recovery: 12,
+                damage: 550, hitstun: 18, hitstop: 9, pushback: 350,
+                hitLevel: HitLevel.High, blockstun: 15, blockHitstop: 7, blockPushback: 500,
+                hitboxX: 150, hitboxY: -300, hitboxWidth: 700, hitboxHeight: 450, knockdown: false);
+
+            dirty |= CreateOrMigrateMove(
+                AirHeavyAssetPath,
+                startup: 9, active: 5, recovery: 14,
+                damage: 850, hitstun: 21, hitstop: 11, pushback: 400,
+                hitLevel: HitLevel.High, blockstun: 18, blockHitstop: 9, blockPushback: 600,
+                hitboxX: 450, hitboxY: -350, hitboxWidth: 700, hitboxHeight: 500, knockdown: false);
 
             if (dirty)
             {
@@ -46,7 +97,7 @@ namespace GamePK.EditorTools
                 AssetDatabase.Refresh();
             }
 
-            Debug.Log("[MoveAssetBuilder] Completed (existing fields preserved).");
+            Debug.Log("[MoveAssetBuilder] Completed (existing files preserved).");
         }
 
         private static bool CreateOrMigrateMove(
@@ -65,12 +116,12 @@ namespace GamePK.EditorTools
             int hitboxX,
             int hitboxY,
             int hitboxWidth,
-            int hitboxHeight)
+            int hitboxHeight,
+            bool knockdown)
         {
             MoveAsset existing = AssetDatabase.LoadAssetAtPath<MoveAsset>(assetPath);
             if (existing != null)
             {
-                // Chỉ điền 4 trường mới nếu asset cũ chưa có dữ liệu đỡ đòn; không ghi đè trường cũ.
                 if (existing.Blockstun == 0 && existing.BlockHitstop == 0 && existing.BlockPushback == 0)
                 {
                     existing.HitLevel = hitLevel;
@@ -100,6 +151,7 @@ namespace GamePK.EditorTools
             asset.Hitstun = hitstun;
             asset.Hitstop = hitstop;
             asset.Pushback = pushback;
+            asset.Knockdown = knockdown;
             asset.HitLevel = hitLevel;
             asset.Blockstun = blockstun;
             asset.BlockHitstop = blockHitstop;

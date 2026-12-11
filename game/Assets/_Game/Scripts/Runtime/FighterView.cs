@@ -153,8 +153,8 @@ namespace GamePK.Runtime
             ApplyFighterVisual(fighter1Visual, _fighter1Renderer, _fighter1BaseMat, _p1BlockShield, state.P1, _p1Squash, settings, inHitstop);
             ApplyFighterVisual(fighter2Visual, _fighter2Renderer, _fighter2BaseMat, _p2BlockShield, state.P2, _p2Squash, settings, inHitstop);
 
-            BlockStance p1Guard = HitResolver.GetGuardStance(state.P1, p1Input);
-            BlockStance p2Guard = HitResolver.GetGuardStance(state.P2, p2Input);
+            BlockStance p1Guard = HitResolver.GetGuardStance(state.P1, p1Input, state.P2.X);
+            BlockStance p2Guard = HitResolver.GetGuardStance(state.P2, p2Input, state.P1.X);
 
             _p1Sword?.UpdateFromState(state.P1, p1Guard, settings, inHitstop);
             _p2Sword?.UpdateFromState(state.P2, p2Guard, settings, inHitstop);
@@ -181,6 +181,7 @@ namespace GamePK.Runtime
             float facingSign = fighter.FacingRight ? 1f : -1f;
             bool isLow = fighter.Action == FighterAction.Crouching ||
                          fighter.Action == FighterAction.JumpSquat ||
+                         (fighter.Action == FighterAction.Attacking && fighter.CurrentAttackStance == AttackStance.Crouching) ||
                          (fighter.Action == FighterAction.Blockstun && fighter.IsCrouchBlocking);
 
             if (fighter.Action == FighterAction.KnockedDown)

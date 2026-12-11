@@ -13,6 +13,12 @@ namespace GamePK.Runtime
         [SerializeField] private MoveAsset lightMove;
         [SerializeField] private MoveAsset mediumMove;
         [SerializeField] private MoveAsset heavyMove;
+        [SerializeField] private MoveAsset crouchLightMove;
+        [SerializeField] private MoveAsset crouchMediumMove;
+        [SerializeField] private MoveAsset crouchHeavyMove;
+        [SerializeField] private MoveAsset airLightMove;
+        [SerializeField] private MoveAsset airMediumMove;
+        [SerializeField] private MoveAsset airHeavyMove;
         [SerializeField] private FeelSettings feelSettings;
 
         [Header("Components")]
@@ -177,11 +183,9 @@ namespace GamePK.Runtime
                     break;
 
                 case CombatEventType.Landed:
-                {
                     FighterState lander = ev.Player == 1 ? state.P1 : state.P2;
                     hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), lander.Action == FighterAction.KnockedDown);
                     break;
-                }
 
                 case CombatEventType.RoundStart:
                     if (state.Tick > 0) ResetRoundVisuals(state);
@@ -192,9 +196,9 @@ namespace GamePK.Runtime
         private void ResetMatch()
         {
             MoveSet moveSet = new MoveSet(
-                lightMove != null ? lightMove.ToMoveData() : null,
-                mediumMove != null ? mediumMove.ToMoveData() : null,
-                heavyMove != null ? heavyMove.ToMoveData() : null);
+                ToData(lightMove), ToData(mediumMove), ToData(heavyMove),
+                ToData(crouchLightMove), ToData(crouchMediumMove), ToData(crouchHeavyMove),
+                ToData(airLightMove), ToData(airMediumMove), ToData(airHeavyMove));
 
             _match = new Match(moveSet, moveSet, MatchRules.Versus);
             _clock.Reset();
@@ -216,12 +220,12 @@ namespace GamePK.Runtime
             fighterView.ResetView(state, _activeFeel, _showDebugBoxes);
         }
 
+        private static MoveData ToData(MoveAsset asset) => asset != null ? asset.ToMoveData() : null;
+
         private static bool HasKoEvent(IReadOnlyList<CombatEvent> events)
         {
             for (int i = 0; i < events.Count; i++)
-            {
                 if (events[i].Type == CombatEventType.KO) return true;
-            }
             return false;
         }
 

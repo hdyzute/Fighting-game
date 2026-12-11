@@ -266,6 +266,12 @@ namespace GamePK.EditorTools
                 AudioFolder + "/impactMetal_heavy_000.ogg",
                 AudioFolder + "/impactMetal_heavy_001.ogg"
             });
+            AssignAudioClips(serializedAudio, "knockdownClips", new[]
+            {
+                AudioFolder + "/impactSoft_heavy_000.ogg",
+                AudioFolder + "/impactSoft_heavy_001.ogg",
+                AudioFolder + "/impactSoft_heavy_002.ogg"
+            });
             AssignAudioClip(serializedAudio, "round1Clip", AudioFolder + "/round_1.ogg");
             AssignAudioClip(serializedAudio, "round2Clip", AudioFolder + "/round_2.ogg");
             AssignAudioClip(serializedAudio, "finalRoundClip", AudioFolder + "/final_round.ogg");
@@ -275,17 +281,18 @@ namespace GamePK.EditorTools
             AssignAudioClip(serializedAudio, "tieClip", AudioFolder + "/tie.ogg");
             serializedAudio.ApplyModifiedPropertiesWithoutUndo();
 
-            // Gán asset và component cho MatchRunner
-            MoveAsset lightAsset = AssetDatabase.LoadAssetAtPath<MoveAsset>(MoveAssetBuilder.LightAssetPath);
-            MoveAsset mediumAsset = AssetDatabase.LoadAssetAtPath<MoveAsset>(MoveAssetBuilder.MediumAssetPath);
-            MoveAsset heavyAsset = AssetDatabase.LoadAssetAtPath<MoveAsset>(MoveAssetBuilder.HeavyAssetPath);
-            FeelSettings feelAsset = AssetDatabase.LoadAssetAtPath<FeelSettings>(FeelSettingsBuilder.FeelSettingsAssetPath);
-
+            // Gán đủ 9 file chiêu, FeelSettings và component cho MatchRunner
             SerializedObject serializedRunner = new SerializedObject(runner);
-            serializedRunner.FindProperty("lightMove").objectReferenceValue = lightAsset;
-            serializedRunner.FindProperty("mediumMove").objectReferenceValue = mediumAsset;
-            serializedRunner.FindProperty("heavyMove").objectReferenceValue = heavyAsset;
-            serializedRunner.FindProperty("feelSettings").objectReferenceValue = feelAsset;
+            AssignMoveAsset(serializedRunner, "lightMove", MoveAssetBuilder.LightAssetPath);
+            AssignMoveAsset(serializedRunner, "mediumMove", MoveAssetBuilder.MediumAssetPath);
+            AssignMoveAsset(serializedRunner, "heavyMove", MoveAssetBuilder.HeavyAssetPath);
+            AssignMoveAsset(serializedRunner, "crouchLightMove", MoveAssetBuilder.CrouchLightAssetPath);
+            AssignMoveAsset(serializedRunner, "crouchMediumMove", MoveAssetBuilder.CrouchMediumAssetPath);
+            AssignMoveAsset(serializedRunner, "crouchHeavyMove", MoveAssetBuilder.CrouchHeavyAssetPath);
+            AssignMoveAsset(serializedRunner, "airLightMove", MoveAssetBuilder.AirLightAssetPath);
+            AssignMoveAsset(serializedRunner, "airMediumMove", MoveAssetBuilder.AirMediumAssetPath);
+            AssignMoveAsset(serializedRunner, "airHeavyMove", MoveAssetBuilder.AirHeavyAssetPath);
+            serializedRunner.FindProperty("feelSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FeelSettings>(FeelSettingsBuilder.FeelSettingsAssetPath);
             serializedRunner.FindProperty("fighterView").objectReferenceValue = fighterView;
             serializedRunner.FindProperty("debugHud").objectReferenceValue = debugHud;
             serializedRunner.FindProperty("matchHud").objectReferenceValue = matchHud;
@@ -293,6 +300,15 @@ namespace GamePK.EditorTools
             serializedRunner.FindProperty("cameraShake").objectReferenceValue = cameraShake;
             serializedRunner.FindProperty("combatAudio").objectReferenceValue = combatAudio;
             serializedRunner.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssignMoveAsset(SerializedObject so, string propertyName, string assetPath)
+        {
+            SerializedProperty prop = so.FindProperty(propertyName);
+            if (prop != null)
+            {
+                prop.objectReferenceValue = AssetDatabase.LoadAssetAtPath<MoveAsset>(assetPath);
+            }
         }
 
         private static void AssignAudioClip(SerializedObject so, string propertyName, string assetPath)

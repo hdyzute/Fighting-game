@@ -56,8 +56,8 @@ namespace GamePK.Runtime
                 return;
             }
 
-            UpdateDebugQuad(_p1HurtboxQuad, HitResolver.GetHurtbox(state.P1), -0.55f);
-            UpdateDebugQuad(_p2HurtboxQuad, HitResolver.GetHurtbox(state.P2), -0.55f);
+            UpdateOptionalDebugQuad(_p1HurtboxQuad, HitResolver.GetHurtbox(state.P1), -0.55f);
+            UpdateOptionalDebugQuad(_p2HurtboxQuad, HitResolver.GetHurtbox(state.P2), -0.55f);
 
             UpdateDebugQuad(_p1PushboxQuad, HitResolver.GetPushbox(state.P1), -0.50f);
             UpdateDebugQuad(_p2PushboxQuad, HitResolver.GetPushbox(state.P2), -0.50f);

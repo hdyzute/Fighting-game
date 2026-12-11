@@ -69,8 +69,8 @@ namespace GamePK.Runtime
             FighterState p2 = state.P2;
             string p1Facing = p1.FacingRight ? "Right" : "Left";
             string p2Facing = p2.FacingRight ? "Right" : "Left";
-            string p1Guard = FormatGuard(HitResolver.GetGuardStance(p1, _p1Input));
-            string p2Guard = FormatGuard(HitResolver.GetGuardStance(p2, _p2Input));
+            string p1Guard = FormatGuard(HitResolver.GetGuardStance(p1, _p1Input, p2.X));
+            string p2Guard = FormatGuard(HitResolver.GetGuardStance(p2, _p2Input, p1.X));
             string boxesState = _showDebugBoxes ? "ON" : "OFF";
             string shakeState = _shakeEnabled ? "ON" : "OFF";
             string slowState = _debugSlowMo ? "0.25x" : "1.0x";

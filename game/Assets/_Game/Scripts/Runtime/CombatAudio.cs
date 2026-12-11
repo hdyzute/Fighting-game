@@ -15,6 +15,7 @@ namespace GamePK.Runtime
         [SerializeField] private AudioClip[] heavyHitClips;
         [SerializeField] private AudioClip[] blockClips;
         [SerializeField] private AudioClip[] koClips;
+        [SerializeField] private AudioClip[] knockdownClips;
 
         [Header("Announcer Voiceover")]
         [SerializeField] private AudioClip round1Clip;
@@ -33,6 +34,7 @@ namespace GamePK.Runtime
         private int _heavyCursor;
         private int _blockCursor;
         private int _koCursor;
+        private int _knockdownCursor;
 
         private void Awake()
         {
@@ -59,8 +61,25 @@ namespace GamePK.Runtime
                     PlaySwing(ev.Strength);
                     break;
                 case CombatEventType.Hit:
-                    if (!koThisTick) PlayHit(ev.Strength);
+                    if (!koThisTick)
+                    {
+                        PlayHit(ev.Strength);
+                        FighterState target = ev.Target == 1 ? state.P1 : state.P2;
+                        if (target.Action == FighterAction.KnockedDown)
+                        {
+                            PlayKnockdown();
+                        }
+                    }
                     break;
+                case CombatEventType.Landed:
+                {
+                    FighterState lander = ev.Player == 1 ? state.P1 : state.P2;
+                    if (lander.Action == FighterAction.KnockedDown)
+                    {
+                        PlayKnockdown();
+                    }
+                    break;
+                }
                 case CombatEventType.Blocked:
                     PlayBlock(ev.Strength);
                     break;
@@ -123,6 +142,11 @@ namespace GamePK.Runtime
         public void PlayKO()
         {
             PlayNext(koClips, ref _koCursor, 1.0f);
+        }
+
+        public void PlayKnockdown()
+        {
+            PlayNext(knockdownClips, ref _knockdownCursor, 0.90f);
         }
 
         public void PlayRoundStart(int roundNumber, bool isFinalRound)

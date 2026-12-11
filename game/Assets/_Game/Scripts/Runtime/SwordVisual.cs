@@ -107,12 +107,27 @@ namespace GamePK.Runtime
                 return;
             }
 
-            bool isLow = fighter.Action == FighterAction.Crouching || fighter.Action == FighterAction.JumpSquat;
-            float handHeight = isLow ? 0.65f : 1.05f;
+            bool isCrouchAttack = fighter.Action == FighterAction.Attacking && fighter.CurrentAttackStance == AttackStance.Crouching;
+            bool isAirAttack = fighter.Action == FighterAction.Attacking && fighter.CurrentAttackStance == AttackStance.Airborne;
+            bool isLow = fighter.Action == FighterAction.Crouching || fighter.Action == FighterAction.JumpSquat || isCrouchAttack;
+            float handHeight;
+            if (isCrouchAttack)
+            {
+                handHeight = fighter.CurrentMoveStrength == AttackStrength.Heavy ? 0.22f : 0.34f;
+            }
+            else if (isAirAttack)
+            {
+                handHeight = 0.80f;
+            }
+            else
+            {
+                handHeight = isLow ? 0.65f : 1.05f;
+            }
 
-            _pivot.position = new Vector3(baseX + facingSign * 0.26f, baseY + handHeight, -0.18f);
+            float pivotForward = isAirAttack && fighter.CurrentMoveStrength == AttackStrength.Medium ? 0.08f : 0.26f;
+            _pivot.position = new Vector3(baseX + facingSign * pivotForward, baseY + handHeight, -0.18f);
 
-            // Góc kiếm tính thuần từ trạng thái logic (Action, CurrentMove, ActionTick).
+            // Góc kiếm tính thuần từ trạng thái logic (Action, CurrentMove, CurrentAttackStance, ActionTick).
             float swingAngleDeg = ComputeSwingAngle(fighter);
             // Xoay quanh trục Z: dương theo chiều vung về phía trước (quay phải => xoay âm Z).
             _pivot.rotation = Quaternion.Euler(0f, 0f, -facingSign * swingAngleDeg);
@@ -177,8 +192,9 @@ namespace GamePK.Runtime
 
             if (startingTrail)
             {
+                GetSwingArc(fighter, out float startArcDeg, out _);
                 float startDeg = tick == move.ActiveStartTick
-                    ? GetWindupAngleDeg(fighter.CurrentMoveStrength)
+                    ? startArcDeg
                     : currentDeg;
                 PushAngleSample(startDeg, facingSign, outerDist);
                 _lastTrailAngleDeg = startDeg;
@@ -186,7 +202,7 @@ namespace GamePK.Runtime
 
             // Chèn các cặp điểm xoay quanh tâm kiếm sao cho hai cặp liền nhau cách nhau tối đa 8°.
             float deltaDeg = currentDeg - _lastTrailAngleDeg;
-            if (deltaDeg > 0.01f)
+            if (Mathf.Abs(deltaDeg) > 0.01f)
             {
                 int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(deltaDeg) / MaxTrailAngleStepDeg));
                 for (int s = 1; s <= steps; s++)
@@ -236,12 +252,9 @@ namespace GamePK.Runtime
             MoveData move = fighter.CurrentMove;
             int tick = fighter.ActionTick;
 
-            float windupTargetDeg = GetWindupAngleDeg(fighter.CurrentMoveStrength);
+            GetSwingArc(fighter, out float windupTargetDeg, out float activeEndDeg);
 
-            // Cung vung đúng 150° trong các tick active.
-            float activeEndDeg = windupTargetDeg + 150f;
-
-            // Startup: kéo kiếm từ tư thế thủ về sau.
+            // Startup: kéo kiếm từ tư thế thủ về góc chuẩn bị.
             if (tick < move.ActiveStartTick)
             {
                 int startupFrames = Mathf.Max(1, move.Startup - 1);
@@ -249,7 +262,7 @@ namespace GamePK.Runtime
                 return Mathf.Lerp(GuardAngleDeg, windupTargetDeg, t);
             }
 
-            // Active: vung thật nhanh qua cung 150°, chia đều cho các tick active.
+            // Active: vung thật nhanh qua cung chém, chia đều cho các tick active.
             if (tick <= move.ActiveEndTick)
             {
                 float t = (float)(tick - move.ActiveStartTick + 1) / Mathf.Max(1, move.Active);
@@ -269,11 +282,58 @@ namespace GamePK.Runtime
             return Mathf.Lerp(followThroughDeg, GuardAngleDeg, (recT - 0.25f) / 0.75f);
         }
 
-        private static float GetWindupAngleDeg(AttackStrength strength)
+        private static void GetSwingArc(FighterState fighter, out float windupDeg, out float activeEndDeg)
         {
-            if (strength == AttackStrength.Heavy) return -72f;
-            if (strength == AttackStrength.Medium) return -62f;
-            return -52f;
+            AttackStrength strength = fighter.CurrentMoveStrength;
+            if (fighter.CurrentAttackStance == AttackStance.Crouching)
+            {
+                if (strength == AttackStrength.Heavy)
+                {
+                    // Ngồi Mạnh: quét một vòng cung thấp ngang mặt sàn.
+                    windupDeg = -15f;
+                    activeEndDeg = 122f;
+                }
+                else if (strength == AttackStrength.Medium)
+                {
+                    windupDeg = 35f;
+                    activeEndDeg = 110f;
+                }
+                else
+                {
+                    windupDeg = 55f;
+                    activeEndDeg = 102f;
+                }
+
+                return;
+            }
+
+            if (fighter.CurrentAttackStance == AttackStance.Airborne)
+            {
+                if (strength == AttackStrength.Medium)
+                {
+                    // Không Vừa: chém vòng từ sau lưng xuống dưới và ra trước (cross-up).
+                    windupDeg = -115f;
+                    activeEndDeg = 145f;
+                }
+                else if (strength == AttackStrength.Heavy)
+                {
+                    windupDeg = 10f;
+                    activeEndDeg = 160f;
+                }
+                else
+                {
+                    windupDeg = 30f;
+                    activeEndDeg = 145f;
+                }
+
+                return;
+            }
+
+            // Đòn đứng: cung vung 150° như cũ.
+            windupDeg = strength == AttackStrength.Heavy ? -72f
+                : strength == AttackStrength.Medium ? -62f
+                : -52f;
+            activeEndDeg = windupDeg + 150f;
         }
     }
 }
