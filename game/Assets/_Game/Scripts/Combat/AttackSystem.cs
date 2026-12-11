@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace GamePK.Combat
 {
     public static class AttackSystem
@@ -25,9 +27,12 @@ namespace GamePK.Combat
 
         internal static bool TryStartAttack(
             ref FighterState fighter,
+            int playerNumber,
             InputHistory history,
             MoveSet moveSet,
-            int currentTick)
+            int currentTick,
+            int eventTick,
+            List<CombatEvent> events)
         {
             if (moveSet == null || history == null)
             {
@@ -35,17 +40,17 @@ namespace GamePK.Combat
             }
 
             // Ưu tiên: Mạnh > Vừa > Nhẹ.
-            if (TryStartMove(ref fighter, history, moveSet.Heavy, InputButtons.Heavy, currentTick))
+            if (TryStartMove(ref fighter, playerNumber, history, moveSet.Heavy, InputButtons.Heavy, AttackStrength.Heavy, currentTick, eventTick, events))
             {
                 return true;
             }
 
-            if (TryStartMove(ref fighter, history, moveSet.Medium, InputButtons.Medium, currentTick))
+            if (TryStartMove(ref fighter, playerNumber, history, moveSet.Medium, InputButtons.Medium, AttackStrength.Medium, currentTick, eventTick, events))
             {
                 return true;
             }
 
-            if (TryStartMove(ref fighter, history, moveSet.Light, InputButtons.Light, currentTick))
+            if (TryStartMove(ref fighter, playerNumber, history, moveSet.Light, InputButtons.Light, AttackStrength.Light, currentTick, eventTick, events))
             {
                 return true;
             }
@@ -60,6 +65,7 @@ namespace GamePK.Combat
                 fighter.Action = FighterAction.Standing;
                 fighter.ActionTick = 0;
                 fighter.CurrentMove = null;
+                fighter.CurrentMoveStrength = AttackStrength.None;
                 fighter.HasHitCurrentMove = false;
                 fighter.VelX = 0;
                 fighter.VelY = 0;
@@ -142,27 +148,16 @@ namespace GamePK.Combat
             }
         }
 
-        private static int ClampStageX(int x)
-        {
-            if (x < MoveConfig.StageMinX)
-            {
-                return MoveConfig.StageMinX;
-            }
-
-            if (x > MoveConfig.StageMaxX)
-            {
-                return MoveConfig.StageMaxX;
-            }
-
-            return x;
-        }
-
         private static bool TryStartMove(
             ref FighterState fighter,
+            int playerNumber,
             InputHistory history,
             MoveData move,
             InputButtons button,
-            int currentTick)
+            AttackStrength strength,
+            int currentTick,
+            int eventTick,
+            List<CombatEvent> events)
         {
             if (move == null)
             {
@@ -178,11 +173,37 @@ namespace GamePK.Combat
             fighter.Action = FighterAction.Attacking;
             fighter.ActionTick = 1;
             fighter.CurrentMove = move;
+            fighter.CurrentMoveStrength = strength;
             fighter.HasHitCurrentMove = false;
             fighter.VelX = 0;
             fighter.VelY = 0;
             fighter.LastConsumedAttackTick = pressTick;
+
+            events.Add(new CombatEvent(
+                CombatEventType.AttackStarted,
+                playerNumber,
+                0,
+                strength,
+                fighter.X,
+                fighter.Y,
+                eventTick));
+
             return true;
+        }
+
+        private static int ClampStageX(int x)
+        {
+            if (x < MoveConfig.StageMinX)
+            {
+                return MoveConfig.StageMinX;
+            }
+
+            if (x > MoveConfig.StageMaxX)
+            {
+                return MoveConfig.StageMaxX;
+            }
+
+            return x;
         }
     }
 }

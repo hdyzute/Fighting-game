@@ -1,0 +1,20 @@
+# Audio Credits
+
+Tất cả file âm thanh trong thư mục này thuộc phạm vi công cộng theo giấy phép **CC0 1.0 Universal (Public Domain Dedication)**.
+
+## 1. Impact Sounds — Kenney
+- **Tác giả:** Kenney (https://kenney.nl)
+- **Nguồn:** https://kenney.nl/assets/impact-sounds
+- **Giấy phép:** CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+- **Các file sử dụng:**
+  - `impactGeneric_light_000.ogg`, `impactGeneric_light_001.ogg`, `impactGeneric_light_002.ogg` (trúng đòn Nhẹ)
+  - `impactPunch_medium_000.ogg`, `impactPunch_medium_001.ogg`, `impactPunch_medium_002.ogg` (trúng đòn Vừa)
+  - `impactPunch_heavy_000.ogg`, `impactPunch_heavy_001.ogg`, `impactPunch_heavy_002.ogg` (trúng đòn Mạnh)
+  - `impactMetal_heavy_000.ogg`, `impactMetal_heavy_001.ogg` (K.O.)
+
+## 2. RPG Audio — Kenney
+- **Tác giả:** Kenney (https://kenney.nl)
+- **Nguồn:** https://kenney.nl/assets/rpg-audio
+- **Giấy phép:** CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+- **Các file sử dụng:**
+  - `knifeSlice.ogg`, `knifeSlice2.ogg`, `chop.ogg` (tiếng vung đòn)

@@ -11,6 +11,7 @@ namespace GamePK.Combat
         public int VelY { get; internal set; }
         public int Health { get; internal set; }
         public MoveData CurrentMove { get; internal set; }
+        public AttackStrength CurrentMoveStrength { get; internal set; }
         public bool HasHitCurrentMove { get; internal set; }
         public bool WasHitInCurrentHitstop { get; internal set; }
 
@@ -33,6 +34,7 @@ namespace GamePK.Combat
             VelY = 0;
             Health = CombatConfig.MaxHealth;
             CurrentMove = null;
+            CurrentMoveStrength = AttackStrength.None;
             HasHitCurrentMove = false;
             WasHitInCurrentHitstop = false;
             PendingJumpVelX = 0;

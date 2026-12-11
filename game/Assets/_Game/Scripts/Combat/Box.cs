@@ -34,5 +34,24 @@ namespace GamePK.Combat
                    Bottom < other.Top &&
                    Top > other.Bottom;
         }
+
+        public bool TryGetIntersectionCenter(Box other, out int centerX, out int centerY)
+        {
+            int left = Left > other.Left ? Left : other.Left;
+            int right = Right < other.Right ? Right : other.Right;
+            int bottom = Bottom > other.Bottom ? Bottom : other.Bottom;
+            int top = Top < other.Top ? Top : other.Top;
+
+            if (left >= right || bottom >= top)
+            {
+                centerX = 0;
+                centerY = 0;
+                return false;
+            }
+
+            centerX = (left + right) / 2;
+            centerY = (bottom + top) / 2;
+            return true;
+        }
     }
 }

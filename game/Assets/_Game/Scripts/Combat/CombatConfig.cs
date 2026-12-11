@@ -9,5 +9,9 @@ namespace GamePK.Combat
         public const int AirborneHurtboxHeight = 1500;
         public const int PushbackTicks = 10;
         public const int AirHitVelX = 30;
+
+        public const int KoHitstop = 40;
+        public const int KoLaunchVelX = 70;
+        public const int KoLaunchVelY = 140;
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GamePK.Combat
 {
@@ -6,8 +7,10 @@ namespace GamePK.Combat
     {
         private readonly MoveSet _p1Moves;
         private readonly MoveSet _p2Moves;
+        private readonly List<CombatEvent> _events = new List<CombatEvent>(8);
 
         public MatchState State { get; }
+        public IReadOnlyList<CombatEvent> Events => _events;
 
         public Match() : this(MoveSet.Empty, MoveSet.Empty)
         {
@@ -22,11 +25,13 @@ namespace GamePK.Combat
 
         public void Tick(FrameInput p1Input, FrameInput p2Input)
         {
+            _events.Clear();
+
             // 1. Ghi lịch sử phím.
             State.P1InputHistory.Record(p1Input);
             State.P2InputHistory.Record(p2Input);
 
-            // 2. Đang hitstop: giảm bộ đếm, tăng Tick, dừng.
+            // 2. Đang hitstop: giảm bộ đếm, tăng Tick, dừng (không phát sự kiện).
             if (State.HitstopTicks > 0)
             {
                 State.HitstopTicks--;
@@ -34,22 +39,34 @@ namespace GamePK.Combat
                 return;
             }
 
-            // 3. Trận đã kết thúc: tăng Tick, dừng.
+            int currentTick = State.Tick;
+            int eventTick = currentTick + 1;
+
+            // 3. Trận đã kết thúc: người thắng đứng yên, người thua tiếp tục bay KoLaunched đến khi KnockedDown.
             if (State.IsOver)
             {
+                FighterState koP1 = State.P1;
+                FighterState koP2 = State.P2;
+                koP1.WasHitInCurrentHitstop = false;
+                koP2.WasHitInCurrentHitstop = false;
+
+                AdvanceKoPostMatch(ref koP1, 1, eventTick);
+                AdvanceKoPostMatch(ref koP2, 2, eventTick);
+
+                State.P1 = koP1;
+                State.P2 = koP2;
                 State.Tick++;
                 return;
             }
 
-            int currentTick = State.Tick;
             FighterState p1 = State.P1;
             FighterState p2 = State.P2;
             p1.WasHitInCurrentHitstop = false;
             p2.WasHitInCurrentHitstop = false;
 
             // 4. Cập nhật Action (đòn đánh, hitstun, di chuyển giai đoạn 1).
-            UpdateActionAndVelocity(ref p1, p1Input, State.P1InputHistory, _p1Moves, currentTick);
-            UpdateActionAndVelocity(ref p2, p2Input, State.P2InputHistory, _p2Moves, currentTick);
+            UpdateActionAndVelocity(ref p1, 1, p1Input, State.P1InputHistory, _p1Moves, currentTick, eventTick);
+            UpdateActionAndVelocity(ref p2, 2, p2Input, State.P2InputHistory, _p2Moves, currentTick, eventTick);
 
             int p1PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p1);
             int p2PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p2);
@@ -58,8 +75,8 @@ namespace GamePK.Combat
             int p2MoveX = p2.VelX + p2PushbackDelta;
 
             // 5. Di chuyển (vận tốc, đẩy lùi).
-            IntegrateMovement(ref p1);
-            IntegrateMovement(ref p2);
+            IntegrateMovement(ref p1, 1, eventTick);
+            IntegrateMovement(ref p2, 2, eventTick);
 
             int p1X = p1.X;
             int p2X = p2.X;
@@ -79,15 +96,8 @@ namespace GamePK.Combat
             p1.X = p1X;
             p2.X = p2X;
 
-            // 7. Dò trúng và áp kết quả.
-            int hitstop = HitResolver.ResolveHits(ref p1, ref p2);
-            if (hitstop > 0)
-            {
-                State.HitstopTicks = hitstop;
-            }
-
-            // 8. Kiểm tra K.O.
-            HitResolver.CheckKO(State, p1, p2);
+            // 7 & 8. Dò trúng, áp kết quả và kiểm tra K.O.
+            HitResolver.ResolveHitsAndKO(State, ref p1, ref p2, eventTick, _events);
 
             // 9. Quay mặt: chỉ khi Standing, Crouching, JumpSquat, Landing.
             if (p1X != p2X)
@@ -111,12 +121,45 @@ namespace GamePK.Combat
             State.Tick++;
         }
 
-        private static void UpdateActionAndVelocity(
+        private void AdvanceKoPostMatch(ref FighterState fighter, int playerNumber, int eventTick)
+        {
+            if (fighter.Action != FighterAction.KoLaunched)
+            {
+                return;
+            }
+
+            fighter.ActionTick++;
+            fighter.Y += fighter.VelY;
+            fighter.VelY -= MoveConfig.Gravity;
+            fighter.X = ClampToStage(fighter.X + fighter.VelX);
+
+            if (fighter.Y <= 0)
+            {
+                fighter.Y = 0;
+                fighter.VelX = 0;
+                fighter.VelY = 0;
+                fighter.Action = FighterAction.KnockedDown;
+                fighter.ActionTick = 0;
+
+                _events.Add(new CombatEvent(
+                    CombatEventType.Landed,
+                    playerNumber,
+                    0,
+                    AttackStrength.None,
+                    fighter.X,
+                    0,
+                    eventTick));
+            }
+        }
+
+        private void UpdateActionAndVelocity(
             ref FighterState fighter,
+            int playerNumber,
             FrameInput input,
             InputHistory history,
             MoveSet moveSet,
-            int currentTick)
+            int currentTick,
+            int eventTick)
         {
             switch (fighter.Action)
             {
@@ -128,14 +171,14 @@ namespace GamePK.Combat
                 case FighterAction.Attacking:
                     if (!AttackSystem.AdvanceAttack(ref fighter))
                     {
-                        UpdateGroundedAction(ref fighter, input, history, moveSet, currentTick);
+                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
                     }
                     return;
 
                 case FighterAction.Hitstun:
                     if (!AttackSystem.AdvanceHitstun(ref fighter))
                     {
-                        UpdateGroundedAction(ref fighter, input, history, moveSet, currentTick);
+                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
                     }
                     return;
 
@@ -147,6 +190,15 @@ namespace GamePK.Combat
                         fighter.VelX = fighter.PendingJumpVelX;
                         fighter.VelY = MoveConfig.JumpVelocity;
                         fighter.PendingJumpVelX = 0;
+
+                        _events.Add(new CombatEvent(
+                            CombatEventType.JumpStarted,
+                            playerNumber,
+                            0,
+                            AttackStrength.None,
+                            fighter.X,
+                            fighter.Y,
+                            eventTick));
                     }
                     else
                     {
@@ -161,7 +213,7 @@ namespace GamePK.Combat
                     {
                         fighter.Action = FighterAction.Standing;
                         fighter.ActionTick = 0;
-                        UpdateGroundedAction(ref fighter, input, history, moveSet, currentTick);
+                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
                     }
                     else
                     {
@@ -174,21 +226,22 @@ namespace GamePK.Combat
                 case FighterAction.Standing:
                 case FighterAction.Crouching:
                 default:
-                    UpdateGroundedAction(ref fighter, input, history, moveSet, currentTick);
+                    UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
                     return;
             }
         }
 
-        private static void UpdateGroundedAction(
+        private void UpdateGroundedAction(
             ref FighterState fighter,
+            int playerNumber,
             FrameInput input,
             InputHistory history,
             MoveSet moveSet,
-            int currentTick)
+            int currentTick,
+            int eventTick)
         {
             int vertical = input.VerticalDirection;
 
-            // Đang ngồi hoặc giữ Xuống: không ra đòn đứng.
             if (vertical < 0)
             {
                 if (fighter.Action != FighterAction.Crouching)
@@ -206,9 +259,8 @@ namespace GamePK.Combat
                 return;
             }
 
-            // Chỉ ra đòn khi đang Standing (giữ Lên + bấm đòn cùng tick thì ra đòn, không nhảy).
             if (fighter.Action == FighterAction.Standing &&
-                AttackSystem.TryStartAttack(ref fighter, history, moveSet, currentTick))
+                AttackSystem.TryStartAttack(ref fighter, playerNumber, history, moveSet, currentTick, eventTick, _events))
             {
                 return;
             }
@@ -237,7 +289,7 @@ namespace GamePK.Combat
             fighter.VelY = 0;
         }
 
-        private static void IntegrateMovement(ref FighterState fighter)
+        private void IntegrateMovement(ref FighterState fighter, int playerNumber, int eventTick)
         {
             if (fighter.Action == FighterAction.Airborne || fighter.Action == FighterAction.AirHitstun)
             {
@@ -252,6 +304,15 @@ namespace GamePK.Combat
                     fighter.VelY = 0;
                     fighter.Action = FighterAction.Landing;
                     fighter.ActionTick = 0;
+
+                    _events.Add(new CombatEvent(
+                        CombatEventType.Landed,
+                        playerNumber,
+                        0,
+                        AttackStrength.None,
+                        ClampToStage(fighter.X),
+                        0,
+                        eventTick));
                 }
 
                 return;

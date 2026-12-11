@@ -1,0 +1,246 @@
+using GamePK.Combat;
+using UnityEngine;
+
+namespace GamePK.Runtime
+{
+    public sealed class SwordVisual : MonoBehaviour
+    {
+        private const float BladeLength = 0.9f;
+        private const float TrailInnerFraction = 0.25f;
+        private const float GuardAngleDeg = 22f;
+        private const int PostActiveTrailTicks = 4;
+
+        private Transform _pivot;
+        private Transform _blade;
+        private MeshRenderer _bladeRenderer;
+        private Material _runtimeBladeMat;
+        private SwordTrail _trail;
+        private bool _wasTrailing;
+        private int _lastAttackTick = -1;
+
+        public void Initialize(string label, Color trailColor, Material trailMaterial)
+        {
+            if (_pivot != null)
+            {
+                return;
+            }
+
+            GameObject pivotGo = new GameObject(label + "_SwordPivot");
+            _pivot = pivotGo.transform;
+            _pivot.SetParent(transform, false);
+
+            GameObject bladeGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bladeGo.name = label + "_Blade";
+            bladeGo.transform.SetParent(_pivot, false);
+            bladeGo.transform.localPosition = new Vector3(0f, BladeLength * 0.5f, 0f);
+            bladeGo.transform.localScale = new Vector3(0.065f, BladeLength, 0.035f);
+
+            Collider col = bladeGo.GetComponent<Collider>();
+            if (col != null)
+            {
+                Destroy(col);
+            }
+
+            _blade = bladeGo.transform;
+            _bladeRenderer = bladeGo.GetComponent<MeshRenderer>();
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            _runtimeBladeMat = new Material(shader);
+            Color steel = Color.Lerp(new Color(0.86f, 0.89f, 0.94f, 1f), trailColor, 0.18f);
+            if (_runtimeBladeMat.HasProperty("_BaseColor")) _runtimeBladeMat.SetColor("_BaseColor", steel);
+            if (_runtimeBladeMat.HasProperty("_Color")) _runtimeBladeMat.SetColor("_Color", steel);
+            if (_bladeRenderer != null) _bladeRenderer.sharedMaterial = _runtimeBladeMat;
+
+            GameObject trailGo = new GameObject(label + "_SwordTrail");
+            trailGo.transform.position = Vector3.zero;
+            trailGo.transform.rotation = Quaternion.identity;
+            _trail = trailGo.AddComponent<SwordTrail>();
+            _trail.Configure(trailColor, trailMaterial);
+        }
+
+        private void OnDestroy()
+        {
+            if (_runtimeBladeMat != null) Destroy(_runtimeBladeMat);
+            if (_trail != null) Destroy(_trail.gameObject);
+        }
+
+        public void ResetVisual()
+        {
+            _wasTrailing = false;
+            _lastAttackTick = -1;
+            _trail?.Clear();
+        }
+
+        public void UpdateFromState(FighterState fighter, FeelSettings settings, bool inHitstop)
+        {
+            if (_pivot == null)
+            {
+                return;
+            }
+
+            // Ẩn kiếm khi bị đánh văng / nằm gục K.O.
+            if (fighter.Action == FighterAction.KnockedDown)
+            {
+                _pivot.gameObject.SetActive(false);
+                ClearTrailIfActive();
+                return;
+            }
+
+            _pivot.gameObject.SetActive(true);
+
+            float facingSign = fighter.FacingRight ? 1f : -1f;
+            float baseX = fighter.X / (float)MatchState.UnitsPerMeter;
+            float baseY = fighter.Y / (float)MatchState.UnitsPerMeter;
+            bool isLow = fighter.Action == FighterAction.Crouching || fighter.Action == FighterAction.JumpSquat;
+            float handHeight = isLow ? 0.65f : 1.05f;
+
+            _pivot.position = new Vector3(baseX + facingSign * 0.26f, baseY + handHeight, -0.18f);
+
+            // Góc kiếm tính thuần từ trạng thái logic (Action, CurrentMove, ActionTick).
+            float swingAngleDeg = ComputeSwingAngle(fighter);
+            // Xoay quanh trục Z: dương theo chiều vung về phía trước (quay phải => xoay âm Z).
+            _pivot.rotation = Quaternion.Euler(0f, 0f, -facingSign * swingAngleDeg);
+
+            UpdateTrail(fighter, settings, inHitstop);
+        }
+
+        private void UpdateTrail(FighterState fighter, FeelSettings settings, bool inHitstop)
+        {
+            if (_trail == null)
+            {
+                return;
+            }
+
+            if (fighter.Action != FighterAction.Attacking || fighter.CurrentMove == null)
+            {
+                ClearTrailIfActive();
+                _lastAttackTick = -1;
+                return;
+            }
+
+            MoveData move = fighter.CurrentMove;
+            int tick = fighter.ActionTick;
+            bool inTrailWindow = tick >= move.ActiveStartTick && tick <= move.ActiveEndTick + PostActiveTrailTicks;
+
+            if (!inTrailWindow)
+            {
+                ClearTrailIfActive();
+                _lastAttackTick = tick;
+                return;
+            }
+
+            // Bắt đầu đòn mới: xóa vệt cũ và chèn điểm neo ở góc khởi phát để cung liền mạch 150°.
+            bool startingTrail = !_wasTrailing || tick < _lastAttackTick;
+            if (startingTrail)
+            {
+                _trail.Clear();
+                _wasTrailing = true;
+            }
+
+            // Trong lúc đứng hình không ghi đè điểm trùng để giữ nguyên cung vệt chém.
+            if (inHitstop && _lastAttackTick == tick)
+            {
+                return;
+            }
+
+            _lastAttackTick = tick;
+
+            StrengthFeelProfile profile = settings.GetProfile(fighter.CurrentMoveStrength);
+            float widthScale = Mathf.Max(0.5f, profile.TrailWidthScale);
+            float outerDist = BladeLength * (TrailInnerFraction + (1f - TrailInnerFraction) * widthScale);
+            float facingSign = fighter.FacingRight ? 1f : -1f;
+
+            float fade = 1f;
+            if (tick > move.ActiveEndTick)
+            {
+                int postTick = tick - move.ActiveEndTick;
+                fade = Mathf.Clamp01(1f - (float)postTick / (PostActiveTrailTicks + 1));
+            }
+
+            if (startingTrail && tick == move.ActiveStartTick)
+            {
+                float windupDeg = GetWindupAngleDeg(fighter.CurrentMoveStrength);
+                PushAngleSample(windupDeg, facingSign, outerDist, fade);
+            }
+
+            float currentDeg = ComputeSwingAngle(fighter);
+            PushAngleSample(currentDeg, facingSign, outerDist, fade);
+        }
+
+        private void PushAngleSample(float swingAngleDeg, float facingSign, float outerDist, float fade)
+        {
+            Quaternion rot = Quaternion.Euler(0f, 0f, -facingSign * swingAngleDeg);
+            Vector3 dir = rot * Vector3.up;
+            Vector3 basePos = _pivot.position + dir * (BladeLength * TrailInnerFraction);
+            Vector3 tipPos = _pivot.position + dir * outerDist;
+            basePos.z = -0.22f;
+            tipPos.z = -0.22f;
+            _trail.PushSampleAndRebuild(tipPos, basePos, fade);
+        }
+
+        private void ClearTrailIfActive()
+        {
+            if (_wasTrailing)
+            {
+                _wasTrailing = false;
+                _trail?.Clear();
+            }
+        }
+
+        private static float ComputeSwingAngle(FighterState fighter)
+        {
+            if (fighter.Action != FighterAction.Attacking || fighter.CurrentMove == null)
+            {
+                if (fighter.Action == FighterAction.Hitstun || fighter.Action == FighterAction.AirHitstun || fighter.Action == FighterAction.KoLaunched)
+                {
+                    return -45f;
+                }
+
+                return GuardAngleDeg;
+            }
+
+            MoveData move = fighter.CurrentMove;
+            int tick = fighter.ActionTick;
+
+            float windupTargetDeg = GetWindupAngleDeg(fighter.CurrentMoveStrength);
+
+            // Cung vung đúng 150° trong các tick active.
+            float activeEndDeg = windupTargetDeg + 150f;
+
+            // Startup: kéo kiếm từ tư thế thủ về sau.
+            if (tick < move.ActiveStartTick)
+            {
+                int startupFrames = Mathf.Max(1, move.Startup - 1);
+                float t = Mathf.Clamp01((float)tick / startupFrames);
+                return Mathf.Lerp(GuardAngleDeg, windupTargetDeg, t);
+            }
+
+            // Active: vung thật nhanh qua cung 150°, chia đều cho các tick active.
+            if (tick <= move.ActiveEndTick)
+            {
+                float t = (float)(tick - move.ActiveStartTick + 1) / Mathf.Max(1, move.Active);
+                return Mathf.Lerp(windupTargetDeg, activeEndDeg, Mathf.Clamp01(t));
+            }
+
+            // Recovery: theo đà nhẹ rồi thu về tư thế thủ.
+            int recTick = tick - move.ActiveEndTick;
+            float recT = Mathf.Clamp01((float)recTick / Mathf.Max(1, move.Recovery));
+            float followThroughDeg = activeEndDeg + 12f;
+
+            if (recT < 0.25f)
+            {
+                return Mathf.Lerp(activeEndDeg, followThroughDeg, recT / 0.25f);
+            }
+
+            return Mathf.Lerp(followThroughDeg, GuardAngleDeg, (recT - 0.25f) / 0.75f);
+        }
+
+        private static float GetWindupAngleDeg(AttackStrength strength)
+        {
+            if (strength == AttackStrength.Heavy) return -72f;
+            if (strength == AttackStrength.Medium) return -62f;
+            return -52f;
+        }
+    }
+}

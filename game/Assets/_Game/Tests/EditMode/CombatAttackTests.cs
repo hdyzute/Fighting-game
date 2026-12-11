@@ -322,7 +322,7 @@ namespace GamePK.Tests.EditMode
         }
 
         [Test]
-        public void KO_DefenderAt300HealthHitByLight_SetsIsOverWinnerP1AndFreezes60Ticks()
+        public void KO_DefenderAt300HealthHitByLight_SetsIsOverWinnerP1_WinnerFreezesAndLoserLaunches()
         {
             Match match = CreateCombatMatch();
             match.State.P1 = new FighterState(0, 0, true);
@@ -346,9 +346,12 @@ namespace GamePK.Tests.EditMode
             for (int i = 0; i < 60; i++)
             {
                 match.Tick(new FrameInput(InputButtons.Right), new FrameInput(InputButtons.Left));
+                // Người thắng đứng yên, không nhận input.
                 Assert.That(match.State.P1.X, Is.EqualTo(koP1X));
-                Assert.That(match.State.P2.X, Is.EqualTo(koP2X));
             }
+
+            // Sau 40 tick đứng hình, người thua đã bị hất văng ra xa khỏi vị trí K.O.
+            Assert.That(match.State.P2.X, Is.GreaterThan(koP2X));
         }
 
         [Test]

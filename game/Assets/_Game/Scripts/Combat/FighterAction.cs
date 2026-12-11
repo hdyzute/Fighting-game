@@ -9,6 +9,8 @@ namespace GamePK.Combat
         Landing,
         Attacking,
         Hitstun,
-        AirHitstun
+        AirHitstun,
+        KoLaunched,
+        KnockedDown
     }
 }

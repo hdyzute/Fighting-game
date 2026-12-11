@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cdcccc9cc1afd842b98258348bd49fd, type: 3}
+  m_Name: FeelSettings
+  m_EditorClassIdentifier: GamePK.Runtime::GamePK.Runtime.FeelSettings
+  Light:
+    CameraShakeAmplitude: 0.03
+    SparkCount: 6
+    SquashPercent: 0.1
+    FlashRingDiameter: 0.5
+    TrailWidthScale: 1
+  Medium:
+    CameraShakeAmplitude: 0.06
+    SparkCount: 12
+    SquashPercent: 0.18
+    FlashRingDiameter: 0.8
+    TrailWidthScale: 1.3
+  Heavy:
+    CameraShakeAmplitude: 0.12
+    SparkCount: 24
+    SquashPercent: 0.28
+    FlashRingDiameter: 1.2
+    TrailWidthScale: 1.7
+  Ko:
+    CameraShakeAmplitude: 0.25
+    SparkCount: 40
+    SquashPercent: 0.35
+    FlashRingDiameter: 1.8
+    TrailWidthScale: 1.7
+  SparkMinLife: 0.15
+  SparkMaxLife: 0.3
+  SparkMinSpeed: 4
+  SparkMaxSpeed: 9
+  SparkConeDegrees: 60
+  FlashRingDuration: 0.08
+  SquashRecoverSeconds: 0.1
+  ActiveStretchPercent: 0.12
+  KoSlowMoScale: 0.3
+  KoSlowMoDuration: 1
+  DebugSlowMoScale: 0.25
