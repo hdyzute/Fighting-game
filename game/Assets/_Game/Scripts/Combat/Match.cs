@@ -104,7 +104,15 @@ namespace GamePK.Combat
             InputHistory p1History = allowInputAndHits ? State.P1InputHistory : null;
             InputHistory p2History = allowInputAndHits ? State.P2InputHistory : null;
 
-            // 4. Cập nhật Action (đòn đánh, hitstun, blockstun, ngã, di chuyển).
+            // Đang trong hoạt cảnh ném (Throwing/Thrown): không đẩy nhau, không xét đòn thường.
+            if (ThrowSystem.AdvanceThrowPair(State, ref p1, ref p2, allowInputAndHits, currentTick, eventTick, _events))
+            {
+                State.P1 = p1;
+                State.P2 = p2;
+                return;
+            }
+
+            // 4. Cập nhật Action (đòn đánh, ném, hitstun, blockstun, ngã, di chuyển).
             UpdateActionAndVelocity(ref p1, 1, p2StartX, p1Input, p1History, _p1Moves, currentTick, eventTick);
             UpdateActionAndVelocity(ref p2, 2, p1StartX, p2Input, p2History, _p2Moves, currentTick, eventTick);
 
@@ -136,10 +144,11 @@ namespace GamePK.Combat
             p1.X = p1X;
             p2.X = p2X;
 
-            // 7 & 8. Dò trúng/đỡ, áp kết quả và kiểm tra K.O. (chỉ trong Fighting).
+            // 7 & 8. Dò trúng/đỡ (đòn đánh thắng ném nếu cùng tick), rồi xét ném.
             if (allowInputAndHits)
             {
                 HitResolver.ResolveHitsAndKO(State, ref p1, ref p2, p1Input, p2Input, eventTick, _events);
+                ThrowSystem.ResolveThrows(State, ref p1, ref p2, p1Input, p2Input, currentTick, eventTick, _events);
             }
 
             // 9. Quay mặt: chỉ khi Standing, Crouching, JumpSquat, Landing.
@@ -188,15 +197,20 @@ namespace GamePK.Combat
                     return;
 
                 case FighterAction.Attacking:
-                    if (AttackSystem.TryChainCancel(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, _events))
-                    {
-                        return;
-                    }
-
+                    if (ThrowSystem.TryPlinkReplaceWithThrow(ref fighter, history, currentTick)) return;
+                    if (AttackSystem.TryChainCancel(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, _events)) return;
                     if (!AttackSystem.AdvanceAttack(ref fighter))
-                    {
                         UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    }
+                    return;
+
+                case FighterAction.ThrowAttempt:
+                    if (!ThrowSystem.AdvanceThrowAttempt(ref fighter))
+                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
+                    return;
+
+                case FighterAction.ThrowRecovering:
+                    if (!ThrowSystem.AdvanceThrowRecovery(ref fighter))
+                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
                     return;
 
                 case FighterAction.Hitstun:
@@ -286,6 +300,11 @@ namespace GamePK.Combat
         {
             int vertical = input.VerticalDirection;
             bool holdingDown = vertical < 0;
+
+            if (ThrowSystem.TryStartThrow(ref fighter, history, currentTick))
+            {
+                return;
+            }
 
             if (AttackSystem.TryStartGroundAttack(ref fighter, playerNumber, history, moveSet, holdingDown, currentTick, eventTick, _events))
             {

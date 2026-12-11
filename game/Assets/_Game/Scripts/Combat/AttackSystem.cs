@@ -130,13 +130,13 @@ namespace GamePK.Combat
                     MoveData medium = holdingDown ? moveSet.CrouchMedium : moveSet.Medium;
 
                     if ((currentStrength == AttackStrength.Light || currentStrength == AttackStrength.Medium) &&
-                        TryStartMoveInWindow(ref fighter, playerNumber, history, heavy, InputButtons.Heavy, AttackStrength.Heavy, nextStance, earliestTick, searchTicks, currentTick, eventTick, events))
+                        TryStartMoveInWindow(ref fighter, playerNumber, history, heavy, InputButtons.Heavy, AttackStrength.Heavy, nextStance, earliestTick, searchTicks, currentTick, eventTick, events, startedViaChainCancel: true))
                     {
                         return true;
                     }
 
                     if (currentStrength == AttackStrength.Light &&
-                        TryStartMoveInWindow(ref fighter, playerNumber, history, medium, InputButtons.Medium, AttackStrength.Medium, nextStance, earliestTick, searchTicks, currentTick, eventTick, events))
+                        TryStartMoveInWindow(ref fighter, playerNumber, history, medium, InputButtons.Medium, AttackStrength.Medium, nextStance, earliestTick, searchTicks, currentTick, eventTick, events, startedViaChainCancel: true))
                     {
                         return true;
                     }
@@ -353,7 +353,8 @@ namespace GamePK.Combat
             int searchTicks,
             int currentTick,
             int eventTick,
-            List<CombatEvent> events)
+            List<CombatEvent> events,
+            bool startedViaChainCancel = false)
         {
             if (move == null)
             {
@@ -374,6 +375,7 @@ namespace GamePK.Combat
             fighter.HasHitCurrentMove = false;
             fighter.LastContactTick = -1;
             fighter.ChainCancelTicksRemaining = 0;
+            fighter.StartedViaChainCancel = startedViaChainCancel;
             fighter.LastConsumedAttackTick = pressTick;
 
             if (stance != AttackStance.Airborne)

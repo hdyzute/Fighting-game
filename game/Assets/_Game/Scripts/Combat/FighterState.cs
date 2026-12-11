@@ -20,11 +20,17 @@ namespace GamePK.Combat
         public bool IsCrouchBlocking { get; internal set; }
         public int ComboCount { get; internal set; }
         public int ComboDamage { get; internal set; }
+        public bool ThrowBackward { get; internal set; }
+        public int ThrowStartX { get; internal set; }
+        public int ThrowTargetX { get; internal set; }
 
         internal int PendingJumpVelX { get; set; }
         internal int HitstunDuration { get; set; }
         internal int BlockstunDuration { get; set; }
         internal int KnockdownDuration { get; set; }
+        internal int ThrowRecoveryDuration { get; set; }
+        internal int ThrowGrabTick { get; set; }
+        internal bool StartedViaChainCancel { get; set; }
         internal int LastConsumedAttackTick { get; set; }
         internal int LastContactTick { get; set; }
         internal int ChainCancelTicksRemaining { get; set; }
@@ -53,10 +59,16 @@ namespace GamePK.Combat
             IsCrouchBlocking = false;
             ComboCount = 0;
             ComboDamage = 0;
+            ThrowBackward = false;
+            ThrowStartX = 0;
+            ThrowTargetX = 0;
             PendingJumpVelX = 0;
             HitstunDuration = 0;
             BlockstunDuration = 0;
             KnockdownDuration = 0;
+            ThrowRecoveryDuration = 0;
+            ThrowGrabTick = -1;
+            StartedViaChainCancel = false;
             LastConsumedAttackTick = -1;
             LastContactTick = -1;
             ChainCancelTicksRemaining = 0;

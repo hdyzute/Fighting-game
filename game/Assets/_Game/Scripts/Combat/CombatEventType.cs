@@ -12,6 +12,9 @@ namespace GamePK.Combat
         Fight,
         TimeOver,
         RoundWon,
-        MatchWon
+        MatchWon,
+        ThrowGrab,
+        ThrowTech,
+        ThrowLand
     }
 }

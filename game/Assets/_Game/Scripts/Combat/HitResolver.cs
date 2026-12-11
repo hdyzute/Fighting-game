@@ -34,7 +34,9 @@ namespace GamePK.Combat
         {
             if (fighter.Action == FighterAction.KnockedDown ||
                 fighter.Action == FighterAction.AirHitstun ||
-                fighter.Action == FighterAction.KoLaunched)
+                fighter.Action == FighterAction.KoLaunched ||
+                fighter.Action == FighterAction.Throwing ||
+                fighter.Action == FighterAction.Thrown)
             {
                 return null;
             }
@@ -425,7 +427,7 @@ namespace GamePK.Combat
             defender.PushbackDir = 0;
         }
 
-        private static void LaunchForKO(ref FighterState loser, int awayDir)
+        internal static void LaunchForKO(ref FighterState loser, int awayDir)
         {
             loser.Action = FighterAction.KoLaunched;
             loser.ActionTick = 0;
@@ -436,6 +438,7 @@ namespace GamePK.Combat
             loser.HasUsedAirAttack = false;
             loser.LastContactTick = -1;
             loser.ChainCancelTicksRemaining = 0;
+            loser.ThrowRecoveryDuration = 0;
             loser.HitstunDuration = 0;
             loser.BlockstunDuration = 0;
             loser.KnockdownDuration = 0;
@@ -446,7 +449,7 @@ namespace GamePK.Combat
             ClearPushback(ref loser);
         }
 
-        private static int ComputeAwayDirection(int attackerX, int defenderX, bool attackerFacingRight)
+        internal static int ComputeAwayDirection(int attackerX, int defenderX, bool attackerFacingRight)
         {
             if (defenderX > attackerX)
             {

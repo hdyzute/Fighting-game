@@ -15,5 +15,18 @@ namespace GamePK.Combat
         public const int KoLaunchVelY = 140;
         public const int KnockdownTicks = 50;
         public const int ChainCancelWindowTicks = 8;
+
+        public const int ThrowStartup = 5;
+        public const int ThrowActive = 2;
+        public const int ThrowWhiffRecovery = 25;
+        public const int ThrowTotalWhiffTicks = ThrowStartup - 1 + ThrowActive + ThrowWhiffRecovery;
+        public const int ThrowRange = 850;
+        public const int ThrowDamage = 1200;
+        public const int ThrowAnimTicks = 30;
+        public const int ThrowTechWindow = 10;
+        public const int ThrowLandDistance = 1100;
+        public const int ThrowRecovery = 30;
+        public const int ThrowTechSeparation = 1200;
+        public const int ThrowTechRecovery = 18;
     }
 }

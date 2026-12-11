@@ -12,6 +12,10 @@ namespace GamePK.Combat
         AirHitstun,
         KoLaunched,
         KnockedDown,
-        Blockstun
+        Blockstun,
+        ThrowAttempt,
+        Throwing,
+        Thrown,
+        ThrowRecovering
     }
 }
