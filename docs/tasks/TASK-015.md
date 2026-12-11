@@ -85,12 +85,12 @@ Chọn nhân vật (mới có 1 nhân vật), tên game thật, logo, nhạc n�
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 11 test ở mục 5
-- [ ] `GamePK.Flow` không tham chiếu `UnityEngine`, không dùng số thực
-- [ ] `GamePK.Combat` không bị sửa (`git diff` thư mục `Combat/` trống)
-- [ ] `MatchRunner.cs` ≤ 250 dòng; các luật kỹ thuật cũ vẫn đúng
-- [ ] Build `BuildScript.BuildWindows` ra game mở lên ở màn Tiêu đề: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 11 test ở mục 5
+- [x] `GamePK.Flow` không tham chiếu `UnityEngine`, không dùng số thực
+- [x] `GamePK.Combat` không bị sửa (`git diff` thư mục `Combat/` trống)
+- [x] `MatchRunner.cs` ≤ 250 dòng; các luật kỹ thuật cũ vẫn đúng
+- [x] Build `BuildScript.BuildWindows` ra game mở lên ở màn Tiêu đề: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Mở game, chỉ dùng tay cầm (hoặc chỉ bàn phím), không dùng phím F: vào đấu máy Khó, tạm dừng, đấu lại, về menu, đổi âm lượng, thoát game
 - [ ] **(chủ dự án)** Màn Điều khiển đủ để một người lạ biết cách chơi
 
@@ -99,13 +99,29 @@ Chọn nhân vật (mới có 1 nhân vật), tên game thật, logo, nhạc n�
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng cập nhật tài liệu `KE_HOACH.md`, `docs/tasks/TASK-014.md`, `docs/tasks/TASK-015.md` (`24f0531`).
+- Tạo assembly mới `GamePK.Flow` (`noEngineReferences: true`, thuần C# không số thực): `FlowEnums.cs`, `GameSettingsData.cs`, `ISettingsStorage.cs`, `FlowTypes.cs`, `GameFlow.cs` quản lý đủ 9 màn hình (`Title`, `MainMenu`, `CpuSelect`, `Playing`, `Pause`, `Results`, `Controls`, `Settings`, `QuitConfirm`), lưu màn hình trước để `Back` đúng chỗ, và báo `ShouldTickMatch`.
+- Cập nhật `GamePK.Runtime.asmdef`, `GamePK.Editor.asmdef`, `GamePK.Tests.EditMode.asmdef` tham chiếu `GamePK.Flow`.
+- Thêm lớp Runtime: `MenuInputReader.cs` (bàn phím P1/P2 + mọi tay cầm, lặp hướng sau 0,4 giây mỗi 0,1 giây), `PlayerPrefsSettingsStorage.cs`, `GameSession.cs`, `MenuAudioPlayer.cs`, `ControlsViewBuilder.cs`, `MenuController.cs`, `ArenaMenuOverlay.cs`.
+- Nối âm lượng SFX/Voice (`CombatAudio.SetVolumes`), bật/tắt rung màn hình (`CameraShake.SetEnabled`), chọn mức máy từ menu (`MatchOpponentManager.SetMode`), đồng bộ F6/F9 với `GameFlow`, ngừng gọi `Match.Tick` khi Tạm dừng / Kết quả và tắt phụ đề cũ ở `MatchHud` lúc `MatchWon`. Giữ `MatchRunner.cs` gọn ở `244` dòng.
+- Dựng giao diện UI Toolkit (`MenuUi.uxml`/`.uss`, `ArenaOverlay.uxml`/`.uss`), hiệu ứng mờ chuyển màn 0,2 giây, thêm 3 âm thanh Kenney *UI Audio* (CC0: `rollover2.wav`, `click1.wav`, `switch10.wav`) và cập nhật `game/Assets/_Game/Art/Audio/CREDITS.md`.
+- Viết `MenuSceneBuilder.cs`, cập nhật `ArenaSceneBuilder.cs` và `BuildScript.cs` dựng cả `Menu.unity` (scene 0) và `Arena.unity` (scene 1), đồng bộ `EditorBuildSettings.asset`.
+- Viết đủ 11 test EditMode trong `GameFlowTests.cs` (`39208c9`).
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** (exit code `0`, `184/184` đạt, có đủ 11 test `GameFlowTests`).
+- `GamePK.Flow` thuần C#: **Đạt** (`noEngineReferences: true`, `0` tham chiếu `UnityEngine`, `0` từ khóa `float`/`double`/`decimal`).
+- `GamePK.Combat` không bị sửa: **Đạt** (`git diff game/Assets/_Game/Scripts/Combat/` trống, `0` dòng thay đổi).
+- `MatchRunner.cs` ≤ 250 dòng và luật kỹ thuật cũ: **Đạt** (`MatchRunner.cs`: `244` dòng; `Match.cs`: `199` dòng; `FighterUpdate.cs`: `251` dòng; không dùng `UnityEngine.Input.`/`TrailRenderer`/`Rigidbody`; không viết dồn nhiều lệnh lên một dòng).
+- Build `BuildScript.BuildWindows` mở ở màn Tiêu đề: **Đạt** (exit code `0`, `EditorBuildSettings.asset` và `BuildScript` đặt `Menu.unity` là scene 0 và `Arena.unity` là scene 1).
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (`nothing to commit, working tree clean` tại commit `39208c9`).
 
-**Exit code và số test:**
+**Exit code và số test:** Exit code `0` — `184/184` test EditMode đạt (`0` lỗi; gồm `173` test cũ + `11` test mới trong `GameFlowTests.cs`).
 
-**Exit code build:**
+**Exit code build:** `0` (`GamePK.EditorTools.BuildScript.BuildWindows`, `[BuildScript] Built Windows player successfully at C:\Dev\GamePK\game\Builds/GamePK.exe (106368177 bytes)`, `GamePK.Flow.dll` & `GamePK.Runtime.dll` mới biên dịch).
 
 **Kết quả `git status` lúc viết báo cáo:**
+`On branch master`
+`nothing to commit, working tree clean` (tại commit `39208c9`).
 
-**Vấn đề hoặc đề xuất:**
+**Vấn đề hoặc đề xuất:** Không có lỗi chặn. Còn 2 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe` vừa xuất.
