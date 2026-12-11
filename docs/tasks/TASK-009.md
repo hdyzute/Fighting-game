@@ -105,12 +105,12 @@ Ném (TASK-010); đòn đặc biệt và hủy sang đòn đặc biệt; tung đ
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 13 test ở mục 5
-- [ ] `Light.asset` `Pushback = 250`, `Medium.asset` `Pushback = 350`; các trường khác của 9 file đòn không đổi
-- [ ] `Match.cs` không quá 400 dòng; `MatchRunner.cs` không quá 250 dòng
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 13 test ở mục 5
+- [x] `Light.asset` `Pushback = 250`, `Medium.asset` `Pushback = 350`; các trường khác của 9 file đòn không đổi
+- [x] `Match.cs` không quá 400 dòng; `MatchRunner.cs` không quá 250 dòng
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Đứng sát, bấm J → K → L liên tục: trúng đủ 3 đòn, hiện `3 HITS`
 - [ ] **(chủ dự án)** Nhảy vào đánh Mạnh sát người, chạm đất bấm xuống + K: thành combo 2 đòn
 - [ ] **(chủ dự án)** Combo đủ đã tay, không quá dễ hay quá khó bấm
@@ -120,13 +120,41 @@ Ném (TASK-010); đòn đặc biệt và hủy sang đòn đặc biệt; tung đ
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (Chuẩn bị):**
+  - Commit riêng các file tài liệu (`9a6d9c4`: `KE_HOACH.md`, `docs/tasks/TASK-008.md`, `docs/tasks/TASK-009.md`).
+  - Sửa chú thích cũ `"Y = 600"` → `"Y = 900"` ở đầu Test 10 trong `CrouchAirAndKnockdownTests.cs`.
+- **Mục 1, 3, 5 (`GamePK.Combat` & EditMode Tests, commit `316b2d5`):**
+  - Thêm hằng số `CombatConfig.ChainCancelWindowTicks = 8`, lớp `ComboScaling` (`GetPercent`, `ScaleDamage`: `n <= 2` giữ 100%, từ đòn 3 là `max(30, 110 - 10n)`, sát thương `max(1, Damage * pct / 100)`).
+  - Thêm `ComboCount`, `ComboDamage` (`internal set`), `LastContactTick`, `ChainCancelTicksRemaining` (`internal`) vào `FighterState`.
+  - Cài đặt luật hủy đòn (chain cancel) trong `AttackSystem.TryChainCancel` & `HitResolver.MarkContactForChainCancel`: chỉ áp dụng cho đòn đất (đứng/ngồi), chỉ hủy lên đòn mạnh hơn (Nhẹ → Vừa/Mạnh, Vừa → Mạnh; đứng/ngồi tùy giữ xuống lúc hủy), chỉ khi đòn đã chạm (trúng hoặc bị đỡ), cửa sổ 8 tick sau khi hết hitstop, nhận phím bấm từ 4 tick trước tick chạm trở đi (kể cả trong hitstop) và chưa dùng bởi `LastConsumedAttackTick`, ưu tiên Mạnh > Vừa, phát `AttackStarted`.
+  - Cập nhật `HitResolver.ApplyHit` / `ApplyBlock`: cộng dồn `ComboCount` khi bị trúng lúc đang `Hitstun`/`AirHitstun`/`KnockedDown` (không phải K.O.), reset `ComboCount = 1, ComboDamage = 0` khi mở combo mới, reset `0` khi đỡ, trừ máu theo sát thương đã giảm trước khi xét K.O.
+  - Thêm đủ 13 test EditMode trong `game/Assets/_Game/Tests/EditMode/ComboAndChainCancelTests.cs`.
+- **Mục 2 & 4 (`GamePK.EditorTools` / `GamePK.Runtime` / UI Toolkit, commit `343281b`):**
+  - Cập nhật `MoveAssetBuilder` chỉ đổi `Pushback` của `Light.asset` (`400` → `250`) và `Medium.asset` (`600` → `350`) khi vẫn là giá trị cũ; chạy lần 2 bỏ qua cả 9 file (idempotent).
+  - Thêm bộ đếm combo UI Toolkit vào `MatchHud.uxml`, `MatchHud.uss`, `MatchHud.cs`: hiện phía người đánh (`X HITS` to + `Y DMG` nhỏ dưới) từ đòn thứ 2, phóng to rồi nhỏ lại mỗi đòn trúng, combo hết đứng 1 giây rồi mờ dần (tiếng Anh không dấu).
+  - Thêm phím **F6** trong `MatchRunner.cs` đổi qua lại giữa `MatchRules.Versus` và `MatchRules.Training` rồi đấu lại từ đầu; cập nhật `DebugHud.cs` (F4) hiển thị chế độ đang dùng (`Mode: Versus/Training`) và thông tin combo.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** — exit code `0`, 109/109 test đạt (96 test cũ không đổi kết quả + 13 test mới ở mục 5).
+- `Light.asset` & `Medium.asset` Pushback: **Đạt** — `git diff` xác nhận `Light.asset` `Pushback = 250`, `Medium.asset` `Pushback = 350`, mọi thông số khác của 9 file đòn không đổi.
+- Độ dài file: **Đạt** — `Match.cs` dài **375 dòng** (≤ 400), `MatchRunner.cs` dài **239 dòng** (≤ 250).
+- Các luật kỹ thuật cũ: **Đạt** — `Combat/` có `0` tham chiếu `UnityEngine`, `0` `float`/`double` ngoài `TickClock.cs`, `0` `public set` ở `MatchState`/`FighterState`; toàn dự án có `0` `UnityEngine.Input.` cũ, `0` `TrailRenderer`, `0` `Rigidbody`.
+- Build `BuildScript.BuildWindows`: **Đạt** — exit code `0`.
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt**.
+- 3 mục **(chủ dự án)**: chưa đánh dấu, chờ chủ dự án chơi thử.
 
 **Exit code và số test:**
+- `ArenaSceneBuilder.Build`: Exit code `0` (`0` `error CS`, `0` `warning CS`).
+- EditMode Tests: Exit code `0` — **109/109 passed, 0 failed**.
 
 **Exit code build:**
+- `GamePK.EditorTools.BuildScript.BuildWindows`: Exit code `0` (`Build Finished, Result: Success.`, `106109724 bytes`, `C:\Dev\GamePK\game\Builds\GamePK.exe`).
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Không có vấn đề chặn nào; mọi bộ test (109/109) và bản build Windows `.exe` đã sẵn sàng cho chủ dự án chơi thử (bấm **F6** để chuyển sang chế độ `Training` tập combo không giới hạn thời gian).
