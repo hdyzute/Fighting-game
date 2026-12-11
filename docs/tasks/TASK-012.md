@@ -142,12 +142,12 @@ Nhân vật B, model và animation thật, lệnh xoay cần (quarter-circle), c
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 16 test ở mục 7
-- [ ] Giới hạn dòng ở mục 0
-- [ ] 4 file chiêu trong `Data/Moves/` đúng bảng mục 2, file cũ không bị đổi
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 16 test ở mục 7
+- [x] Giới hạn dòng ở mục 0
+- [x] 4 file chiêu trong `Data/Moves/` đúng bảng mục 2, file cũ không bị đổi
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Đứng xa bắn chưởng qua lại; nhảy qua chưởng rồi đánh trúng được
 - [ ] **(chủ dự án)** Đối thủ nhảy vào, bấm S + U thì chém trúng trên không
 - [ ] **(chủ dự án)** Phòng tập: J → K → L → D + U trúng đủ 4 đòn; đầy nộ thì U (chưởng gần) → I ra tuyệt kỹ
@@ -157,15 +157,49 @@ Nhân vật B, model và animation thật, lệnh xoay cần (quarter-circle), c
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng 4 file tài liệu Claude cập nhật (`aa45810`): `KE_HOACH.md`, `docs/CHOI_THU_GD2.md`, `docs/tasks/TASK-011.md`, `docs/tasks/TASK-012.md`.
+- Mở rộng dữ liệu chiêu (`MoveData.cs`, `MoveSet.cs`, `MoveAsset.cs`, `MoveAssetBuilder.cs`, `ArenaSceneBuilder.cs`): thêm `InvulnerableTicks`, `ForwardSpeed`/`ForwardStartTick`/`ForwardEndTick`, thông số chưởng (mặc định 0, giữ nguyên mọi constructor cũ); tạo 4 file `Projectile.asset`, `Rush.asset`, `AntiAir.asset`, `Super.asset` trong `game/Assets/_Game/Data/Moves/` đúng bảng mục 2 (9 file chiêu cũ không bị đổi) và gán đủ vào `Arena.unity`.
+- Thêm logic chiêu đặc biệt, chưởng, hủy sang chiêu và thanh nộ trong `GamePK.Combat`:
+  - `MoveKind.cs`, `ProjectileState.cs`, `MeterSystem.cs`, `SpecialSystem.cs`, `ProjectileSystem.cs`.
+  - Ưu tiên `Tuyệt kỹ > Đặc biệt > Ném > Mạnh > Vừa > Nhẹ`, phân hướng theo hướng mặt (`Xuống + U` = Chống nhảy, `Tiến + U` = Lao tới, còn lại = Chưởng), bộ đệm 4 tick, tối đa 1 quả chưởng/người, 2 quả chạm nhau tự hủy, ra ngoài ±7500 biến mất, Lao tới lướt `100/tick` (tick 3..17), Chống nhảy bất tử tick 1..6, Tuyệt kỹ bất tử tick 1..8, dừng màn hình `SuperFreezeTicks = 40`, sàn giảm sát thương 50% cho Tuyệt kỹ.
+  - Hủy đòn: đòn đất Nhẹ/Vừa/Mạnh (trừ Ngồi Mạnh) hủy sang Đặc biệt hoặc Tuyệt kỹ; Đặc biệt (kể cả Chưởng khi người bắn còn trong chiêu) hủy sang Tuyệt kỹ trong cửa sổ 8 tick sau hitstop.
+  - Thanh nộ 0..1000 trong `FighterState.Meter`, giữ qua hiệp trong `Versus`, về 0 khi đấu lại, hồi đầy 1000 cùng lúc hồi máu ở `Training`.
+  - Cập nhật `DummyController` (đỡ chưởng bay gần) và `FrameAdvantageTracker` (trừ đúng 40 tick `SuperFreezeTicks` khi đếm Startup + tính lợi thế cho chưởng/chiêu).
+- Thêm hiệu ứng, âm thanh và giao diện tạm (`SpecialEffectsView.cs`, `CombatVisualEvents.cs`, `MeterHud.cs`, `FighterView.cs`, `SwordVisual.cs`, `CombatVisualOverlay.cs`, `CombatAudio.cs`, `MatchHud.uxml/.uss/.cs`, `MatchRunner.cs`, `TrainingSession.cs`):
+  - Quả chưởng sáng kèm 5 vệt đuôi mờ (không dùng `TrailRenderer`), chớp sáng tay lúc bắn; Lao tới nghiêng người kèm bóng mờ; Chống nhảy bật lên kèm chém vút lên và sáng trắng lúc bất tử; Tuyệt kỹ làm tối nền, zoom camera vào người ra chiêu, tiếng nạp lực lớn (`impactBell_heavy_000/001.ogg`), tia sáng lớn; thêm 4 file âm thanh CC0 Kenney (`CREDITS.md`, tổng 31 file trong Git LFS).
+  - Thanh nộ UI Toolkit dưới đáy màn hình (P1 trái, P2 phải), đầy 1000 nhấp nháy kèm chữ `SUPER`; F1 hiện thêm hitbox quả chưởng và tia tuyệt kỹ.
+- Viết đủ 16 test EditMode mới trong `SpecialAndMeterTests.cs`. Commit chính: `ff3da41`.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: Đạt — exit code `0`, `151/151` passed, `0` failed, `0` warning/error CS, có đủ 16 test mục 7.
+- Giới hạn dòng mục 0: Đạt —
+  - `AttackSystem.cs`: **410 dòng** (từ 407, tăng **+3** ≤ +30)
+  - `HitResolver.cs`: **466 dòng** (từ 467, giảm **−1** ≤ +30)
+  - `ThrowSystem.cs`: **555 dòng** (từ 549, tăng **+6** ≤ +30)
+  - `Match.cs`: **199 dòng** (≤ 250)
+  - `FighterUpdate.cs`: **251 dòng** (≤ 300)
+  - `MatchRunner.cs`: **195 dòng** (≤ 250)
+- 4 file chiêu mới (`Projectile`, `Rush`, `AntiAir`, `Super`): Đạt — đúng đủ thông số bảng mục 2, 9 file chiêu cũ giữ nguyên không đổi.
+- Các luật kỹ thuật cũ: Đạt — `0` `UnityEngine` trong `Combat/`, `0` `float`/`double` trong `Combat/` (trừ `TickClock.cs`), `0` `public set` ở `MatchState`/`FighterState`/`ProjectileState`, `0` `UnityEngine.Input.`, `0` `TrailRenderer`, `0` `Rigidbody`.
+- Build `BuildScript.BuildWindows`: Đạt — exit code `0`, `0` warning/error CS.
+- `git status` ngay trước khi viết báo cáo: Đạt — sạch hoàn toàn.
+- 3 mục **(chủ dự án)**: chưa đánh dấu, chờ chủ dự án chơi thử.
 
 **Exit code và số test:**
+- Exit code: `0`
+- Số test: `151/151` đạt (`failed="0"`, `skipped="0"`, trong đó có 16 test mới trong `SpecialAndMeterTests.cs`).
 
 **Exit code build:**
+- `BuildScript.BuildWindows`: exit code `0`.
 
 **Test cũ phải đổi (nếu có):**
+- Không có (0 test cũ phải đổi; toàn bộ 135 test cũ tiếp tục đạt nguyên vẹn).
 
 **Kết quả `git status` lúc viết báo cáo:**
+``text
+On branch master
+nothing to commit, working tree clean
+``
 
 **Vấn đề hoặc đề xuất:**
+- Không có lỗi hay xung đột. Khi chốt chủ đề nhân vật và model 3D ở các phiếu sau, chỉ cần thay lớp hiển thị trong `SpecialEffectsView.cs` / `FighterView.cs` / `SwordVisual.cs` và shader vệt chém, giữ nguyên toàn bộ logic chiến đấu trong `GamePK.Combat`.
