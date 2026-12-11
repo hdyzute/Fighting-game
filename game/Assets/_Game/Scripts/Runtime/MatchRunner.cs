@@ -1,5 +1,6 @@
 using GamePK.Combat;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace GamePK.Runtime
 {
@@ -7,6 +8,8 @@ namespace GamePK.Runtime
     {
         private const float CameraMinX = -2.5f;
         private const float CameraMaxX = 2.5f;
+        private const float StandingCapsuleScaleY = 0.9f;  // Chiều cao 1,8 m (capsule gốc 2 m)
+        private const float CrouchingCapsuleScaleY = 0.55f; // Chiều cao 1,1 m
 
         [SerializeField] private Transform fighter1Visual;
         [SerializeField] private Transform fighter2Visual;
@@ -24,7 +27,6 @@ namespace GamePK.Runtime
 
         private void Awake()
         {
-            _match = new Match();
             _clock = new TickClock();
             _inputReader = new PlayerInputReader();
 
@@ -33,12 +35,18 @@ namespace GamePK.Runtime
                 cameraTransform = Camera.main.transform;
             }
 
-            SyncVisuals();
-            SnapCamera();
+            ResetMatch();
         }
 
         private void Update()
         {
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.f5Key.wasPressedThisFrame)
+            {
+                ResetMatch();
+                return;
+            }
+
             float dt = Time.unscaledDeltaTime;
             _lastP1Input = _inputReader.ReadPlayer1();
             _lastP2Input = _inputReader.ReadPlayer2();
@@ -64,7 +72,7 @@ namespace GamePK.Runtime
             {
                 _debugLabelStyle = new GUIStyle(GUI.skin.box)
                 {
-                    fontSize = 16,
+                    fontSize = 15,
                     alignment = TextAnchor.UpperLeft,
                     padding = new RectOffset(10, 10, 8, 8)
                 };
@@ -72,15 +80,27 @@ namespace GamePK.Runtime
             }
 
             MatchState state = _match.State;
-            string p1Facing = state.P1.FacingRight ? "Right" : "Left";
-            string p2Facing = state.P2.FacingRight ? "Right" : "Left";
+            FighterState p1 = state.P1;
+            FighterState p2 = state.P2;
+            string p1Facing = p1.FacingRight ? "Right" : "Left";
+            string p2Facing = p2.FacingRight ? "Right" : "Left";
 
             string text =
-                $"Tick: {state.Tick}\n" +
-                $"P1: X={state.P1.X} Facing={p1Facing} | Input: {_lastP1Input.Buttons}\n" +
-                $"P2: X={state.P2.X} Facing={p2Facing} | Input: {_lastP2Input.Buttons}";
+                $"Tick: {state.Tick}  (F5: Reset)\n" +
+                $"P1: X={p1.X} Y={p1.Y} Facing={p1Facing} Action={p1.Action}({p1.ActionTick}) | Input: {_lastP1Input.Buttons}\n" +
+                $"P2: X={p2.X} Y={p2.Y} Facing={p2Facing} Action={p2.Action}({p2.ActionTick}) | Input: {_lastP2Input.Buttons}";
 
-            GUI.Label(new Rect(16f, 16f, 520f, 78f), text, _debugLabelStyle);
+            GUI.Label(new Rect(16f, 16f, 700f, 78f), text, _debugLabelStyle);
+        }
+
+        private void ResetMatch()
+        {
+            _match = new Match();
+            _clock.Reset();
+            _lastP1Input = default;
+            _lastP2Input = default;
+            SyncVisuals();
+            SnapCamera();
         }
 
         private void SyncVisuals()
@@ -91,8 +111,29 @@ namespace GamePK.Runtime
             }
 
             MatchState state = _match.State;
-            SetVisualX(fighter1Visual, state.P1.X / (float)MatchState.UnitsPerMeter);
-            SetVisualX(fighter2Visual, state.P2.X / (float)MatchState.UnitsPerMeter);
+            ApplyFighterVisual(fighter1Visual, state.P1);
+            ApplyFighterVisual(fighter2Visual, state.P2);
+        }
+
+        private static void ApplyFighterVisual(Transform target, FighterState fighter)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            bool isLow = fighter.Action == FighterAction.Crouching || fighter.Action == FighterAction.JumpSquat;
+            float scaleY = isLow ? CrouchingCapsuleScaleY : StandingCapsuleScaleY;
+
+            Vector3 scale = target.localScale;
+            scale.y = scaleY;
+            target.localScale = scale;
+
+            // Capsule gốc cao 2 m nên khoảng cách từ tâm đến chân đúng bằng scaleY.
+            Vector3 pos = target.position;
+            pos.x = fighter.X / (float)MatchState.UnitsPerMeter;
+            pos.y = fighter.Y / (float)MatchState.UnitsPerMeter + scaleY;
+            target.position = pos;
         }
 
         private void SnapCamera()
@@ -126,18 +167,6 @@ namespace GamePK.Runtime
             MatchState state = _match.State;
             float midpointMeters = ((state.P1.X + state.P2.X) * 0.5f) / MatchState.UnitsPerMeter;
             return Mathf.Clamp(midpointMeters, CameraMinX, CameraMaxX);
-        }
-
-        private static void SetVisualX(Transform target, float xMeters)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            Vector3 pos = target.position;
-            pos.x = xMeters;
-            target.position = pos;
         }
     }
 }

@@ -9,12 +9,16 @@ namespace GamePK.Combat
         public int Tick { get; internal set; }
         public FighterState P1 { get; internal set; }
         public FighterState P2 { get; internal set; }
+        public InputHistory P1InputHistory { get; internal set; }
+        public InputHistory P2InputHistory { get; internal set; }
 
         public MatchState()
         {
             Tick = 0;
             P1 = new FighterState(InitialPlayer1X, 0, true);
             P2 = new FighterState(InitialPlayer2X, 0, false);
+            P1InputHistory = new InputHistory();
+            P2InputHistory = new InputHistory();
         }
 
         public MatchState Clone()
@@ -23,7 +27,9 @@ namespace GamePK.Combat
             {
                 Tick = Tick,
                 P1 = P1,
-                P2 = P2
+                P2 = P2,
+                P1InputHistory = P1InputHistory.Clone(),
+                P2InputHistory = P2InputHistory.Clone()
             };
         }
     }

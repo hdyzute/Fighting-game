@@ -28,5 +28,20 @@ namespace GamePK.Combat
                 return right ? 1 : -1;
             }
         }
+
+        public int VerticalDirection
+        {
+            get
+            {
+                bool up = (Buttons & InputButtons.Up) != 0;
+                bool down = (Buttons & InputButtons.Down) != 0;
+                if (up == down)
+                {
+                    return 0;
+                }
+
+                return up ? 1 : -1;
+            }
+        }
     }
 }

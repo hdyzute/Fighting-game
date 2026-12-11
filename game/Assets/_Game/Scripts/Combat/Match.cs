@@ -13,45 +13,57 @@ namespace GamePK.Combat
 
         public void Tick(FrameInput p1Input, FrameInput p2Input)
         {
+            State.P1InputHistory.Record(p1Input);
+            State.P2InputHistory.Record(p2Input);
+
             FighterState p1 = State.P1;
             FighterState p2 = State.P2;
 
-            // 1. Đọc input, tính vận tốc từng người (tiến hay lùi tùy hướng quay mặt).
-            int v1 = ComputeHorizontalVelocity(p1Input, p1.FacingRight);
-            int v2 = ComputeHorizontalVelocity(p2Input, p2.FacingRight);
+            // 1. Cập nhật Action và vận tốc theo input.
+            UpdateActionAndVelocity(ref p1, p1Input);
+            UpdateActionAndVelocity(ref p2, p2Input);
 
-            // 2. Cộng vận tốc vào X của cả hai.
-            int p1X = p1.X + v1;
-            int p2X = p2.X + v2;
+            // Lưu vận tốc ngang trước khi tích phân (vì chạm đất sẽ đặt VelX = 0).
+            int p1MoveX = p1.VelX;
+            int p2MoveX = p2.VelX;
 
-            // 3. Chặn khoảng cách tối đa.
-            ApplyMaxDistanceConstraint(ref p1X, ref p2X, v1, v2);
+            // 2. Di chuyển theo vận tốc.
+            IntegrateMovement(ref p1);
+            IntegrateMovement(ref p2);
 
-            // 4. Đẩy nhau khi hai pushbox chồng lên nhau.
-            ResolvePushboxOverlap(ref p1X, ref p2X, p1.FacingRight);
+            int p1X = p1.X;
+            int p2X = p2.X;
 
-            // 5. Chặn trong giới hạn sàn.
+            // 3. Chặn khoảng cách tối đa (áp dụng cả trên không).
+            ApplyMaxDistanceConstraint(ref p1X, ref p2X, p1MoveX, p2MoveX);
+
+            // 4. Đẩy nhau khi cả hai có Y < PushMaxHeight.
+            if (p1.Y < MoveConfig.PushMaxHeight && p2.Y < MoveConfig.PushMaxHeight)
+            {
+                ResolvePushboxOverlap(ref p1X, ref p2X, p1.FacingRight);
+            }
+
+            // 5. Chặn trong giới hạn sàn (áp dụng cả trên không).
             p1X = ClampToStage(p1X);
             p2X = ClampToStage(p2X);
 
-            // 6. Quay mặt: ai đứng bên trái thì quay sang phải; bằng nhau giữ hướng cũ.
-            bool p1FacingRight = p1.FacingRight;
-            bool p2FacingRight = p2.FacingRight;
-            if (p1X < p2X)
-            {
-                p1FacingRight = true;
-                p2FacingRight = false;
-            }
-            else if (p1X > p2X)
-            {
-                p1FacingRight = false;
-                p2FacingRight = true;
-            }
-
             p1.X = p1X;
-            p1.FacingRight = p1FacingRight;
             p2.X = p2X;
-            p2.FacingRight = p2FacingRight;
+
+            // 6. Quay mặt: chỉ đấu sĩ không ở Airborne mới đổi hướng.
+            if (p1X != p2X)
+            {
+                bool p1IsLeft = p1X < p2X;
+                if (p1.Action != FighterAction.Airborne)
+                {
+                    p1.FacingRight = p1IsLeft;
+                }
+
+                if (p2.Action != FighterAction.Airborne)
+                {
+                    p2.FacingRight = !p1IsLeft;
+                }
+            }
 
             State.P1 = p1;
             State.P2 = p2;
@@ -60,7 +72,123 @@ namespace GamePK.Combat
             State.Tick++;
         }
 
-        private static int ComputeHorizontalVelocity(FrameInput input, bool facingRight)
+        private static void UpdateActionAndVelocity(ref FighterState fighter, FrameInput input)
+        {
+            switch (fighter.Action)
+            {
+                case FighterAction.Airborne:
+                    fighter.ActionTick++;
+                    return;
+
+                case FighterAction.JumpSquat:
+                    if (fighter.ActionTick >= MoveConfig.JumpSquatTicks)
+                    {
+                        fighter.Action = FighterAction.Airborne;
+                        fighter.ActionTick = 1;
+                        fighter.VelX = fighter.PendingJumpVelX;
+                        fighter.VelY = MoveConfig.JumpVelocity;
+                        fighter.PendingJumpVelX = 0;
+                    }
+                    else
+                    {
+                        fighter.ActionTick++;
+                        fighter.VelX = 0;
+                        fighter.VelY = 0;
+                    }
+                    return;
+
+                case FighterAction.Landing:
+                    if (fighter.ActionTick >= MoveConfig.LandingTicks)
+                    {
+                        fighter.Action = FighterAction.Standing;
+                        fighter.ActionTick = 0;
+                        UpdateGroundedAction(ref fighter, input);
+                    }
+                    else
+                    {
+                        fighter.ActionTick++;
+                        fighter.VelX = 0;
+                        fighter.VelY = 0;
+                    }
+                    return;
+
+                case FighterAction.Standing:
+                case FighterAction.Crouching:
+                default:
+                    UpdateGroundedAction(ref fighter, input);
+                    return;
+            }
+        }
+
+        private static void UpdateGroundedAction(ref FighterState fighter, FrameInput input)
+        {
+            int vertical = input.VerticalDirection;
+
+            if (vertical > 0)
+            {
+                fighter.Action = FighterAction.JumpSquat;
+                fighter.ActionTick = 1;
+                fighter.VelX = 0;
+                fighter.VelY = 0;
+                fighter.PendingJumpVelX = ComputeJumpHorizontalVelocity(input, fighter.FacingRight);
+                return;
+            }
+
+            if (vertical < 0)
+            {
+                if (fighter.Action != FighterAction.Crouching)
+                {
+                    fighter.Action = FighterAction.Crouching;
+                    fighter.ActionTick = 1;
+                }
+                else
+                {
+                    fighter.ActionTick++;
+                }
+
+                fighter.VelX = 0;
+                fighter.VelY = 0;
+                return;
+            }
+
+            if (fighter.Action != FighterAction.Standing)
+            {
+                fighter.Action = FighterAction.Standing;
+                fighter.ActionTick = 1;
+            }
+            else
+            {
+                fighter.ActionTick++;
+            }
+
+            fighter.VelX = ComputeWalkVelocity(input, fighter.FacingRight);
+            fighter.VelY = 0;
+        }
+
+        private static void IntegrateMovement(ref FighterState fighter)
+        {
+            if (fighter.Action == FighterAction.Airborne)
+            {
+                fighter.Y += fighter.VelY;
+                fighter.VelY -= MoveConfig.Gravity;
+                fighter.X += fighter.VelX;
+
+                if (fighter.Y <= 0)
+                {
+                    fighter.Y = 0;
+                    fighter.VelX = 0;
+                    fighter.VelY = 0;
+                    fighter.Action = FighterAction.Landing;
+                    fighter.ActionTick = 0;
+                }
+
+                return;
+            }
+
+            fighter.X += fighter.VelX;
+        }
+
+        private static int ComputeWalkVelocity(FrameInput input, bool facingRight)
         {
             int dir = input.HorizontalDirection;
             if (dir == 0)
@@ -72,6 +200,22 @@ namespace GamePK.Combat
             int speed = dir == forwardDir
                 ? MoveConfig.WalkForwardSpeed
                 : MoveConfig.WalkBackwardSpeed;
+
+            return dir * speed;
+        }
+
+        private static int ComputeJumpHorizontalVelocity(FrameInput input, bool facingRight)
+        {
+            int dir = input.HorizontalDirection;
+            if (dir == 0)
+            {
+                return 0;
+            }
+
+            int forwardDir = facingRight ? 1 : -1;
+            int speed = dir == forwardDir
+                ? MoveConfig.JumpForwardSpeed
+                : MoveConfig.JumpBackSpeed;
 
             return dir * speed;
         }
