@@ -97,12 +97,12 @@ Hình nộm đánh trả, ghi lại rồi phát lại động tác, menu tạm d
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 12 test ở mục 5
-- [ ] `Match.cs` không quá 250 dòng; `MatchRunner.cs` không quá 250 dòng
-- [ ] `DummyController` và `FrameAdvantageTracker` ở `GamePK.Combat`, không dùng số thực hay `UnityEngine`
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 12 test ở mục 5
+- [x] `Match.cs` không quá 250 dòng; `MatchRunner.cs` không quá 250 dòng
+- [x] `DummyController` và `FrameAdvantageTracker` ở `GamePK.Combat`, không dùng số thực hay `UnityEngine`
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** F6 vào phòng tập, F7 chọn `BLOCK ALL`: đánh Nhẹ → Vừa → Mạnh sát người vẫn trúng hết, đánh lẻ thì bị đỡ
 - [ ] **(chủ dự án)** Số liệu lợi thế hiện đúng sau mỗi lần chạm
 - [ ] **(chủ dự án)** Làm hết danh sách trong `docs/CHOI_THU_GD2.md`
@@ -112,13 +112,37 @@ Hình nộm đánh trả, ghi lại rồi phát lại động tác, menu tạm d
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng 4 file tài liệu Claude cập nhật (`cdf0d98`): `KE_HOACH.md`, `docs/tasks/TASK-010.md`, `docs/tasks/TASK-011.md`, `docs/CHOI_THU_GD2.md`.
+- Tách cập nhật từng nhân vật (`UpdateActionAndVelocity`, `UpdateGroundedAction`, `IntegrateMovement`) từ `Match.cs` sang `FighterUpdate.cs`, kiểm tra 123/123 test EditMode đạt rồi commit riêng (`0b8c53a`).
+- Thêm hình nộm thuần C# trong `GamePK.Combat` (`DummyMode.cs`, `DummyTech.cs`, `DummyController.cs`): hỗ trợ đủ 9 chế độ (`Off`, `Stand`, `Crouch`, `Jump`, `StandBlock`, `CrouchBlock`, `BlockAll`, `BlockAfterFirstHit`, `RandomBlock`), đỡ đúng High/Mid/Low và cross-up, bộ sinh ngẫu nhiên số nguyên XorShift32 lưu trạng thái + `Clone()`, gỡ ném `DummyTech` ở tick thứ 3 hoạt cảnh ném.
+- Thêm hồi máu và tự đấu lại sau K.O. trong chế độ `Training` (`CombatConfig.cs`, `MatchRules.cs`, `MatchState.cs`, `RoundFlow.cs`, `Match.cs`): hồi về `10000` sau đúng 60 tick liên tiếp cả hai tự do (không `Hitstun`, `AirHitstun`, `Blockstun`, `KnockedDown`, `Thrown`, `Throwing`, `KoLaunched`); K.O. trong `Training` nằm 60 tick sau khi chạm đất rồi tự đấu lại đủ máu, vị trí ban đầu; `Versus` giữ nguyên.
+- Thêm `FrameAdvantageTracker.cs` trong `GamePK.Combat`: chỉ đọc `MatchState` và `CombatEvent`, ghi nhận `Startup`, lợi thế khung hình và loại chạm (`HIT`, `BLOCK`, `THROW`).
+- Thêm giao diện phòng tập bằng UI Toolkit (`MatchHud.uxml`, `MatchHud.uss`, `TrainingHud.cs`, `TrainingSession.cs`, `MatchHud.cs`, `MatchRunner.cs`, `DebugHud.cs`): chỉ hiện ở `Training`, gồm bảng góc trên trái (`DUMMY`, `TECH`, dòng phím tắt `F6 Mode  F7 Dummy  F8 Tech  F5 Reset`), thanh số liệu `Startup X  |  +/-Y on HIT/BLOCK/THROW` đổi màu xanh/đỏ/trắng, và dãy 12 lần đổi phím gần nhất của P1 (số bàn phím số `1-9` + `L M H`, mới nhất ở trên). Phím `F6` vào `Training` đặt hình nộm về `Stand`, `F7` đổi vòng chế độ hình nộm, `F8` bật/tắt gỡ ném.
+- Viết đủ 12 test EditMode mới trong `TrainingModeTests.cs` và cập nhật Test 11 trong `RoundAndMatchRulesTests.cs` (theo quyết định của chủ dự án) để khớp luật K.O. hồi sinh 60 tick của `Training`. Commit chính: `3ad0854`.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: Đạt — exit code `0`, `135/135` passed, `0` failed, `0` warning CS, đủ 12 test mục 5.
+- Độ dài file: Đạt — `Match.cs`: **175 dòng** (≤ 250), `MatchRunner.cs`: **247 dòng** (≤ 250).
+- `DummyController` và `FrameAdvantageTracker` trong `GamePK.Combat`: Đạt — không tham chiếu `UnityEngine`, không dùng `float`/`double`, không dùng `System.Random`.
+- Luật kỹ thuật cũ: Đạt — kiểm tra tĩnh trong `Combat/`: `0` `UnityEngine`, `0` `float`/`double` (trừ `TickClock.cs`), `0` `public set` ở `MatchState`/`FighterState`; toàn bộ `Scripts/`: `0` `UnityEngine.Input.`, `0` `TrailRenderer`, `0` `Rigidbody` (các kết quả `Collider` chỉ là `Destroy` collider mặc định trên primitive).
+- Build `BuildScript.BuildWindows`: Đạt — exit code `0`, `0` warning/error CS, cập nhật `Builds/GamePK_Data/Managed/GamePK.Combat.dll` & `GamePK.Runtime.dll`.
+- `git status` trước khi viết báo cáo: Đạt — sạch hoàn toàn.
+- 3 mục **(chủ dự án)**: chưa đánh dấu, chờ chủ dự án chơi thử.
 
 **Exit code và số test:**
+- Exit code: `0`
+- Số test: `135/135` đạt (`failed="0"`, `skipped="0"`, trong đó có 12 test mới trong `TrainingModeTests.cs`).
 
 **Exit code build:**
+- `BuildScript.BuildWindows`: exit code `0`.
 
 **Kết quả `git status` lúc viết báo cáo:**
+```text
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- **Làm rõ đã được chủ dự án xác nhận:**
+  1. `BlockAll` đỡ mọi đòn ngay từ đòn đầu (khớp Test 3 & Test 4), nên nếu đứng tự do đánh `Nhẹ → Vừa → Mạnh` thì đòn `Nhẹ` đầu đã bị đỡ; để kiểm tra combo thật từ trạng thái tự do trong phòng tập cần dùng `BLOCK AFTER HIT` (`BlockAfterFirstHit`). Trong Test 5 đã dựng theo xác nhận của chủ dự án (cho đòn 1 trúng rồi bật `BlockAll` để kiểm tra luật "đang `Hitstun` không đỡ được"). Đề xuất Claude xem xét cập nhật chữ `BLOCK ALL` thành `BLOCK AFTER HIT` ở mục 8 của `docs/CHOI_THU_GD2.md` và dòng điều kiện chơi thử trong `TASK-011.md` nếu muốn khớp đúng tên chế độ khi chủ dự án thử combo từ trung lập.
+  2. Test 11 cũ của `RoundAndMatchRulesTests.cs` (`KOStopsPermanently`) khẳng định K.O. trong `MatchRules.Training` dừng hẳn 300 tick, mâu thuẫn với luật mới của TASK-011 (tự đấu lại sau 60 tick nằm đất); đã cập nhật Test 11 theo xác nhận của chủ dự án.
