@@ -110,12 +110,12 @@ Sát thương khi đỡ (chip), đỡ trên không, đẩy lùi chủ động (p
 
 ## Điều kiện đạt
 
-- [ ] 3 commit ở mục 0; vệt chém cong mượt; `MatchRunner.cs` không quá 250 dòng
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 15 test ở mục 4
-- [ ] 3 file đòn có đúng 4 trường mới theo bảng; các trường cũ không đổi
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
-- [ ] File âm thanh mới có trong `CREDITS.md`
-- [ ] `git status` sạch ngay trước khi viết báo cáo
+- [x] 3 commit ở mục 0; vệt chém cong mượt; `MatchRunner.cs` không quá 250 dòng
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 15 test ở mục 4
+- [x] 3 file đòn có đúng 4 trường mới theo bảng; các trường cũ không đổi
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
+- [x] File âm thanh mới có trong `CREDITS.md`
+- [x] `git status` sạch ngay trước khi viết báo cáo
 - [ ] **(chủ dự án)** Vệt chém thành một cung tròn liền, không thấy góc cạnh
 - [ ] **(chủ dự án)** Giữ lùi đỡ được cả 3 đòn; nhìn và nghe phân biệt được "đỡ" với "trúng"
 - [ ] **(chủ dự án)** Đòn mạnh bị đỡ thì người đánh "hở" rõ (−6); đòn nhẹ bị đỡ vẫn ép tiếp được (+1)
@@ -125,11 +125,65 @@ Sát thương khi đỡ (chip), đỡ trên không, đẩy lùi chủ động (p
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (3 commit riêng):**
+  1. `020afda`: Commit riêng 3 file tài liệu (`KE_HOACH.md`, `docs/tasks/TASK-005.md`, `docs/tasks/TASK-006.md`).
+  2. `adbc715`: Sửa vệt chém cong mượt trong `SwordTrail.cs` (tăng bộ đệm cấp sẵn một lần lên 32 cặp điểm) và `SwordVisual.cs` (nội suy góc xoay quanh tâm kiếm sao cho hai cặp liền nhau cách nhau tối đa 8°).
+  3. `10915e0`: Tách `FighterView` và `DebugHud` khỏi `MatchRunner.cs`; `MatchRunner.cs` còn 208 dòng (≤ 250 dòng), chỉ giữ đọc phím, chạy tick, chuyển sự kiện và phím tắt F1/F2/F3/F5.
+- **Mục 1–2 (`GamePK.Combat`, commit `35deb1a`):**
+  - Thêm `HitLevel` (`Mid`, `High`, `Low`), `BlockStance` (`None`, `Standing`, `Crouching`), `FighterAction.Blockstun`, `CombatEventType.Blocked`.
+  - Mở rộng `MoveData` với `HitLevel`, `Blockstun`, `BlockHitstop`, `BlockPushback` (giữ overload constructor 8 tham số cũ cho các test cũ).
+  - Mở rộng `FighterState` (`IsCrouchBlocking`, `WasBlockedInCurrentHitstop`, `internal BlockstunDuration`, tất cả `internal set`).
+  - Triển khai luật đỡ đòn đầy đủ trong `HitResolver`, `AttackSystem` và `Match`: giữ lùi (hoặc đang `Blockstun`) để đỡ, đổi tư thế đứng/ngồi mỗi tick trong `Blockstun`, phân biệt `High`/`Mid`/`Low`, không mất máu, `Blockstun` + `BlockHitstop` + `BlockPushback` (chia 10 tick + dồn góc), Hurtbox theo tư thế đỡ đứng/ngồi, phát `Blocked` thay cho `Hit`, hết `Blockstun` về `Standing`/`Crouching` và ra đòn ngay (giữ bộ đệm 4 tick).
+- **Mục 1 & 3 (`GamePK.Runtime` & `GamePK.Editor`):**
+  - Cập nhật `MoveAsset`, `MoveAssetBuilder.Build` (chỉ điền 4 trường mới cho `Light.asset`, `Medium.asset`, `Heavy.asset` mà giữ nguyên các trường cũ; chạy lại lần hai bỏ qua không sửa).
+  - Cập nhật `FeelSettings` và `FeelSettingsBuilder.Build` bổ sung trường cảm giác đỡ (`BlockSparkRatio = 0.6`, `BlockShakeRatio = 0.5`, `BlockShieldWidth = 0.25`, `BlockShieldHeight = 1.25`) không ghi đè trường cũ.
+  - Cập nhật hiển thị đỡ: `SwordVisual` dựng kiếm chéo che trước người khi giữ lùi hoặc `Blockstun` (thấp xuống khi đỡ ngồi); `FighterView` co capsule khi đỡ ngồi, hiện tấm khiên phẳng `BlockShield` màu xanh-trắng loé trong hitstop, không chớp trắng và không bẹp người đỡ; `HitEffects.SpawnBlock` tia lửa xanh trắng 60% số lượng & kích thước dùng chung pool; `MatchRunner` rung camera 50% khi đỡ; `DebugHud` hiện `[đỡ đứng]` / `[đỡ ngồi]`.
+  - Thêm 3 file âm thanh kim loại nhẹ CC0 Kenney (`impactMetal_light_000..002.ogg`, qua Git LFS) vào `Assets/_Game/Art/Audio/`, cập nhật `CREDITS.md`, gán vào `CombatAudio.blockClips` qua `ArenaSceneBuilder.Build`.
+- **Mục 4 (`GamePK.Tests.EditMode`):**
+  - Thêm `BlockingTests.cs` với đủ 15 test mới; giữ nguyên toàn bộ 54 test cũ.
 
 **Kết quả từng điều kiện đạt:**
+- 3 commit ở mục 0, vệt chém cong mượt, `MatchRunner.cs` ≤ 250 dòng: **Đạt** (`020afda`, `adbc715`, `10915e0`; `MatchRunner.cs` = **208 dòng**).
+- Test EditMode: **Đạt** — exit code `0`, 69/69 test đạt (54 cũ + 15 mới), `Logs/test.log` không có `error CS`.
+- 3 file đòn có đúng 4 trường mới, trường cũ không đổi, chạy lần 2 không đổi: **Đạt** — kiểm tra từng dòng YAML trong `Light.asset` (Mid/10/5/500), `Medium.asset` (Mid/14/7/700), `Heavy.asset` (Mid/17/9/1000); chạy lại `MoveAssetBuilder.Build` lần 2 ghi `[MoveAssetBuilder] Skipped existing asset` cho cả 3 file.
+- Các luật kỹ thuật cũ: **Đạt** — `Combat/` không có `UnityEngine` / `GamePK.Runtime`, không có `float`/`double` ngoài `TickClock.cs`, không có `set` công khai; `Runtime/` không dùng `UnityEngine.Input.` hay `TrailRenderer`.
+- File âm thanh mới có trong `CREDITS.md`: **Đạt** — đã ghi `impactMetal_light_000..002.ogg` (Kenney Impact Sounds, CC0 1.0) trong `game/Assets/_Game/Art/Audio/CREDITS.md` (tổng 17 file `.ogg` qua Git LFS).
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (dán nguyên văn bên dưới).
+- 3 mục **(chủ dự án)**: **Chưa kiểm tra** (dành cho chủ dự án chơi thử).
 
 **Exit code và số test:**
+- `ArenaSceneBuilder.Build`: Exit code `0`, không có `error CS`.
+- `MoveAssetBuilder.Build` (chạy lần 2 kiểm tra không ghi đè): Exit code `0`, bỏ qua cả 3 asset.
+- Test EditMode: Exit code `0`, tổng `69` test (`69` passed, `0` failed, `0` skipped):
+  - `TickClockTests` (5) — đạt tất cả.
+  - `MatchTests` (2) — đạt tất cả.
+  - `MovementTests` (10) — đạt tất cả.
+  - `JumpCrouchAndInputHistoryTests` (14) — đạt tất cả.
+  - `CombatAttackTests` (16) — đạt tất cả.
+  - `CombatEventTests` (7) — đạt tất cả.
+  - `BlockingTests` (15):
+    1. `HoldBackAgainstLightMid_NoDamage_Blockstun_EmitsBlockedNotHit`
+    2. `NeutralOrHoldForwardAgainstLightMid_GetsHit`
+    3. `HoldDownOnlyGetsHitByMid_HoldBackDownBlocksMid`
+    4. `LowMove_StandingBlockGetsHit_CrouchingBlockBlocks`
+    5. `HighMove_CrouchingBlockGetsHit_StandingBlockBlocks`
+    6. `FrameAdvantageOnBlock_LightPlus1_MediumMinus2_HeavyMinus6`
+    7. `BlockPushbackMidStage_LightPushesDefender500_AttackerUnmoved`
+    8. `BlockPushbackCorner_DefenderAt7500Unmoved_AttackerPushedBack500`
+    9. `BlockHitstop_LightBlockedFreezesExactly5Ticks`
+    10. `HoldBackWhileAttackingLandingJumpSquatOrAirborne_CannotBlock`
+    11. `AutoBlockDuringBlockstun_ReleaseAllInputs_StillBlocksSecondHit`
+    12. `SwitchGuardStanceInBlockstun_LowSecondHitBlockedWhenHoldingDown_HitsOtherwise`
+    13. `SwappedSides_P2OnLeftOfP1_HoldLeftBlocks_HoldRightGetsHit`
+    14. `EndOfBlockstun_BufferedLight2TicksBeforeEnd_FiresOnFirstActionableTick`
+    15. `Deterministic600TicksWithBlocking_Seed12345_ProducesIdenticalStateAndEventsEveryTick`
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Không có lỗi biên dịch hay lỗi test nào; toàn bộ 69/69 test đạt ngay lần chạy đầu.
+- Ghi chú: trong `SwordVisual.cs`, khi kiếm ở giai đoạn Recovery bắt đầu thu ngược về tư thế thủ, vệt chém giữ nguyên cung 150° đã vẽ và mờ dần trong 4 tick thay vì vẽ gập ngược lại — giúp cung chém luôn mượt và gọn mắt.
