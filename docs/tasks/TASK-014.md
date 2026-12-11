@@ -77,13 +77,13 @@ Chỉnh sát thương, tốc độ đòn, đòn mới, nhân vật B, hình nhâ
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ test ở mục 3
-- [ ] `Heavy.asset` `BlockPushback = 300`, `CrouchHeavy.asset` 400, `Rush.asset` 300; trường khác không đổi
-- [ ] Các file `Cpu*.cs` mỗi file không quá 400 dòng, không viết dồn nhiều lệnh lên một dòng
-- [ ] 3 asset `Data/Cpu/` có `GuardChance`, `GuardAfterBlockChance` đúng bảng
-- [ ] Các luật kỹ thuật cũ vẫn đúng
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ test ở mục 3
+- [x] `Heavy.asset` `BlockPushback = 300`, `CrouchHeavy.asset` 400, `Rush.asset` 300; trường khác không đổi
+- [x] Các file `Cpu*.cs` mỗi file không quá 400 dòng, không viết dồn nhiều lệnh lên một dòng
+- [x] 3 asset `Data/Cpu/` có `GuardChance`, `GuardAfterBlockChance` đúng bảng
+- [x] Các luật kỹ thuật cũ vẫn đúng
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Đánh Mạnh sát người máy Khó mà bị đỡ: hay bị máy đánh trả
 - [ ] **(chủ dự án)** Spam J vào máy Khó: máy hay đỡ được. Nhưng nhảy vào hoặc ném thì vẫn ăn
 
@@ -92,17 +92,37 @@ Chỉnh sát thương, tốc độ đòn, đòn mới, nhân vật B, hình nhâ
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng cập nhật tài liệu `KE_HOACH.md`, `docs/tasks/TASK-013.md`, `docs/tasks/TASK-014.md` (`778086c`).
+- Tách `CpuController.cs` (969 dòng) thành các file nhỏ dưới 400 dòng (`CpuController.cs`, `CpuObserver.cs`, `CpuDefense.cs`, `CpuOffense.cs`, `CpuNeutral.cs`, `CpuRng.cs`, `CpuProfile.cs`, `CpuDifficulty.cs`), chạy đủ 163/163 test EditMode đạt trước khi commit riêng (`b80c3e9`).
+- Cập nhật `MoveAssetBuilder.cs` để migrate `BlockPushback` chỉ khi vẫn là giá trị cũ (`Heavy.asset`: `1000 -> 300`, `CrouchHeavy.asset`: `1000 -> 400`, `Rush.asset`: `800 -> 300`), giữ nguyên mọi trường khác và đòn khác. Đổi Test 6 của `CpuControllerTests.cs` từ `350` sang số thật `400`.
+- Bổ sung `GuardChance` (Dễ 15 / Vừa 40 / Khó 65) và `GuardAfterBlockChance` (Dễ 20 / Vừa 50 / Khó 80) vào `CpuProfile.cs`, `CpuProfileAsset.cs`, `CpuProfileBuilder.cs` và migrate 3 asset `CpuEasy.asset`, `CpuNormal.asset`, `CpuHard.asset`.
+- Cài đặt luật đỡ chờ trong `CpuNeutral.cs`, `CpuDefense.cs`, `CpuObserver.cs`, `CpuController.cs`: ở cự ly `< 1300` rút theo `GuardChance` để giữ ngồi-đỡ `10..30` tick; đổi sang đứng đỡ khi thấy đối thủ nhảy về phía mình hoặc ra đòn `High` sau `ReactionTicks` (và vẫn chống nhảy theo `AntiAirChance`); hết `Blockstun` rút theo `GuardAfterBlockChance` để giữ đỡ thêm `12` tick cùng tư thế vừa đỡ.
+- Thêm bộ test EditMode mới `PunishAndGuardWaitTests.cs` (10 test tương ứng mục 3 test 1–9 và 11) và cập nhật Test 4 của `CpuControllerTests.cs` theo mục 3 test 10 (`ec849a4`).
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** (exit code `0`, `173/173` đạt, đủ 11 yêu cầu ở mục 3).
+- `Heavy.asset` / `CrouchHeavy.asset` / `Rush.asset`: **Đạt** (`Heavy.asset`: `Blockstun: 17`, `BlockPushback: 300`; `CrouchHeavy.asset`: `Blockstun: 18`, `BlockPushback: 400`; `Rush.asset`: `Blockstun: 16`, `BlockPushback: 300`; các trường và đòn khác không đổi).
+- Giới hạn dòng và định dạng `Cpu*.cs`: **Đạt** (`CpuObserver.cs`: 338, `CpuController.cs`: 282, `CpuOffense.cs`: 220, `CpuNeutral.cs`: 203, `CpuDefense.cs`: 160, `CpuProfileBuilder.cs`: 99, `CpuProfile.cs`: 91, `CpuRng.cs`: 45, `CpuProfileAsset.cs`: 35, `CpuOpponentMode.cs`: 10, `CpuDifficulty.cs`: 9 — tất cả ≤ 400 dòng, không có dòng dồn nhiều lệnh).
+- 3 asset `Data/Cpu/`: **Đạt** (`CpuEasy.asset`: `15/20`, `CpuNormal.asset`: `40/50`, `CpuHard.asset`: `65/80`).
+- Các luật kỹ thuật cũ: **Đạt** (`Match.cs` 199 dòng, `FighterUpdate.cs` 251 dòng, `MatchRunner.cs` 248 dòng; `Combat/` không có `UnityEngine`, không `float`/`double` ngoài `TickClock.cs`, không `System.Random`, không `public set` trên state; không dùng `UnityEngine.Input.`/`TrailRenderer`/`Rigidbody`).
+- Build `BuildScript.BuildWindows`: **Đạt** (exit code `0`, tạo mới `GamePK.Combat.dll` & `GamePK.Runtime.dll` trong `game/Builds/GamePK_Data/Managed/`).
+- `git status` sạch trước khi viết báo cáo: **Đạt** (`nothing to commit, working tree clean` tại commit `ec849a4`).
 
-**Exit code và số test:**
+**Exit code và số test:** Exit code `0` — `173/173` test EditMode đạt (`0` lỗi; gồm `163` test cũ + `10` test mới trong `PunishAndGuardWaitTests.cs`).
 
 **Khoảng cách đo được ở test 3, số đo ở test 6:**
+- Test 3 (Phạt Lao tới bằng Ngồi Vừa):
+  - Bắt đầu từ `1500` → khoảng cách sau đỡ = `810`, phạt trúng trước khi P1 tự do (`True`).
+  - Bắt đầu từ `1800` → khoảng cách sau đỡ = `810`, phạt trúng trước khi P1 tự do (`True`).
+  - Bắt đầu từ `2100` → khoảng cách sau đỡ = `900`, phạt trúng trước khi P1 tự do (`True`).
+- Test 6 (Đỡ chờ của máy Khó vs Không Mạnh sâu, 50 lượt): `blocked = 9/50` (`18%`), `antiAired = 41/50` (`82%`), `hit = 0/50` (`0%`); thấp hơn hẳn tỉ lệ đỡ chờ ở Test 5 (Khó = `73/100` = `73%`, Vừa = `42/100`, Dễ = `16/100`), và `> 0` nhờ đổi sang đứng đỡ khi kịp thấy cú nhảy. (Test 8: máy Khó đỡ được đòn Nhẹ thứ 2 sau `Blockstun` `93/100` lượt.)
 
-**Test 10: dùng Ngồi Nhẹ hay giữ Ngồi Mạnh:**
+**Test 10: dùng Ngồi Nhẹ hay giữ Ngồi Mạnh:** Đã trả Test 4 của `CpuControllerTests.cs` về **Ngồi Nhẹ** đúng phiếu gốc (`Blocking_100SpacedCrouchLights_HardBlocksAtLeast65_EasyBlocksAtMost45`), kết quả đạt với `baseSeed` gốc (`3001u`/`4001u`): **Khó = `65/100` (≥ 65), Dễ = `12/100` (≤ 45)**. Lưu ý `65/100` nằm sát ngưỡng biên vì giá trị kỳ vọng của `GuardChance = 65%` đúng bằng `65`, nhưng hoàn toàn tất định theo seed cố định của test.
 
-**Exit code build:**
+**Exit code build:** `0` (`GamePK.EditorTools.BuildScript.BuildWindows`, `[BuildScript] Built Windows player successfully at C:\Dev\GamePK\game\Builds/GamePK.exe (106240112 bytes)`).
 
 **Kết quả `git status` lúc viết báo cáo:**
+`On branch master`
+`nothing to commit, working tree clean` (tại commit `ec849a4`).
 
-**Vấn đề hoặc đề xuất:**
+**Vấn đề hoặc đề xuất:** Không có lỗi chặn. Còn 2 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe` vừa xuất.
