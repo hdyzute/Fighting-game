@@ -50,10 +50,10 @@ Di chuyển, đọc phím, đòn đánh, model nhân vật, menu, âm thanh.
 
 ## Điều kiện đạt
 
-- [ ] Lệnh dựng scene chạy xong, exit code 0, log không có `error CS`
-- [ ] Lệnh chạy test cho exit code 0, ít nhất 4 test, tất cả đạt
-- [ ] `GamePK.Combat.asmdef` có `noEngineReferences: true` và thư mục `Combat/` không có `using UnityEngine`
-- [ ] Đã commit, `git status` sạch, `git ls-files` không có `Library/`
+- [x] Lệnh dựng scene chạy xong, exit code 0, log không có `error CS`
+- [x] Lệnh chạy test cho exit code 0, ít nhất 4 test, tất cả đạt
+- [x] `GamePK.Combat.asmdef` có `noEngineReferences: true` và thư mục `Combat/` không có `using UnityEngine`
+- [x] Đã commit, `git status` sạch, `git ls-files` không có `Library/`
 - [ ] **(chủ dự án)** Mở `Arena.unity`, bấm Play: thấy sàn, khối xanh trái, khối đỏ phải, số tick tăng khoảng 60 mỗi giây, Console không có lỗi đỏ
 
 ---
@@ -61,9 +61,34 @@ Di chuyển, đọc phím, đòn đánh, model nhân vật, menu, âm thanh.
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Khởi tạo Git + Git LFS tại `C:\Dev\GamePK`, tạo `.gitignore` (bỏ qua `/game/[Ll]ibrary/`, `/game/[Tt]emp/`, `/game/[Oo]bj/`, `/game/[Ll]ogs/`, `/game/[Uu]ser[Ss]ettings/`, `/game/[Bb]uild*/`, IDE/build files) và `.gitattributes` đưa các đuôi ảnh/model/âm thanh/font qua Git LFS.
+- Xóa mẫu thừa của template URP (`Assets/TutorialInfo` và `Assets/Readme.asset` cùng `.meta`).
+- Thêm `"com.unity.test-framework": "1.8.0"` vào `game/Packages/manifest.json` (giữ nguyên `com.unity.pipeline` và `com.unity.cinemachine`).
+- Dựng cấu trúc thư mục dưới `game/Assets/_Game/` và 4 asmdef: `GamePK.Combat` (`noEngineReferences: true`), `GamePK.Runtime`, `GamePK.Editor` (namespace `GamePK.EditorTools`), `GamePK.Tests.EditMode`.
+- Viết logic C# thuần trong `GamePK.Combat`: `FrameInput`, `MatchState` (số nguyên: `Tick`, `Player1X = -2000`, `Player2X = 2000`), `Match` (`Tick(FrameInput p1, FrameInput p2)`), `TickClock` (60 tick/giây, tối đa 5 tick/lần gọi và bỏ phần thừa).
+- Viết `MatchRunner` trong `GamePK.Runtime`: gọi `TickClock.Advance(Time.unscaledDeltaTime)`, chạy `Match.Tick`, đồng bộ tọa độ X của 2 capsule (chia 1000 ra mét), hiển thị số tick góc trên trái bằng `OnGUI`.
+- Viết `GamePK.EditorTools.ArenaSceneBuilder.Build` tạo `Assets/_Game/Scenes/Arena.unity` (sàn phẳng rộng 16 m không collider, 2 capsule cao 1,8 m màu xanh trái / đỏ phải gắn vào `MatchRunner`, camera phối cảnh FOV 30 nhìn ngang thấy rõ cả hai, 1 đèn Directional, material URP Lit lưu ở `Assets/_Game/Art/Materials/`) và đưa `Arena.unity` lên vị trí đầu `EditorBuildSettings.scenes`.
+- Viết test EditMode (`TickClockTests`, `MatchTests`) gồm 7 test case.
 
 **Kết quả từng điều kiện đạt:**
+- Lệnh dựng scene: **Đạt** — chạy `GamePK.EditorTools.ArenaSceneBuilder.Build`, exit code `0`, `Logs/editor.log` ghi `[ArenaSceneBuilder] Built Assets/_Game/Scenes/Arena.unity successfully.` và không có `error CS`.
+- Lệnh chạy test EditMode: **Đạt** — exit code `0`, 7/7 test đạt (`Logs/test-results.xml`), không có `error CS`.
+- Cô lập `GamePK.Combat`: **Đạt** — `GamePK.Combat.asmdef` có `"noEngineReferences": true`, tìm trong `Assets/_Game/Scripts/Combat/*.cs` không có `UnityEngine`.
+- Git: **Đạt** — đã commit (`3bf315b`), `git status` sạch, `git ls-files` không chứa `Library/`, `Temp/`, `Logs/`, `obj/`, `UserSettings/`.
+- Chơi thử trên Editor **(chủ dự án)**: **Chưa kiểm tra** (dành cho chủ dự án).
 
 **Exit code và số test:**
+- Dựng scene (`ArenaSceneBuilder.Build`): Exit code `0`.
+- Chạy test EditMode: Exit code `0`, tổng `7` test (`7` passed, `0` failed, `0` skipped):
+  - `MatchTests.MatchState_InitialValues_HasExpectedFighterPositionsAndZeroTick` (Passed)
+  - `MatchTests.Match_TickTenTimes_IncrementsTickToTen` (Passed)
+  - `TickClockTests.Advance_OneSecondSplitAcrossSteps_Produces60TicksWithinTolerance(30)` (Passed)
+  - `TickClockTests.Advance_OneSecondSplitAcrossSteps_Produces60TicksWithinTolerance(60)` (Passed)
+  - `TickClockTests.Advance_OneSecondSplitAcrossSteps_Produces60TicksWithinTolerance(144)` (Passed)
+  - `TickClockTests.Advance_TwoSecondsInSingleCall_ClampsTo5TicksAndDiscardsExcess` (Passed)
+  - `TickClockTests.Advance_NonPositiveDelta_ReturnsZeroTicks` (Passed)
 
 **Vấn đề hoặc đề xuất:**
+- Không có lỗi khi dựng scene hay chạy test.
+- Đề xuất nhỏ (chưa tự làm): `Assets/Scenes/SampleScene.unity` mặc định của template vẫn còn trong `EditorBuildSettings.scenes` ở vị trí thứ 2 (sau `Arena.unity`); có thể xóa ở phiếu sau nếu không còn cần giữ tham khảo.
+- Ghi chú: `git` cảnh báo chuẩn hóa xuống dòng LF/CRLF trên Windows khi commit; có thể thêm quy tắc `* text=auto` hoặc `*.cs text eol=lf` trong `.gitattributes` ở phiếu sau nếu muốn thống nhất line endings.
