@@ -1,6 +1,6 @@
 # Kế hoạch game đối kháng (tên tạm: GamePK)
 
-Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). **Giai đoạn 2 xong về code** (TASK-004 đến 010 đạt, hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). TASK-011 phòng tập, 012 chiêu đặc biệt và thanh nộ, 013 đấu với máy đạt. Việc hiện tại: [TASK-014](docs/tasks/TASK-014.md) đòn hở phải phạt được, máy biết đỡ chờ. Song song: chủ dự án chơi thử theo [docs/CHOI_THU_GD2.md](docs/CHOI_THU_GD2.md) và chốt mục 7 trước khi làm hình nhân vật. Bản chơi thử: `game/Builds/GamePK.exe`.
+Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). **Giai đoạn 2 xong về code** (TASK-004 đến 010 đạt, hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). TASK-011 phòng tập, 012 chiêu đặc biệt và thanh nộ, 013 đấu với máy, 014 đòn hở phạt được và máy đỡ chờ đạt. Việc hiện tại: [TASK-015](docs/tasks/TASK-015.md) màn hình tiêu đề, menu, tạm dừng, kết quả. Song song: chủ dự án chơi thử theo [docs/CHOI_THU_GD2.md](docs/CHOI_THU_GD2.md) và chốt mục 7 trước khi làm hình nhân vật. Bản chơi thử: `game/Builds/GamePK.exe`.
 
 ## 1. Game sẽ làm gì
 

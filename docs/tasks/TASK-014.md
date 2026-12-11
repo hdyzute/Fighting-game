@@ -1,6 +1,6 @@
 # TASK-014: Đòn hở phải phạt được, máy biết đỡ chờ
 
-Giai đoạn 3, vẫn trên con nhộng. Trạng thái: **chờ làm**.
+Giai đoạn 3, vẫn trên con nhộng. Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -126,3 +126,31 @@ Chỉnh sát thương, tốc độ đòn, đòn mới, nhân vật B, hình nhâ
 `nothing to commit, working tree clean` (tại commit `ec849a4`).
 
 **Vấn đề hoặc đề xuất:** Không có lỗi chặn. Còn 2 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe` vừa xuất.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 2 mục chủ dự án chơi thử, bằng bản build lúc 20:51.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 173/173, 0 lỗi, 0 cảnh báo |
+| `BlockPushback` | Đạt: Mạnh 300, Ngồi Mạnh 400, Lao tới 300. Các dòng thêm trong `Heavy.asset`, `CrouchHeavy.asset` chỉ là trường mới ghi ra với giá trị mặc định 0, không đổi hành vi |
+| Tách file máy | Đạt: 8 file, lớn nhất `CpuObserver.cs` 338 dòng, không có dòng viết dồn |
+| 3 asset `Data/Cpu/` | Đạt: `GuardChance` 15/40/65, `GuardAfterBlockChance` 20/50/80 |
+| Luật kỹ thuật cũ | Đạt |
+| Build | Đạt: dữ liệu build lúc 20:51 |
+| `git status` sạch | Đạt |
+
+**Hai test cũ bị đổi, đúng như phiếu yêu cầu:**
+- Test 4 của TASK-013 trả về Ngồi Nhẹ, ngưỡng gốc ≥ 65 / ≤ 45.
+- Test 6 của TASK-013 dùng số thật 400.
+
+**Số đo Claude đọc lại từ kết quả test** (khớp báo cáo):
+- Lao tới bị đỡ: cách 810–900, đều bị Ngồi Vừa phạt.
+- Đỡ chờ Ngồi Nhẹ: Khó 73, Vừa 42, Dễ 16 trên 100.
+- TASK-013 test 4: Khó 65, Dễ 12.
+- Giữ đỡ sau `Blockstun`: Khó 93/100.
+
+**Theo dõi khi chơi thử:** test 6 cho thấy máy Khó **chưa lần nào bị nhảy vào đánh trúng**: 41/50 bị chống nhảy, 9/50 bị đỡ. Lý do: luật "thấy nhảy thì đổi sang đứng đỡ" không có bước rút số ngẫu nhiên, và cú nhảy dài 41 tick nên máy luôn kịp thấy. Điều kiện chơi thử "nhảy vào thì vẫn ăn" đúng với máy Dễ và Vừa, không đúng với máy Khó. Nếu chủ dự án thấy máy Khó quá khó chịu, sửa bằng cách cho việc đổi sang đứng đỡ cũng theo `BlockChance`.
