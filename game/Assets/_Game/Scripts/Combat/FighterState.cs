@@ -9,8 +9,18 @@ namespace GamePK.Combat
         public int ActionTick { get; internal set; }
         public int VelX { get; internal set; }
         public int VelY { get; internal set; }
+        public int Health { get; internal set; }
+        public MoveData CurrentMove { get; internal set; }
+        public bool HasHitCurrentMove { get; internal set; }
+        public bool WasHitInCurrentHitstop { get; internal set; }
 
         internal int PendingJumpVelX { get; set; }
+        internal int HitstunDuration { get; set; }
+        internal int LastConsumedAttackTick { get; set; }
+        internal int PushbackTicksRemaining { get; set; }
+        internal int PushbackPerTick { get; set; }
+        internal int PushbackFirstTickExtra { get; set; }
+        internal int PushbackDir { get; set; }
 
         internal FighterState(int x, int y, bool facingRight)
         {
@@ -21,7 +31,17 @@ namespace GamePK.Combat
             ActionTick = 0;
             VelX = 0;
             VelY = 0;
+            Health = CombatConfig.MaxHealth;
+            CurrentMove = null;
+            HasHitCurrentMove = false;
+            WasHitInCurrentHitstop = false;
             PendingJumpVelX = 0;
+            HitstunDuration = 0;
+            LastConsumedAttackTick = -1;
+            PushbackTicksRemaining = 0;
+            PushbackPerTick = 0;
+            PushbackFirstTickExtra = 0;
+            PushbackDir = 0;
         }
     }
 }

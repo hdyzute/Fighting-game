@@ -19,6 +19,7 @@ namespace GamePK.EditorTools
         [MenuItem("GamePK/Build Arena Scene")]
         public static void Build()
         {
+            MoveAssetBuilder.Build();
             EnsureFolderExists("Assets/_Game/Scenes");
             EnsureFolderExists(MaterialsFolder);
 
@@ -124,10 +125,17 @@ namespace GamePK.EditorTools
             GameObject runnerGo = new GameObject("MatchRunner");
             MatchRunner runner = runnerGo.AddComponent<MatchRunner>();
 
+            MoveAsset lightAsset = AssetDatabase.LoadAssetAtPath<MoveAsset>(MoveAssetBuilder.LightAssetPath);
+            MoveAsset mediumAsset = AssetDatabase.LoadAssetAtPath<MoveAsset>(MoveAssetBuilder.MediumAssetPath);
+            MoveAsset heavyAsset = AssetDatabase.LoadAssetAtPath<MoveAsset>(MoveAssetBuilder.HeavyAssetPath);
+
             SerializedObject serializedRunner = new SerializedObject(runner);
             serializedRunner.FindProperty("fighter1Visual").objectReferenceValue = fighter1;
             serializedRunner.FindProperty("fighter2Visual").objectReferenceValue = fighter2;
             serializedRunner.FindProperty("cameraTransform").objectReferenceValue = cameraTransform;
+            serializedRunner.FindProperty("lightMove").objectReferenceValue = lightAsset;
+            serializedRunner.FindProperty("mediumMove").objectReferenceValue = mediumAsset;
+            serializedRunner.FindProperty("heavyMove").objectReferenceValue = heavyAsset;
             serializedRunner.ApplyModifiedPropertiesWithoutUndo();
         }
 

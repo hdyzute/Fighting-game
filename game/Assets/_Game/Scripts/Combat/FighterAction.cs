@@ -6,6 +6,9 @@ namespace GamePK.Combat
         Crouching,
         JumpSquat,
         Airborne,
-        Landing
+        Landing,
+        Attacking,
+        Hitstun,
+        AirHitstun
     }
 }

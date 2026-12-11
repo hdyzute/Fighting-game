@@ -72,6 +72,25 @@ namespace GamePK.Combat
             return false;
         }
 
+        internal int FindLatestPressTick(InputButtons button, int withinTicks, int currentTick)
+        {
+            if (button == InputButtons.None || withinTicks <= 0 || _count == 0)
+            {
+                return -1;
+            }
+
+            int checks = withinTicks < _count ? withinTicks : _count;
+            for (int age = 0; age < checks; age++)
+            {
+                if (GetAgo(age).Has(button) && !GetAgo(age + 1).Has(button))
+                {
+                    return currentTick - age;
+                }
+            }
+
+            return -1;
+        }
+
         public InputHistory Clone()
         {
             InputHistory copy = new InputHistory(_buffer.Length);

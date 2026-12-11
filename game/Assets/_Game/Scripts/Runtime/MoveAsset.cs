@@ -1,0 +1,39 @@
+using GamePK.Combat;
+using UnityEngine;
+
+namespace GamePK.Runtime
+{
+    [CreateAssetMenu(fileName = "NewMove", menuName = "GamePK/Move Data")]
+    public sealed class MoveAsset : ScriptableObject
+    {
+        [Header("Frame Data (ticks @ 60 Hz)")]
+        public int Startup = 4;
+        public int Active = 3;
+        public int Recovery = 7;
+
+        [Header("Hit Properties")]
+        public int Damage = 300;
+        public int Hitstun = 13;
+        public int Hitstop = 7;
+        public int Pushback = 400;
+
+        [Header("Hitbox (1000 units = 1 m; X = center forward, Y = bottom)")]
+        public int HitboxX = 350;
+        public int HitboxY = 1000;
+        public int HitboxWidth = 500;
+        public int HitboxHeight = 300;
+
+        public MoveData ToMoveData()
+        {
+            return new MoveData(
+                Startup,
+                Active,
+                Recovery,
+                Damage,
+                Hitstun,
+                Hitstop,
+                Pushback,
+                new Box(HitboxX, HitboxY, HitboxWidth, HitboxHeight));
+        }
+    }
+}

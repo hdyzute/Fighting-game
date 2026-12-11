@@ -11,6 +11,9 @@ namespace GamePK.Combat
         public FighterState P2 { get; internal set; }
         public InputHistory P1InputHistory { get; internal set; }
         public InputHistory P2InputHistory { get; internal set; }
+        public int HitstopTicks { get; internal set; }
+        public bool IsOver { get; internal set; }
+        public MatchWinner Winner { get; internal set; }
 
         public MatchState()
         {
@@ -19,6 +22,9 @@ namespace GamePK.Combat
             P2 = new FighterState(InitialPlayer2X, 0, false);
             P1InputHistory = new InputHistory();
             P2InputHistory = new InputHistory();
+            HitstopTicks = 0;
+            IsOver = false;
+            Winner = MatchWinner.None;
         }
 
         public MatchState Clone()
@@ -29,7 +35,10 @@ namespace GamePK.Combat
                 P1 = P1,
                 P2 = P2,
                 P1InputHistory = P1InputHistory.Clone(),
-                P2InputHistory = P2InputHistory.Clone()
+                P2InputHistory = P2InputHistory.Clone(),
+                HitstopTicks = HitstopTicks,
+                IsOver = IsOver,
+                Winner = Winner
             };
         }
     }

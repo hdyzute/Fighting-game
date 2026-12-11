@@ -1,0 +1,13 @@
+namespace GamePK.Combat
+{
+    public static class CombatConfig
+    {
+        public const int MaxHealth = 10000;
+        public const int HurtboxWidth = 700;
+        public const int StandingHurtboxHeight = 1800;
+        public const int CrouchingHurtboxHeight = 1100;
+        public const int AirborneHurtboxHeight = 1500;
+        public const int PushbackTicks = 10;
+        public const int AirHitVelX = 30;
+    }
+}
