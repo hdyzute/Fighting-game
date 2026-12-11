@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace GamePK.EditorTools
 {
@@ -14,6 +15,10 @@ namespace GamePK.EditorTools
         private const string ScenePath = "Assets/_Game/Scenes/Arena.unity";
         private const string MaterialsFolder = "Assets/_Game/Art/Materials";
         private const string AudioFolder = "Assets/_Game/Art/Audio";
+        private const string UiFolder = "Assets/_Game/UI";
+        private const string PanelSettingsPath = UiFolder + "/MatchHudPanelSettings.asset";
+        private const string ThemePath = UiFolder + "/MatchHudTheme.tss";
+        private const string HudUxmlPath = UiFolder + "/MatchHud.uxml";
 
         private const string FloorMaterialPath = MaterialsFolder + "/ArenaFloor.mat";
         private const string Fighter1MaterialPath = MaterialsFolder + "/Fighter1Blue.mat";
@@ -32,6 +37,10 @@ namespace GamePK.EditorTools
 
             EnsureFolderExists("Assets/_Game/Scenes");
             EnsureFolderExists(MaterialsFolder);
+            EnsureFolderExists(UiFolder);
+
+            PanelSettings panelSettings = CreateOrUpdatePanelSettings();
+            VisualTreeAsset hudUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(HudUxmlPath);
 
             Material floorMat = CreateOrUpdateLitMaterial(FloorMaterialPath, new Color(0.28f, 0.30f, 0.34f));
             Material fighter1Mat = CreateOrUpdateLitMaterial(Fighter1MaterialPath, new Color(0.15f, 0.45f, 0.95f));
@@ -54,11 +63,13 @@ namespace GamePK.EditorTools
 
             GameObject fighter1 = CreateFighterCapsule("Fighter1", new Vector3(p1X, 0.9f, 0f), fighter1Mat);
             GameObject fighter2 = CreateFighterCapsule("Fighter2", new Vector3(p2X, 0.9f, 0f), fighter2Mat);
+            MatchHud matchHud = CreateMatchHud(panelSettings, hudUxml);
 
             CreateMatchRunner(
                 fighter1.transform,
                 fighter2.transform,
                 cameraTransform,
+                matchHud,
                 sparkMat,
                 flashRingMat,
                 dustMat,
@@ -144,10 +155,50 @@ namespace GamePK.EditorTools
             return capsule;
         }
 
+        private static MatchHud CreateMatchHud(PanelSettings panelSettings, VisualTreeAsset hudUxml)
+        {
+            GameObject hudGo = new GameObject("MatchHud");
+            UIDocument uiDoc = hudGo.AddComponent<UIDocument>();
+            uiDoc.panelSettings = panelSettings;
+            uiDoc.visualTreeAsset = hudUxml;
+
+            MatchHud hud = hudGo.AddComponent<MatchHud>();
+            SerializedObject serializedHud = new SerializedObject(hud);
+            serializedHud.FindProperty("uiDocument").objectReferenceValue = uiDoc;
+            serializedHud.ApplyModifiedPropertiesWithoutUndo();
+            return hud;
+        }
+
+        private static PanelSettings CreateOrUpdatePanelSettings()
+        {
+            PanelSettings settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(settings, PanelSettingsPath);
+            }
+
+            settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            settings.referenceResolution = new Vector2Int(1920, 1080);
+            settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            settings.match = 0.5f;
+            settings.sortingOrder = 10;
+
+            ThemeStyleSheet theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+            if (theme != null)
+            {
+                settings.themeStyleSheet = theme;
+            }
+
+            EditorUtility.SetDirty(settings);
+            return settings;
+        }
+
         private static void CreateMatchRunner(
             Transform fighter1,
             Transform fighter2,
             Transform cameraTransform,
+            MatchHud matchHud,
             Material sparkMat,
             Material flashRingMat,
             Material dustMat,
@@ -215,6 +266,13 @@ namespace GamePK.EditorTools
                 AudioFolder + "/impactMetal_heavy_000.ogg",
                 AudioFolder + "/impactMetal_heavy_001.ogg"
             });
+            AssignAudioClip(serializedAudio, "round1Clip", AudioFolder + "/round_1.ogg");
+            AssignAudioClip(serializedAudio, "round2Clip", AudioFolder + "/round_2.ogg");
+            AssignAudioClip(serializedAudio, "finalRoundClip", AudioFolder + "/final_round.ogg");
+            AssignAudioClip(serializedAudio, "fightClip", AudioFolder + "/fight.ogg");
+            AssignAudioClip(serializedAudio, "timeOverClip", AudioFolder + "/time.ogg");
+            AssignAudioClip(serializedAudio, "winnerClip", AudioFolder + "/winner.ogg");
+            AssignAudioClip(serializedAudio, "tieClip", AudioFolder + "/tie.ogg");
             serializedAudio.ApplyModifiedPropertiesWithoutUndo();
 
             // Gán asset và component cho MatchRunner
@@ -230,10 +288,20 @@ namespace GamePK.EditorTools
             serializedRunner.FindProperty("feelSettings").objectReferenceValue = feelAsset;
             serializedRunner.FindProperty("fighterView").objectReferenceValue = fighterView;
             serializedRunner.FindProperty("debugHud").objectReferenceValue = debugHud;
+            serializedRunner.FindProperty("matchHud").objectReferenceValue = matchHud;
             serializedRunner.FindProperty("hitEffects").objectReferenceValue = hitEffects;
             serializedRunner.FindProperty("cameraShake").objectReferenceValue = cameraShake;
             serializedRunner.FindProperty("combatAudio").objectReferenceValue = combatAudio;
             serializedRunner.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssignAudioClip(SerializedObject so, string propertyName, string assetPath)
+        {
+            SerializedProperty prop = so.FindProperty(propertyName);
+            if (prop != null)
+            {
+                prop.objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+            }
         }
 
         private static void AssignAudioClips(SerializedObject so, string propertyName, string[] assetPaths)

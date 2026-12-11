@@ -8,6 +8,7 @@ namespace GamePK.Runtime
         private const float MinPitch = 0.95f;
         private const float MaxPitch = 1.05f;
 
+        [Header("Combat SFX")]
         [SerializeField] private AudioClip[] swingClips;
         [SerializeField] private AudioClip[] lightHitClips;
         [SerializeField] private AudioClip[] mediumHitClips;
@@ -15,7 +16,17 @@ namespace GamePK.Runtime
         [SerializeField] private AudioClip[] blockClips;
         [SerializeField] private AudioClip[] koClips;
 
-        private AudioSource _source;
+        [Header("Announcer Voiceover")]
+        [SerializeField] private AudioClip round1Clip;
+        [SerializeField] private AudioClip round2Clip;
+        [SerializeField] private AudioClip finalRoundClip;
+        [SerializeField] private AudioClip fightClip;
+        [SerializeField] private AudioClip timeOverClip;
+        [SerializeField] private AudioClip winnerClip;
+        [SerializeField] private AudioClip tieClip;
+
+        private AudioSource _sfxSource;
+        private AudioSource _voiceSource;
         private int _swingCursor;
         private int _lightCursor;
         private int _mediumCursor;
@@ -25,14 +36,55 @@ namespace GamePK.Runtime
 
         private void Awake()
         {
-            _source = GetComponent<AudioSource>();
-            if (_source == null)
-            {
-                _source = gameObject.AddComponent<AudioSource>();
-            }
+            AudioSource[] existing = GetComponents<AudioSource>();
+            _sfxSource = existing.Length > 0 ? existing[0] : gameObject.AddComponent<AudioSource>();
+            _voiceSource = existing.Length > 1 ? existing[1] : gameObject.AddComponent<AudioSource>();
 
-            _source.playOnAwake = false;
-            _source.spatialBlend = 0f;
+            ConfigureSource(_sfxSource);
+            ConfigureSource(_voiceSource);
+        }
+
+        private static void ConfigureSource(AudioSource source)
+        {
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            source.pitch = 1f;
+        }
+
+        public void HandleEvent(CombatEvent ev, MatchState state, MatchRules rules, bool koThisTick)
+        {
+            switch (ev.Type)
+            {
+                case CombatEventType.AttackStarted:
+                    PlaySwing(ev.Strength);
+                    break;
+                case CombatEventType.Hit:
+                    if (!koThisTick) PlayHit(ev.Strength);
+                    break;
+                case CombatEventType.Blocked:
+                    PlayBlock(ev.Strength);
+                    break;
+                case CombatEventType.KO:
+                    PlayKO();
+                    break;
+                case CombatEventType.RoundStart:
+                {
+                    bool isFinal = rules != null && rules.RoundsToWin > 1 &&
+                                   state.P1RoundWins >= rules.RoundsToWin - 1 &&
+                                   state.P2RoundWins >= rules.RoundsToWin - 1;
+                    PlayRoundStart(ev.RoundNumber, isFinal);
+                    break;
+                }
+                case CombatEventType.Fight:
+                    PlayFight();
+                    break;
+                case CombatEventType.TimeOver:
+                    PlayTimeOver();
+                    break;
+                case CombatEventType.MatchWon:
+                    PlayMatchWon(ev.Player);
+                    break;
+            }
         }
 
         public void PlaySwing(AttackStrength strength)
@@ -73,9 +125,50 @@ namespace GamePK.Runtime
             PlayNext(koClips, ref _koCursor, 1.0f);
         }
 
+        public void PlayRoundStart(int roundNumber, bool isFinalRound)
+        {
+            AudioClip clip = isFinalRound
+                ? finalRoundClip
+                : roundNumber == 1
+                    ? round1Clip
+                    : roundNumber == 2
+                        ? round2Clip
+                        : finalRoundClip;
+            PlayVoice(clip, 0.9f);
+        }
+
+        public void PlayFight()
+        {
+            PlayVoice(fightClip, 0.95f);
+        }
+
+        public void PlayTimeOver()
+        {
+            PlayVoice(timeOverClip, 0.95f);
+        }
+
+        public void PlayMatchWon(int winnerPlayer)
+        {
+            PlayVoice(winnerPlayer == 0 ? tieClip : winnerClip, 0.95f);
+        }
+
+        private void PlayVoice(AudioClip clip, float volume)
+        {
+            if (_voiceSource == null || clip == null)
+            {
+                return;
+            }
+
+            _voiceSource.Stop();
+            _voiceSource.pitch = 1f;
+            _voiceSource.volume = volume;
+            _voiceSource.clip = clip;
+            _voiceSource.Play();
+        }
+
         private void PlayNext(AudioClip[] clips, ref int cursor, float volume)
         {
-            if (_source == null || clips == null || clips.Length == 0)
+            if (_sfxSource == null || clips == null || clips.Length == 0)
             {
                 return;
             }
@@ -88,8 +181,8 @@ namespace GamePK.Runtime
                 if (clip != null)
                 {
                     cursor = (idx + 1) % clips.Length;
-                    _source.pitch = Random.Range(MinPitch, MaxPitch);
-                    _source.PlayOneShot(clip, volume);
+                    _sfxSource.pitch = Random.Range(MinPitch, MaxPitch);
+                    _sfxSource.PlayOneShot(clip, volume);
                     return;
                 }
             }

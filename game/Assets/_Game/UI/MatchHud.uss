@@ -1,0 +1,244 @@
+.hud-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.top-bar {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 28px;
+    padding-left: 56px;
+    padding-right: 56px;
+    width: 100%;
+}
+
+.fighter-column {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: column;
+}
+
+.fighter-column--p1 {
+    margin-right: 16px;
+}
+
+.fighter-column--p2 {
+    margin-left: 16px;
+}
+
+.health-row {
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+}
+
+.player-badge {
+    width: 68px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-color: rgba(255, 255, 255, 0.85);
+    border-radius: 6px;
+}
+
+.player-badge--p1 {
+    background-color: rgba(34, 120, 245, 0.95);
+    margin-right: 10px;
+}
+
+.player-badge--p2 {
+    background-color: rgba(232, 52, 52, 0.95);
+    margin-left: 10px;
+}
+
+.player-badge-text {
+    color: rgb(255, 255, 255);
+    font-size: 28px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.75);
+    margin: 0;
+    padding: 0;
+}
+
+.health-bar-frame {
+    flex-grow: 1;
+    height: 42px;
+    background-color: rgba(16, 18, 24, 0.88);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-color: rgba(235, 240, 248, 0.9);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.damage-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: rgb(255, 224, 224);
+    border-bottom-width: 14px;
+    border-bottom-color: rgb(245, 68, 68);
+}
+
+.damage-fill--p1 {
+    left: 0;
+}
+
+.damage-fill--p2 {
+    right: 0;
+}
+
+.health-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: rgb(46, 212, 108);
+    border-top-width: 5px;
+    border-top-color: rgba(255, 255, 255, 0.32);
+}
+
+.health-fill--p1 {
+    left: 0;
+}
+
+.health-fill--p2 {
+    right: 0;
+}
+
+.rounds-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+    height: 24px;
+}
+
+.rounds-row--p1 {
+    justify-content: flex-start;
+    flex-direction: row-reverse;
+}
+
+.rounds-row--p2 {
+    justify-content: flex-start;
+    flex-direction: row;
+}
+
+.round-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background-color: rgba(20, 22, 30, 0.8);
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-color: rgba(200, 210, 225, 0.65);
+    margin-left: 6px;
+    margin-right: 6px;
+}
+
+.round-dot--won {
+    background-color: rgb(255, 214, 56);
+    border-color: rgb(255, 248, 200);
+}
+
+.timer-box {
+    width: 132px;
+    height: 92px;
+    background-color: rgba(14, 16, 22, 0.9);
+    border-top-width: 4px;
+    border-bottom-width: 4px;
+    border-left-width: 4px;
+    border-right-width: 4px;
+    border-color: rgba(245, 220, 120, 0.95);
+    border-radius: 10px;
+    align-items: center;
+    justify-content: center;
+    margin-top: -6px;
+}
+
+.timer-label {
+    color: rgb(255, 255, 255);
+    font-size: 62px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    margin: 0;
+    padding: 0;
+}
+
+.timer-low {
+    color: rgb(255, 58, 48);
+}
+
+.announcement-container {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.announcement-box {
+    align-items: center;
+    justify-content: center;
+    padding-left: 48px;
+    padding-right: 48px;
+    padding-top: 20px;
+    padding-bottom: 20px;
+    border-radius: 12px;
+    background-color: rgba(10, 12, 18, 0.55);
+}
+
+.announcement-title {
+    color: rgb(255, 220, 72);
+    font-size: 98px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 5px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    padding: 0;
+}
+
+.announcement-title--fight {
+    color: rgb(255, 118, 46);
+}
+
+.announcement-title--ko {
+    color: rgb(255, 62, 54);
+}
+
+.announcement-title--win {
+    color: rgb(255, 226, 86);
+}
+
+.announcement-subtitle {
+    color: rgb(245, 248, 255);
+    font-size: 32px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    margin-top: 12px;
+    padding: 0;
+}

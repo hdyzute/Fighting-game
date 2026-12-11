@@ -1,0 +1,53 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MatchHud.uss" />
+    <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+        <ui:VisualElement name="top-bar" class="top-bar" picking-mode="Ignore">
+            <!-- Player 1 Side (Left) -->
+            <ui:VisualElement name="p1-column" class="fighter-column fighter-column--p1" picking-mode="Ignore">
+                <ui:VisualElement name="p1-row" class="health-row" picking-mode="Ignore">
+                    <ui:VisualElement class="player-badge player-badge--p1" picking-mode="Ignore">
+                        <ui:Label name="p1-label" text="P1" class="player-badge-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="p1-bar-frame" class="health-bar-frame" picking-mode="Ignore">
+                        <ui:VisualElement name="p1-damage-fill" class="damage-fill damage-fill--p1" picking-mode="Ignore" />
+                        <ui:VisualElement name="p1-health-fill" class="health-fill health-fill--p1" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="p1-rounds" class="rounds-row rounds-row--p1" picking-mode="Ignore">
+                    <ui:VisualElement name="p1-round-1" class="round-dot" picking-mode="Ignore" />
+                    <ui:VisualElement name="p1-round-2" class="round-dot" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Center Timer -->
+            <ui:VisualElement name="timer-box" class="timer-box" picking-mode="Ignore">
+                <ui:Label name="timer-label" text="99" class="timer-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- Player 2 Side (Right) -->
+            <ui:VisualElement name="p2-column" class="fighter-column fighter-column--p2" picking-mode="Ignore">
+                <ui:VisualElement name="p2-row" class="health-row" picking-mode="Ignore">
+                    <ui:VisualElement name="p2-bar-frame" class="health-bar-frame" picking-mode="Ignore">
+                        <ui:VisualElement name="p2-damage-fill" class="damage-fill damage-fill--p2" picking-mode="Ignore" />
+                        <ui:VisualElement name="p2-health-fill" class="health-fill health-fill--p2" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="player-badge player-badge--p2" picking-mode="Ignore">
+                        <ui:Label name="p2-label" text="P2" class="player-badge-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="p2-rounds" class="rounds-row rounds-row--p2" picking-mode="Ignore">
+                    <ui:VisualElement name="p2-round-1" class="round-dot" picking-mode="Ignore" />
+                    <ui:VisualElement name="p2-round-2" class="round-dot" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Center Announcement Overlay -->
+        <ui:VisualElement name="announcement-container" class="announcement-container" picking-mode="Ignore">
+            <ui:VisualElement name="announcement-box" class="announcement-box" picking-mode="Ignore">
+                <ui:Label name="announcement-title" text="" class="announcement-title" picking-mode="Ignore" />
+                <ui:Label name="announcement-subtitle" text="" class="announcement-subtitle" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -19,3 +19,13 @@ Tất cả file âm thanh trong thư mục này thuộc phạm vi công cộng t
 - **Giấy phép:** CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
 - **Các file sử dụng:**
   - `knifeSlice.ogg`, `knifeSlice2.ogg`, `chop.ogg` (tiếng vung đòn)
+
+## 3. Voiceover Pack: Fighter — Kenney
+- **Tác giả:** Kenney (https://kenney.nl)
+- **Nguồn:** https://kenney.nl/assets/voiceover-pack-fighter
+- **Giấy phép:** CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+- **Các file sử dụng:**
+  - `round_1.ogg`, `round_2.ogg`, `final_round.ogg` (báo hiệp)
+  - `fight.ogg` (bắt đầu đánh)
+  - `time.ogg` (hết giờ)
+  - `winner.ogg`, `tie.ogg` (kết thúc trận)

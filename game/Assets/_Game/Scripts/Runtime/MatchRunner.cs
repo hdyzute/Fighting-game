@@ -18,6 +18,7 @@ namespace GamePK.Runtime
         [Header("Components")]
         [SerializeField] private FighterView fighterView;
         [SerializeField] private DebugHud debugHud;
+        [SerializeField] private MatchHud matchHud;
         [SerializeField] private HitEffects hitEffects;
         [SerializeField] private CameraShake cameraShake;
         [SerializeField] private CombatAudio combatAudio;
@@ -41,19 +42,11 @@ namespace GamePK.Runtime
         {
             _clock = new TickClock();
             _inputReader = new PlayerInputReader();
-
-            if (feelSettings != null)
-            {
-                _activeFeel = feelSettings;
-            }
-            else
-            {
-                _fallbackFeel = ScriptableObject.CreateInstance<FeelSettings>();
-                _activeFeel = _fallbackFeel;
-            }
+            _activeFeel = feelSettings != null ? feelSettings : (_fallbackFeel = ScriptableObject.CreateInstance<FeelSettings>());
 
             if (fighterView == null) fighterView = GetComponent<FighterView>() ?? gameObject.AddComponent<FighterView>();
             if (debugHud == null) debugHud = GetComponent<DebugHud>() ?? gameObject.AddComponent<DebugHud>();
+            if (matchHud == null) matchHud = FindAnyObjectByType<MatchHud>();
             if (hitEffects == null) hitEffects = GetComponent<HitEffects>() ?? gameObject.AddComponent<HitEffects>();
             if (cameraShake == null) cameraShake = GetComponent<CameraShake>() ?? gameObject.AddComponent<CameraShake>();
             if (combatAudio == null) combatAudio = GetComponent<CombatAudio>() ?? gameObject.AddComponent<CombatAudio>();
@@ -69,10 +62,7 @@ namespace GamePK.Runtime
 
         private void Update()
         {
-            if (HandleHotkeys())
-            {
-                return;
-            }
+            if (HandleHotkeys()) return;
 
             float rawDt = Time.unscaledDeltaTime;
             float simDt = ComputeSimulatedDelta(rawDt);
@@ -89,20 +79,19 @@ namespace GamePK.Runtime
 
             hitEffects.TickVisuals(simDt);
             fighterView.UpdateView(_match.State, _lastP1Input, _lastP2Input, _activeFeel, _showDebugBoxes, cameraShake, rawDt);
+            matchHud?.UpdateHud(_match.State, _match.Rules, rawDt);
             debugHud.UpdateData(_match.State, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
         }
 
         private bool HandleHotkeys()
         {
             Keyboard kb = Keyboard.current;
-            if (kb == null)
-            {
-                return false;
-            }
+            if (kb == null) return false;
 
             if (kb.f1Key.wasPressedThisFrame) _showDebugBoxes = !_showDebugBoxes;
             if (kb.f2Key.wasPressedThisFrame) cameraShake.ToggleEnabled();
             if (kb.f3Key.wasPressedThisFrame) _debugSlowMo = !_debugSlowMo;
+            if (kb.f4Key.wasPressedThisFrame) debugHud.ToggleVisible();
             if (kb.f5Key.wasPressedThisFrame)
             {
                 ResetMatch();
@@ -127,88 +116,76 @@ namespace GamePK.Runtime
                 timeScale *= _activeFeel.KoSlowMoScale;
             }
 
-            if (_debugSlowMo)
-            {
-                timeScale *= _activeFeel.DebugSlowMoScale;
-            }
-
+            if (_debugSlowMo) timeScale *= _activeFeel.DebugSlowMoScale;
             return rawDt * timeScale;
         }
 
         private void DispatchEvents(IReadOnlyList<CombatEvent> events, MatchState state)
         {
-            if (events == null || events.Count == 0)
-            {
-                return;
-            }
+            if (events == null || events.Count == 0) return;
 
-            bool koThisTick = false;
-            for (int i = 0; i < events.Count; i++)
-            {
-                if (events[i].Type == CombatEventType.KO)
-                {
-                    koThisTick = true;
-                    break;
-                }
-            }
-
+            bool koThisTick = HasKoEvent(events);
             for (int i = 0; i < events.Count; i++)
             {
                 CombatEvent ev = events[i];
-                switch (ev.Type)
-                {
-                    case CombatEventType.AttackStarted:
-                        combatAudio.PlaySwing(ev.Strength);
-                        break;
+                combatAudio.HandleEvent(ev, state, _match.Rules, koThisTick);
+                matchHud?.HandleEvent(ev, state, _match.Rules);
+                HandleVisualEvent(ev, state, koThisTick);
+            }
+        }
 
-                    case CombatEventType.Hit:
-                        if (!koThisTick)
-                        {
-                            StrengthFeelProfile profile = _activeFeel.GetProfile(ev.Strength, false);
-                            float hitstopSec = state.HitstopTicks / (float)TickClock.TicksPerSecond;
-                            hitEffects.SpawnHit(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, false, _activeFeel);
-                            cameraShake.Trigger(profile.CameraShakeAmplitude, hitstopSec);
-                            combatAudio.PlayHit(ev.Strength);
-                            fighterView.ApplySquash(ev.Target, profile.SquashPercent);
-                        }
-                        break;
-
-                    case CombatEventType.Blocked:
+        private void HandleVisualEvent(CombatEvent ev, MatchState state, bool koThisTick)
+        {
+            switch (ev.Type)
+            {
+                case CombatEventType.Hit:
+                    if (!koThisTick)
                     {
                         StrengthFeelProfile profile = _activeFeel.GetProfile(ev.Strength, false);
                         float hitstopSec = state.HitstopTicks / (float)TickClock.TicksPerSecond;
-                        float shakeRatio = _activeFeel.BlockShakeRatio > 0f ? _activeFeel.BlockShakeRatio : 0.5f;
-                        hitEffects.SpawnBlock(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, _activeFeel);
-                        cameraShake.Trigger(profile.CameraShakeAmplitude * shakeRatio, hitstopSec);
-                        combatAudio.PlayBlock(ev.Strength);
-                        break;
+                        hitEffects.SpawnHit(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, false, _activeFeel);
+                        cameraShake.Trigger(profile.CameraShakeAmplitude, hitstopSec);
+                        fighterView.ApplySquash(ev.Target, profile.SquashPercent);
                     }
+                    break;
 
-                    case CombatEventType.KO:
-                    {
-                        StrengthFeelProfile koProfile = _activeFeel.GetProfile(ev.Strength, true);
-                        float koHitstopSec = CombatConfig.KoHitstop / (float)TickClock.TicksPerSecond;
-                        hitEffects.SpawnHit(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, true, _activeFeel);
-                        cameraShake.Trigger(koProfile.CameraShakeAmplitude, koHitstopSec);
-                        combatAudio.PlayKO();
-                        if (ev.Target == 1 || ev.Target == 0) fighterView.ApplySquash(1, koProfile.SquashPercent);
-                        if (ev.Target == 2 || ev.Target == 0) fighterView.ApplySquash(2, koProfile.SquashPercent);
-                        _koSlowMoPending = true;
-                        _koSlowMoRemaining = 0f;
-                        break;
-                    }
-
-                    case CombatEventType.JumpStarted:
-                        hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), false);
-                        break;
-
-                    case CombatEventType.Landed:
-                    {
-                        FighterState lander = ev.Player == 1 ? state.P1 : state.P2;
-                        hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), lander.Action == FighterAction.KnockedDown);
-                        break;
-                    }
+                case CombatEventType.Blocked:
+                {
+                    StrengthFeelProfile profile = _activeFeel.GetProfile(ev.Strength, false);
+                    float hitstopSec = state.HitstopTicks / (float)TickClock.TicksPerSecond;
+                    float shakeRatio = _activeFeel.BlockShakeRatio > 0f ? _activeFeel.BlockShakeRatio : 0.5f;
+                    hitEffects.SpawnBlock(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, _activeFeel);
+                    cameraShake.Trigger(profile.CameraShakeAmplitude * shakeRatio, hitstopSec);
+                    break;
                 }
+
+                case CombatEventType.KO:
+                {
+                    StrengthFeelProfile koProfile = _activeFeel.GetProfile(ev.Strength, true);
+                    float koHitstopSec = CombatConfig.KoHitstop / (float)TickClock.TicksPerSecond;
+                    hitEffects.SpawnHit(ToWorld(ev.X, ev.Y), GetAttackDir(ev.Player, state), ev.Strength, true, _activeFeel);
+                    cameraShake.Trigger(koProfile.CameraShakeAmplitude, koHitstopSec);
+                    if (ev.Target == 1 || ev.Target == 0) fighterView.ApplySquash(1, koProfile.SquashPercent);
+                    if (ev.Target == 2 || ev.Target == 0) fighterView.ApplySquash(2, koProfile.SquashPercent);
+                    _koSlowMoPending = true;
+                    _koSlowMoRemaining = 0f;
+                    break;
+                }
+
+                case CombatEventType.JumpStarted:
+                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), false);
+                    break;
+
+                case CombatEventType.Landed:
+                {
+                    FighterState lander = ev.Player == 1 ? state.P1 : state.P2;
+                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), lander.Action == FighterAction.KnockedDown);
+                    break;
+                }
+
+                case CombatEventType.RoundStart:
+                    if (state.Tick > 0) ResetRoundVisuals(state);
+                    break;
             }
         }
 
@@ -219,17 +196,33 @@ namespace GamePK.Runtime
                 mediumMove != null ? mediumMove.ToMoveData() : null,
                 heavyMove != null ? heavyMove.ToMoveData() : null);
 
-            _match = new Match(moveSet, moveSet);
+            _match = new Match(moveSet, moveSet, MatchRules.Versus);
             _clock.Reset();
             _lastP1Input = default;
             _lastP2Input = default;
+
+            ResetRoundVisuals(_match.State);
+            matchHud?.ResetHud(_match.State, _match.Rules);
+            DispatchEvents(_match.Events, _match.State);
+            debugHud.UpdateData(_match.State, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
+        }
+
+        private void ResetRoundVisuals(MatchState state)
+        {
             _koSlowMoPending = false;
             _koSlowMoRemaining = 0f;
-
             hitEffects.ResetAll();
             cameraShake.ResetShake();
-            fighterView.ResetView(_match.State, _activeFeel, _showDebugBoxes);
-            debugHud.UpdateData(_match.State, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
+            fighterView.ResetView(state, _activeFeel, _showDebugBoxes);
+        }
+
+        private static bool HasKoEvent(IReadOnlyList<CombatEvent> events)
+        {
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (events[i].Type == CombatEventType.KO) return true;
+            }
+            return false;
         }
 
         private static Vector3 ToWorld(int x, int y) => new Vector3(x * UnitsToMeters, y * UnitsToMeters, 0f);
