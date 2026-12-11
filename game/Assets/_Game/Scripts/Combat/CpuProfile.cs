@@ -10,6 +10,8 @@ namespace GamePK.Combat
         public int PunishChance { get; }
         public int TechChance { get; }
         public int ComboDepth { get; }
+        public int GuardChance { get; }
+        public int GuardAfterBlockChance { get; }
 
         public CpuProfile(
             CpuDifficulty difficulty,
@@ -19,7 +21,9 @@ namespace GamePK.Combat
             int antiAirChance,
             int punishChance,
             int techChance,
-            int comboDepth)
+            int comboDepth,
+            int guardChance = 40,
+            int guardAfterBlockChance = 50)
         {
             Difficulty = difficulty;
             ReactionTicks = reactionTicks > 0 ? reactionTicks : 1;
@@ -29,6 +33,8 @@ namespace GamePK.Combat
             PunishChance = ClampPercent(punishChance);
             TechChance = ClampPercent(techChance);
             ComboDepth = comboDepth > 0 ? comboDepth : 1;
+            GuardChance = ClampPercent(guardChance);
+            GuardAfterBlockChance = ClampPercent(guardAfterBlockChance);
         }
 
         public static CpuProfile Easy { get; } = new CpuProfile(
@@ -39,7 +45,9 @@ namespace GamePK.Combat
             antiAirChance: 10,
             punishChance: 10,
             techChance: 10,
-            comboDepth: 1);
+            comboDepth: 1,
+            guardChance: 15,
+            guardAfterBlockChance: 20);
 
         public static CpuProfile Normal { get; } = new CpuProfile(
             difficulty: CpuDifficulty.Normal,
@@ -49,7 +57,9 @@ namespace GamePK.Combat
             antiAirChance: 40,
             punishChance: 50,
             techChance: 35,
-            comboDepth: 3);
+            comboDepth: 3,
+            guardChance: 40,
+            guardAfterBlockChance: 50);
 
         public static CpuProfile Hard { get; } = new CpuProfile(
             difficulty: CpuDifficulty.Hard,
@@ -59,7 +69,9 @@ namespace GamePK.Combat
             antiAirChance: 75,
             punishChance: 85,
             techChance: 60,
-            comboDepth: 4);
+            comboDepth: 4,
+            guardChance: 65,
+            guardAfterBlockChance: 80);
 
         private static int ClampPercent(int value)
         {

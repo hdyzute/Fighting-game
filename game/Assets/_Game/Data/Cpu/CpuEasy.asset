@@ -20,3 +20,5 @@ MonoBehaviour:
   PunishChance: 10
   TechChance: 10
   ComboDepth: 1
+  GuardChance: 15
+  GuardAfterBlockChance: 20

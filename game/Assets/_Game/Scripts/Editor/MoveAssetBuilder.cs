@@ -50,8 +50,9 @@ namespace GamePK.EditorTools
                 HeavyAssetPath,
                 startup: 11, active: 4, recovery: 20,
                 damage: 900, hitstun: 25, hitstop: 11, pushback: 900,
-                hitLevel: HitLevel.Mid, blockstun: 17, blockHitstop: 9, blockPushback: 1000,
-                hitboxX: 550, hitboxY: 900, hitboxWidth: 700, hitboxHeight: 400, knockdown: false);
+                hitLevel: HitLevel.Mid, blockstun: 17, blockHitstop: 9, blockPushback: 300,
+                hitboxX: 550, hitboxY: 900, hitboxWidth: 700, hitboxHeight: 400, knockdown: false,
+                migrateBlockPushbackFrom: 1000);
 
             // Đòn ngồi (HitLevel.Low)
             dirty |= CreateOrMigrateMove(
@@ -72,8 +73,9 @@ namespace GamePK.EditorTools
                 CrouchHeavyAssetPath,
                 startup: 10, active: 3, recovery: 24,
                 damage: 900, hitstun: 0, hitstop: 11, pushback: 600,
-                hitLevel: HitLevel.Low, blockstun: 18, blockHitstop: 9, blockPushback: 1000,
-                hitboxX: 550, hitboxY: 0, hitboxWidth: 800, hitboxHeight: 250, knockdown: true);
+                hitLevel: HitLevel.Low, blockstun: 18, blockHitstop: 9, blockPushback: 400,
+                hitboxX: 550, hitboxY: 0, hitboxWidth: 800, hitboxHeight: 250, knockdown: true,
+                migrateBlockPushbackFrom: 1000);
 
             // Đòn trên không (HitLevel.High)
             dirty |= CreateOrMigrateMove(
@@ -111,8 +113,9 @@ namespace GamePK.EditorTools
                 RushAssetPath,
                 startup: 14, active: 4, recovery: 22,
                 damage: 800, hitstun: 0, hitstop: 11, pushback: 700,
-                hitLevel: HitLevel.Mid, blockstun: 16, blockHitstop: 9, blockPushback: 800,
+                hitLevel: HitLevel.Mid, blockstun: 16, blockHitstop: 9, blockPushback: 300,
                 hitboxX: 400, hitboxY: 700, hitboxWidth: 600, hitboxHeight: 500, knockdown: true,
+                migrateBlockPushbackFrom: 800,
                 forwardSpeed: 100, forwardStartTick: 3, forwardEndTick: 17);
 
             dirty |= CreateOrMigrateMove(
@@ -159,6 +162,7 @@ namespace GamePK.EditorTools
             int hitboxHeight,
             bool knockdown,
             int migratePushbackFrom = -1,
+            int migrateBlockPushbackFrom = -1,
             int invulnerableTicks = 0,
             int forwardSpeed = 0,
             int forwardStartTick = 0,
@@ -188,6 +192,13 @@ namespace GamePK.EditorTools
                     existing.Pushback = pushback;
                     modified = true;
                     Debug.Log($"[MoveAssetBuilder] Migrated Pushback {migratePushbackFrom} -> {pushback} on {assetPath}");
+                }
+
+                if (migrateBlockPushbackFrom > 0 && existing.BlockPushback == migrateBlockPushbackFrom)
+                {
+                    existing.BlockPushback = blockPushback;
+                    modified = true;
+                    Debug.Log($"[MoveAssetBuilder] Migrated BlockPushback {migrateBlockPushbackFrom} -> {blockPushback} on {assetPath}");
                 }
 
                 if (modified)

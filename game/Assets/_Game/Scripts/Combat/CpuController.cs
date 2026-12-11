@@ -4,6 +4,8 @@ namespace GamePK.Combat
 {
     public sealed class CpuController
     {
+        private const int PostBlockGuardDuration = 12;
+
         private readonly int _playerNumber;
         private CpuProfile _profile;
         private CpuRng _rng;
@@ -13,11 +15,16 @@ namespace GamePK.Combat
 
         private bool _pendingWakeup;
         private int _wakeupGuardTicks;
+        private bool _wasInBlockstun;
+        private bool _lastBlockWasCrouch;
+        private int _postBlockGuardTicks;
+        private bool _postBlockGuardCrouch;
 
         public int PlayerNumber => _playerNumber;
         public CpuProfile Profile => _profile;
         public uint RngState => _rng.State;
         public string CurrentStatus { get; private set; }
+        public bool IsGuardWaiting => _neutral.IsGuardWaiting;
 
         public CpuController(int playerNumber, CpuProfile profile, uint seed = 1u)
             : this(playerNumber, profile, new CpuRng(seed), new CpuObserver(), new CpuOffense(), new CpuNeutral())
@@ -54,7 +61,16 @@ namespace GamePK.Combat
             _neutral.Reset();
             _pendingWakeup = false;
             _wakeupGuardTicks = 0;
+            _wasInBlockstun = false;
+            _lastBlockWasCrouch = false;
+            _postBlockGuardTicks = 0;
+            _postBlockGuardCrouch = false;
             CurrentStatus = "IDLE";
+        }
+
+        internal void ForceGuardWait(int ticks)
+        {
+            _neutral.ForceGuardWait(ticks);
         }
 
         public CpuController Clone()
@@ -69,6 +85,10 @@ namespace GamePK.Combat
             {
                 _pendingWakeup = _pendingWakeup,
                 _wakeupGuardTicks = _wakeupGuardTicks,
+                _wasInBlockstun = _wasInBlockstun,
+                _lastBlockWasCrouch = _lastBlockWasCrouch,
+                _postBlockGuardTicks = _postBlockGuardTicks,
+                _postBlockGuardCrouch = _postBlockGuardCrouch,
                 CurrentStatus = CurrentStatus
             };
         }
@@ -140,6 +160,9 @@ namespace GamePK.Combat
 
             if (self.Action == FighterAction.Blockstun)
             {
+                _wasInBlockstun = true;
+                _lastBlockWasCrouch = self.IsCrouchBlocking;
+                _postBlockGuardTicks = 0;
                 CurrentStatus = "BLOCK";
                 if (_observer.OppAttackActive && _observer.OppAttackDecided && _observer.OppAttackWillBlock)
                 {
@@ -171,14 +194,38 @@ namespace GamePK.Combat
             if (_observer.PunishPending &&
                 _offense.TryDecidePunish(_observer, self, opp, forward, dist, out FrameInput punishInput, out string punishStatus))
             {
+                _wasInBlockstun = false;
+                _postBlockGuardTicks = 0;
                 CurrentStatus = punishStatus;
                 return punishInput;
             }
 
+            // Vừa hết Blockstun: rút một lần theo GuardAfterBlockChance để giữ đỡ thêm 12 tick.
+            if (_wasInBlockstun)
+            {
+                _wasInBlockstun = false;
+                if (_rng.RollPercent(_profile.GuardAfterBlockChance))
+                {
+                    _postBlockGuardTicks = PostBlockGuardDuration;
+                    _postBlockGuardCrouch = _lastBlockWasCrouch;
+                }
+            }
+
             if (CpuDefense.TryDecideAntiAir(_observer, self, opp, back, dist, out FrameInput antiAirInput, out string antiAirStatus))
             {
+                _postBlockGuardTicks = 0;
                 CurrentStatus = antiAirStatus;
                 return antiAirInput;
+            }
+
+            bool standGuardOverride = CpuDefense.ShouldSwitchGuardToStanding(_observer, self, opp, dist);
+
+            if (_postBlockGuardTicks > 0)
+            {
+                _postBlockGuardTicks--;
+                CurrentStatus = "GUARD";
+                bool crouch = _postBlockGuardCrouch && !standGuardOverride;
+                return new FrameInput(crouch ? (back | InputButtons.Down) : back);
             }
 
             if (CpuDefense.TryDecideBlockAttack(_observer, opp, back, dist, out FrameInput blockInput, out string blockStatus))
@@ -194,7 +241,7 @@ namespace GamePK.Combat
             }
 
             _offense.Reset();
-            FrameInput neutralInput = _neutral.Decide(self, selfProj, forward, back, dist, _profile, ref _rng, out string neutralStatus);
+            FrameInput neutralInput = _neutral.Decide(self, selfProj, forward, back, dist, standGuardOverride, _profile, ref _rng, out string neutralStatus);
             CurrentStatus = neutralStatus;
             return neutralInput;
         }

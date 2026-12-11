@@ -4,6 +4,33 @@ namespace GamePK.Combat
 {
     internal static class CpuDefense
     {
+        public static bool ShouldSwitchGuardToStanding(
+            CpuObserver observer,
+            FighterState self,
+            FighterState opp,
+            int dist)
+        {
+            if (observer.OppJumpActive && observer.OppJumpDecided && observer.OppJumpWillStandGuard)
+            {
+                bool movingToward = (opp.X < self.X && opp.VelX > 0) || (opp.X > self.X && opp.VelX < 0);
+                if (movingToward || dist <= 900)
+                {
+                    return true;
+                }
+            }
+
+            if (observer.OppAttackActive &&
+                observer.OppAttackDecided &&
+                observer.OppAttackWillBlock &&
+                opp.CurrentMove != null &&
+                opp.CurrentMove.HitLevel == HitLevel.High)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
         public static FrameInput DecideThrowTech(
             CpuObserver observer,
             FighterState self,

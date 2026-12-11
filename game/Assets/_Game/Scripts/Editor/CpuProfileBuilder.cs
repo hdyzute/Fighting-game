@@ -35,9 +35,26 @@ namespace GamePK.EditorTools
         private static bool CreateIfMissing(string assetPath, CpuProfile preset)
         {
             CpuProfileAsset existing = AssetDatabase.LoadAssetAtPath<CpuProfileAsset>(assetPath);
-            if (existing != null || File.Exists(assetPath))
+            if (existing != null)
             {
+                string fullPath = Path.GetFullPath(assetPath);
+                bool missingGuardFields = File.Exists(fullPath) && !File.ReadAllText(fullPath).Contains("GuardChance:");
+                if (missingGuardFields)
+                {
+                    existing.GuardChance = preset.GuardChance;
+                    existing.GuardAfterBlockChance = preset.GuardAfterBlockChance;
+                    EditorUtility.SetDirty(existing);
+                    Debug.Log($"[CpuProfileBuilder] Migrated GuardChance/GuardAfterBlockChance on {assetPath}");
+                    return true;
+                }
+
                 Debug.Log($"[CpuProfileBuilder] Skipped existing asset: {assetPath}");
+                return false;
+            }
+
+            if (File.Exists(assetPath))
+            {
+                Debug.Log($"[CpuProfileBuilder] Skipped existing file: {assetPath}");
                 return false;
             }
 
@@ -50,6 +67,8 @@ namespace GamePK.EditorTools
             asset.PunishChance = preset.PunishChance;
             asset.TechChance = preset.TechChance;
             asset.ComboDepth = preset.ComboDepth;
+            asset.GuardChance = preset.GuardChance;
+            asset.GuardAfterBlockChance = preset.GuardAfterBlockChance;
 
             AssetDatabase.CreateAsset(asset, assetPath);
             Debug.Log($"[CpuProfileBuilder] Created {assetPath}");

@@ -261,10 +261,11 @@ namespace GamePK.Tests.EditMode
 
         // Test 4
         [Test]
-        public void Blocking_100SpacedCrouchHeavies_HardBlocksAtLeast65_EasyBlocksAtMost45()
+        public void Blocking_100SpacedCrouchLights_HardBlocksAtLeast65_EasyBlocksAtMost45()
         {
-            int hardBlocks = CountBlocksAgainstCrouchHeavy(CpuProfile.Hard, attempts: 100, baseSeed: 3001u);
-            int easyBlocks = CountBlocksAgainstCrouchHeavy(CpuProfile.Easy, attempts: 100, baseSeed: 4001u);
+            int hardBlocks = CountBlocksAgainstCrouchLight(CpuProfile.Hard, attempts: 100, baseSeed: 3001u);
+            int easyBlocks = CountBlocksAgainstCrouchLight(CpuProfile.Easy, attempts: 100, baseSeed: 4001u);
+            TestContext.WriteLine($"[TASK-013 Test 4 CrouchLight] Hard={hardBlocks}/100, Easy={easyBlocks}/100");
 
             Assert.That(hardBlocks, Is.GreaterThanOrEqualTo(65), $"Hard blocked {hardBlocks}/100");
             Assert.That(easyBlocks, Is.LessThanOrEqualTo(45), $"Easy blocked {easyBlocks}/100");
@@ -285,9 +286,8 @@ namespace GamePK.Tests.EditMode
         [Test]
         public void Punish_50BlockedMinus8Sweeps_HardPunishesBeforeP1RecoversAtLeast30Times()
         {
-            // Giữ nguyên thông số chiêu trong asset, dùng BlockPushback = 350 trong MoveData dựng bằng code
-            // để đòn Ngồi Mạnh (-8) nằm trong tầm phạt sau khi đỡ.
-            MoveSet moves = CreateFullMoveSet(crouchHeavyBlockPushback: 350);
+            // Dùng đúng số thật của Ngồi Mạnh sau TASK-014 (BlockPushback = 400, -8 khi bị đỡ).
+            MoveSet moves = CreateFullMoveSet(crouchHeavyBlockPushback: 400);
             int punishCount = 0;
 
             for (int trial = 0; trial < 50; trial++)
@@ -530,7 +530,7 @@ namespace GamePK.Tests.EditMode
             Assert.That(sawMatchEnd, Is.True);
         }
 
-        private static int CountBlocksAgainstCrouchHeavy(CpuProfile profile, int attempts, uint baseSeed)
+        private static int CountBlocksAgainstCrouchLight(CpuProfile profile, int attempts, uint baseSeed)
         {
             MoveSet moves = CreateFullMoveSet();
             int blocked = 0;
@@ -539,13 +539,13 @@ namespace GamePK.Tests.EditMode
             {
                 Match match = CreateTrainingMatch(moves);
                 match.State.P1 = new FighterState(0, 0, true);
-                match.State.P2 = new FighterState(1000, 0, false);
+                match.State.P2 = new FighterState(800, 0, false);
                 CpuController cpu = new CpuController(2, profile, seed: baseSeed + (uint)(i * 131));
 
                 bool wasBlocked = false;
-                for (int t = 1; t <= 14; t++)
+                for (int t = 1; t <= 8; t++)
                 {
-                    FrameInput p1In = t == 1 ? new FrameInput(InputButtons.Down | InputButtons.Heavy) : new FrameInput(InputButtons.Down);
+                    FrameInput p1In = t == 1 ? new FrameInput(InputButtons.Down | InputButtons.Light) : new FrameInput(InputButtons.Down);
                     FrameInput p2In = cpu.ComputeInput(match.State);
                     match.Tick(p1In, p2In);
 

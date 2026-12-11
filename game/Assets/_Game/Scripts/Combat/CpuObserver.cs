@@ -23,6 +23,7 @@ namespace GamePK.Combat
         public int OppJumpTicks { get; private set; }
         public bool OppJumpDecided { get; private set; }
         public bool OppJumpWillAntiAir { get; private set; }
+        public bool OppJumpWillStandGuard { get; private set; }
 
         // Quan sát ném và gỡ ném
         public int OppThrowTicks { get; private set; }
@@ -55,6 +56,7 @@ namespace GamePK.Combat
             OppJumpTicks = 0;
             OppJumpDecided = false;
             OppJumpWillAntiAir = false;
+            OppJumpWillStandGuard = false;
 
             OppThrowTicks = 0;
             ThrowTechDecided = false;
@@ -86,6 +88,7 @@ namespace GamePK.Combat
                 OppJumpTicks = OppJumpTicks,
                 OppJumpDecided = OppJumpDecided,
                 OppJumpWillAntiAir = OppJumpWillAntiAir,
+                OppJumpWillStandGuard = OppJumpWillStandGuard,
                 OppThrowTicks = OppThrowTicks,
                 ThrowTechDecided = ThrowTechDecided,
                 ThrowTechWillPress = ThrowTechWillPress,
@@ -229,6 +232,7 @@ namespace GamePK.Combat
                     OppJumpTicks = 0;
                     OppJumpDecided = false;
                     OppJumpWillAntiAir = false;
+                    OppJumpWillStandGuard = false;
                 }
 
                 if (!inHitstop)
@@ -238,6 +242,7 @@ namespace GamePK.Combat
                     {
                         OppJumpDecided = true;
                         OppJumpWillAntiAir = rng.RollPercent(profile.AntiAirChance);
+                        OppJumpWillStandGuard = rng.RollPercent(profile.BlockChance);
                     }
                 }
             }
@@ -247,6 +252,7 @@ namespace GamePK.Combat
                 OppJumpTicks = 0;
                 OppJumpDecided = false;
                 OppJumpWillAntiAir = false;
+                OppJumpWillStandGuard = false;
             }
         }
 

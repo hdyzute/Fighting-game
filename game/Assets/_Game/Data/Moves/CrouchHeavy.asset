@@ -23,8 +23,18 @@ MonoBehaviour:
   HitLevel: 2
   Blockstun: 18
   BlockHitstop: 9
-  BlockPushback: 1000
+  BlockPushback: 400
   HitboxX: 550
   HitboxY: 0
   HitboxWidth: 800
   HitboxHeight: 250
+  InvulnerableTicks: 0
+  ForwardSpeed: 0
+  ForwardStartTick: 0
+  ForwardEndTick: 0
+  ProjectileSpawnTick: 0
+  ProjectileSpawnOffsetX: 0
+  ProjectileSpawnY: 0
+  ProjectileWidth: 0
+  ProjectileHeight: 0
+  ProjectileSpeed: 0

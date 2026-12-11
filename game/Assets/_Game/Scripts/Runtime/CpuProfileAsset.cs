@@ -14,6 +14,8 @@ namespace GamePK.Runtime
         [Range(0, 100)] public int PunishChance = 50;
         [Range(0, 100)] public int TechChance = 35;
         public int ComboDepth = 3;
+        [Range(0, 100)] public int GuardChance = 40;
+        [Range(0, 100)] public int GuardAfterBlockChance = 50;
 
         public CpuProfile ToProfileData()
         {
@@ -25,7 +27,9 @@ namespace GamePK.Runtime
                 AntiAirChance,
                 PunishChance,
                 TechChance,
-                ComboDepth);
+                ComboDepth,
+                GuardChance,
+                GuardAfterBlockChance);
         }
     }
 }
