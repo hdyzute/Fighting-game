@@ -94,11 +94,11 @@ Màn hình tiêu đề, menu, chọn nhân vật, tên nhân vật, chân dung, 
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 13 test ở mục 3
-- [ ] Giao diện dùng UI Toolkit; không còn thanh máu hay chữ K.O. bằng `OnGUI`; `DebugHud` tắt mặc định, F4 bật
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`, `MatchRunner.cs` không quá 250 dòng)
-- [ ] File âm thanh mới (nếu có) ghi trong `CREDITS.md`
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 13 test ở mục 3
+- [x] Giao diện dùng UI Toolkit; không còn thanh máu hay chữ K.O. bằng `OnGUI`; `DebugHud` tắt mặc định, F4 bật
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`, `MatchRunner.cs` không quá 250 dòng)
+- [x] File âm thanh mới (nếu có) ghi trong `CREDITS.md`
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Chơi trọn một trận 2/3 hiệp từ "ROUND 1" đến "PLAYER X WINS", rồi đấu lại được
 - [ ] **(chủ dự án)** Thanh máu có vệt sát thương co dần; đồng hồ đỏ dưới 10 giây; dấu hiệp thắng sáng đúng
 - [ ] **(chủ dự án)** Để hết giờ một hiệp: hiện "TIME", người nhiều máu hơn thắng
@@ -108,11 +108,37 @@ Màn hình tiêu đề, menu, chọn nhân vật, tên nhân vật, chân dung, 
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng các file tài liệu Claude cập nhật (`af5cecd`: `KE_HOACH.md`, `docs/tasks/TASK-006.md`, `docs/tasks/TASK-007.md`).
+- **Luật trận (`GamePK.Combat`, commit `a8851d6`):**
+  - Thêm `MatchRules` (`Versus`: 2 hiệp thắng, 5940 tick, Intro 90, RoundEnd 120, RematchDelay 60; `Training`: 1/0/0/0/0) và `MatchPhase` (`Intro`, `Fighting`, `RoundEnd`, `MatchEnd`).
+  - Cập nhật `MatchState`: thêm `Phase`, `RoundNumber`, `P1RoundWins`, `P2RoundWins`, `TimerTicks`, `PhaseTick`, `MatchWinner`; đổi tên `IsOver` → `IsRoundOver`, `Winner` → `RoundWinner`; cập nhật `Clone()` và sửa các test cũ (`CombatAttackTests`, `BlockingTests`) theo tên mới.
+  - Thêm 5 sự kiện mới vào `CombatEventType` (`RoundStart`, `Fight`, `TimeOver`, `RoundWon`, `MatchWon`) và trường `RoundNumber` vào `CombatEvent`.
+  - Cập nhật `Match` hỗ trợ đầy đủ vòng đời `Intro` → `Fighting` (đồng hồ không giảm trong hitstop) → `RoundEnd` (K.O. / Double K.O. / TimeOver, chờ 120 tick sau khi người thua chạm đất hoặc ngay lúc hết giờ, sang hiệp mới giữ số hiệp thắng và lịch sử phím) → `MatchEnd` (chờ 60 tick rồi nhận phím Nhẹ/Vừa/Mạnh `WasPressed` để đấu lại hiệp 1, 0–0, `Intro`). Constructor mặc định `new Match()` và `new Match(p1, p2)` vẫn dùng `MatchRules.Training`.
+  - Thêm 13 test EditMode trong `game/Assets/_Game/Tests/EditMode/RoundAndMatchRulesTests.cs` phủ đủ 13 mục yêu cầu.
+- **Giao diện trận đấu UI Toolkit & âm thanh (`GamePK.Runtime` / `GamePK.EditorTools`, commit `20d3724`):**
+  - Tạo `MatchHud.uxml`, `MatchHud.uss`, `MatchHudTheme.tss`, `MatchHud.cs` và tạo `MatchHudPanelSettings.asset` + gắn `UIDocument` vào `Arena.unity` bằng `ArenaSceneBuilder.Build` (exit code 0, không có cảnh báo biên dịch).
+  - Thanh máu đối xứng qua đồng hồ, rút về phía mép ngoài màn hình, có vệt sát thương trắng/đỏ giữ 0,5 giây rồi co dần, nhấp nháy đỏ khi dưới 25% máu; nhãn `P1`/`P2` cạnh thanh máu; 2 chấm dấu hiệp thắng dưới mỗi thanh máu; đồng hồ làm tròn lên (đỏ dưới 10 giây, `∞` ở `Training`); thông báo giữa màn hình phóng to rồi nhỏ lại (`ROUND 1`/`ROUND 2`/`FINAL ROUND`, `FIGHT!`, `K.O.`/`DOUBLE K.O.`/`TIME`, `PLAYER 1 WINS`/`PLAYER 2 WINS`/`DRAW` kèm `Press J or 1 to rematch`, chỉ dùng tiếng Anh không dấu).
+  - Xóa thanh máu và chữ K.O. khỏi `DebugHud.cs`; `DebugHud` tắt mặc định, bật/tắt bằng **F4**; **F5** đặt lại cả trận về hiệp 1; `MatchRunner` dùng `MatchRules.Versus`.
+  - Tích hợp 7 file âm thanh thông báo CC0 từ gói *Voiceover Pack: Fighter* của Kenney (`round_1.ogg`, `round_2.ogg`, `final_round.ogg`, `fight.ogg`, `time.ogg`, `winner.ogg`, `tie.ogg`) qua Git LFS (tổng 24 file `.ogg` trong LFS), gắn vào `CombatAudio` (kênh `AudioSource` riêng không bị biến pitch) và ghi đầy đủ vào `game/Assets/_Game/Art/Audio/CREDITS.md`.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** — exit code `0`, 82/82 test đạt (69 test cũ + 13 test mới trong `RoundAndMatchRulesTests.cs`).
+- Giao diện UI Toolkit & `DebugHud`: **Đạt** — `Arena.unity` dùng `UIDocument` + `MatchHudPanelSettings.asset` + `MatchHud.uxml` + `MatchHud.uss`; `DebugHud.cs` không còn vẽ thanh máu hay K.O. (`0` tham chiếu `DrawHealth`/`DrawKo`/`K.O.`), mặc định `_visible = false`, F4 bật/tắt.
+- Các luật kỹ thuật cũ: **Đạt** — `Combat/` có `0` tham chiếu `UnityEngine`, `0` `float`/`double` ngoài `TickClock.cs`, `0` `public set` ở `MatchState`/`FighterState`; toàn dự án có `0` `UnityEngine.Input.` cũ, `0` `TrailRenderer`, `0` `Rigidbody`; `MatchRunner.cs` dài **237 dòng** (<= 250 dòng).
+- File âm thanh mới ghi trong `CREDITS.md`: **Đạt** — 7 file từ Kenney *Voiceover Pack: Fighter* (CC0 1.0) đã ghi đầy đủ nguồn, giấy phép và danh sách file trong `game/Assets/_Game/Art/Audio/CREDITS.md`.
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt**.
+- 3 mục **(chủ dự án)**: chưa đánh dấu, chờ chủ dự án chơi thử.
 
 **Exit code và số test:**
+- `ArenaSceneBuilder.Build`: Exit code `0` (`0` `error CS`, `0` `warning CS`).
+- EditMode Tests: Exit code `0` — **82/82 passed, 0 failed**.
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Phát hiện và đã sửa ngay trong quá trình test lỗi thứ tự kiểm tra `if (State.Phase == MatchPhase.RoundEnd || State.IsRoundOver)` đứng trước `MatchPhase.MatchEnd` trong `Match.Tick` (vì `IsRoundOver` vẫn `true` khi sang `MatchEnd`), giúp Test 7 (rematch) đạt 100%.
+- Đề xuất build lại file `Builds/GamePK.exe` để chủ dự án chơi thử trọn bộ TASK-006 + TASK-007 (chưa tự build vì không nằm trong "Việc cần làm").
