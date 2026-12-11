@@ -1,6 +1,6 @@
 # TASK-006: Đỡ đòn, đòn cao/giữa/thấp
 
-Giai đoạn 2 (phần 3/6). Trạng thái: **chờ làm**.
+Giai đoạn 2 (phần 3/6). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -187,3 +187,27 @@ nothing to commit, working tree clean
 **Vấn đề hoặc đề xuất:**
 - Không có lỗi biên dịch hay lỗi test nào; toàn bộ 69/69 test đạt ngay lần chạy đầu.
 - Ghi chú: trong `SwordVisual.cs`, khi kiếm ở giai đoạn Recovery bắt đầu thu ngược về tư thế thủ, vệt chém giữ nguyên cung 150° đã vẽ và mờ dần trong 4 tick thay vì vẽ gập ngược lại — giúp cung chém luôn mượt và gọn mắt.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 3 mục chủ dự án chơi thử.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Mục 0: 3 commit, vệt chém, tách `MatchRunner` | Đạt. `MatchRunner.cs` hiện 244 dòng (báo cáo ghi 208 là số sau commit tách; commit đỡ đòn thêm lại một ít, vẫn dưới 250) |
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 69/69, 0 lỗi, 0 cảnh báo |
+| 4 trường mới trong 3 file đòn | Đạt: Nhẹ 10/5/500, Vừa 14/7/700, Mạnh 17/9/1000, cả 3 là `Mid`; trường cũ không đổi |
+| Luật kỹ thuật cũ | Đạt |
+| Âm thanh đỡ trong `CREDITS.md` | Đạt: 3 file `impactMetal_light`, Git LFS đủ 17 file |
+| `git status` sạch | Đạt |
+
+**Đã đối chiếu code:**
+- **Vệt chém:** điểm chèn xoay quanh tâm kiếm theo góc nội suy (không nội suy thẳng), bước tối đa 8°, bộ đệm 32 cặp cấp sẵn. Cung 150° có khoảng 19 cặp điểm thay vì 4.
+- **Quyết định đỡ** dùng trạng thái của người bị đánh **trước** khi áp kết quả, nên đổi đòn vẫn công bằng.
+- Chỉ `Standing`, `Crouching` (có giữ lùi) hoặc `Blockstun` mới đỡ được. Độ cao xét đúng: `Low` cần ngồi, `High` cần đứng.
+- Trong `Blockstun`, tư thế ngồi/đứng cập nhật mỗi tick theo phím; hurtbox theo tư thế.
+- Test lợi thế khi bị đỡ khẳng định đúng +1 / −2 / −6.
+
+**Ghi chú nhỏ:** báo cáo nên ghi số đo ở thời điểm viết báo cáo (ví dụ số dòng `MatchRunner.cs`), không lấy số của một commit giữa chừng.

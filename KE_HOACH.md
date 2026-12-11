@@ -1,6 +1,6 @@
 # Kế hoạch game đối kháng (tên tạm: GamePK)
 
-Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). TASK-004, 005 đạt (hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). Việc hiện tại: [TASK-006](docs/tasks/TASK-006.md) đỡ đòn. Còn lại giai đoạn 2: 007 hiệp đấu, 008 đòn ngồi/nhảy và combo, 009 ném.
+Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). TASK-004 đến 006 đạt (hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). Việc hiện tại: [TASK-007](docs/tasks/TASK-007.md) hiệp đấu và giao diện. Còn lại giai đoạn 2: 008 đòn ngồi/nhảy và combo, 009 ném.
 
 ## 1. Game sẽ làm gì
 
