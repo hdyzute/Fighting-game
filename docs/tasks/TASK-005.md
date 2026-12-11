@@ -86,11 +86,11 @@ Shader vệt chém có mặt nạ (bước 5), model, animation, đỡ đòn, hi
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ test ở mục 4
-- [ ] Hiệu ứng không làm thay đổi logic: không file nào trong `Combat/` tham chiếu phần hiển thị
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ)
-- [ ] File âm thanh có nguồn và giấy phép trong `CREDITS.md`
-- [ ] `git status` sạch ngay trước khi viết báo cáo
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ test ở mục 4
+- [x] Hiệu ứng không làm thay đổi logic: không file nào trong `Combat/` tham chiếu phần hiển thị
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ)
+- [x] File âm thanh có nguồn và giấy phép trong `CREDITS.md`
+- [x] `git status` sạch ngay trước khi viết báo cáo
 - [ ] **(chủ dự án)** Mở video cú đấm và video kiếm cạnh game. Cú trúng của mình có đủ 5 lớp: chớp, tiếng, tia lửa, văng lùi, rung + đứng hình
 - [ ] **(chủ dự án)** Nhìn vào là phân biệt được đòn nhẹ, vừa, mạnh mà không cần xem thanh máu
 - [ ] **(chủ dự án)** Kiếm vung có vệt chém mờ dần ở đuôi; thấy được kiếm kéo ra sau trước khi chém
@@ -102,11 +102,57 @@ Shader vệt chém có mặt nạ (bước 5), model, animation, đỡ đòn, hi
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (`707d443`):** Commit riêng 4 file tài liệu (`KE_HOACH.md`, `docs/HIEU_UNG.md`, `docs/tasks/TASK-004.md`, `docs/tasks/TASK-005.md`) trước khi sửa code.
+- **Mục 1–2 (`GamePK.Combat`, commit `943804a`):**
+  - Thêm `AttackStrength` (`None`, `Light`, `Medium`, `Heavy`), `CombatEventType` (`AttackStarted`, `Hit`, `KO`, `JumpStarted`, `Landed`), `CombatEvent` (readonly struct), và `Match.Events` (danh sách chỉ đọc xóa đầu mỗi lần `Tick`, không nằm trong `MatchState`, không phát sự kiện trong lúc hitstop).
+  - Thêm `Box.TryGetIntersectionCenter` tính điểm trúng là tâm phần giao nhau giữa hitbox và hurtbox (chia nguyên).
+  - Thêm `KoHitstop = 40`, `KoLaunchVelX = 70`, `KoLaunchVelY = 140` vào `CombatConfig`, thêm `KoLaunched`, `KnockedDown` vào `FighterAction` và `CurrentMoveStrength` (`internal set`) vào `FighterState`.
+  - Cập nhật `HitResolver` và `Match`: đòn kết liễu đứng hình 40 tick rồi hất văng người thua (`KoLaunched`) rơi theo trọng lực trong giới hạn sàn đến khi chạm đất (`KnockedDown` + phát `Landed`), người thắng đứng yên không nhận input; phát đủ `AttackStarted`, `Hit`, `KO`, `JumpStarted`, `Landed`.
+- **Mục 3 (`GamePK.Runtime` & `GamePK.Editor`):**
+  - Thêm `FeelSettings` (`ScriptableObject`) và `FeelSettingsBuilder.Build` tạo `Assets/_Game/Data/FeelSettings.asset` đúng thông số mục 6 của `docs/HIEU_UNG.md` (không ghi đè file đã có).
+  - Tách các component hiển thị riêng:
+    - `HitEffects`: dùng pool cố định (120 tia lửa cộng sáng hình nón 60°, 12 vòng sáng loé 0,08 giây, 48 hạt bụi cho nhảy/đáp/K.O. đáp đất) — không `Instantiate`/`Destroy` mỗi cú đánh.
+    - `CameraShake`: rung ngẫu nhiên tắt dần đúng theo thời gian hitstop bằng offset riêng không làm hỏng camera theo dõi; **F2** bật/tắt.
+    - `SwordVisual` + `SwordTrail`: kiếm que dài 0,9 m tính góc thuần theo `Action`/`CurrentMove`/`ActionTick` (Startup kéo về sau, Active vung cung 150°, Recovery theo đà về thủ), tự dựng `Mesh` dải tam giác từ 8 cặp điểm (mũi & 25% chuôi, không dùng `TrailRenderer`), mờ dần 0 → 0,9, hiện trong các tick active + 4 tick sau, màu xanh/đỏ theo người chơi, bề dày 100% / 130% / 170%. Thay cho "tay đánh" cũ, vẫn giữ khung **F1**.
+    - `CombatAudio`: xoay vòng 2–3 mẫu mỗi loại với pitch ngẫu nhiên 0,95–1,05, im lặng an toàn nếu thiếu clip. Tải 14 file `.ogg` CC0 chính chủ từ Kenney (`Impact Sounds` & `RPG Audio`, lưu qua Git LFS) vào `Assets/_Game/Art/Audio/` kèm `CREDITS.md`.
+    - `MatchRunner`: đọc `Match.Events` sau mỗi `Match.Tick`, điều phối toàn bộ hiệu ứng + bẹp/giãn (squash & stretch) + K.O. chậm ×0,3 trong 1 giây thực sau hitstop + phím **F3** chậm ×0,25.
+  - Cập nhật `ArenaSceneBuilder.Build` tạo material hiệu ứng, nối `FeelSettings`, `HitEffects`, `CameraShake`, `CombatAudio`, 14 file âm thanh và `SwordTrail.mat` vào `Arena.unity`.
+- **Mục 4 (`GamePK.Tests.EditMode`):**
+  - Sửa test K.O. cũ trong `CombatAttackTests.cs` theo thiết kế mới (người thắng đứng yên, người thua bị hất văng).
+  - Thêm `CombatEventTests.cs` gồm 7 test mới phủ đủ các mục 1–6 và 8 ở mục 4.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** — exit code `0`, 54/54 test đạt (47 cũ gồm test K.O. đã sửa + 7 mới), `Logs/test.log` không có `error CS`.
+- Hiệu ứng không làm thay đổi logic: **Đạt** — `Combat/` không tham chiếu `GamePK.Runtime` hay bất kỳ lớp hiển thị nào.
+- Các luật kỹ thuật cũ: **Đạt** — `Combat/` không có `UnityEngine`, không có `float`, không có `double` ngoài `TickClock.cs`, không có `set` công khai; `Runtime/` không dùng `UnityEngine.Input.` và không dùng `TrailRenderer`.
+- File âm thanh có nguồn và giấy phép trong `CREDITS.md`: **Đạt** — 14 file `.ogg` CC0 từ Kenney (`Impact Sounds`, `RPG Audio`), đã ghi nguồn + giấy phép CC0 1.0 đầy đủ trong `game/Assets/_Game/Art/Audio/CREDITS.md` và đi qua Git LFS (14/14).
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (dán nguyên văn bên dưới).
+- 5 mục **(chủ dự án)**: **Chưa kiểm tra** (dành cho chủ dự án chơi thử).
 
 **Exit code và số test:**
+- `ArenaSceneBuilder.Build` (kèm `MoveAssetBuilder.Build` + `FeelSettingsBuilder.Build`): Exit code `0`, không có `error CS`.
+- Test EditMode: Exit code `0`, tổng `54` test (`54` passed, `0` failed, `0` skipped):
+  - `TickClockTests` (5) — đạt tất cả.
+  - `MatchTests` (2) — đạt tất cả.
+  - `MovementTests` (10) — đạt tất cả.
+  - `JumpCrouchAndInputHistoryTests` (14) — đạt tất cả.
+  - `CombatAttackTests` (16, gồm test K.O. đã sửa `KO_DefenderAt300HealthHitByLight_SetsIsOverWinnerP1_WinnerFreezesAndLoserLaunches`) — đạt tất cả.
+  - `CombatEventTests` (7):
+    1. `LightHit_EmitsSingleHitEventWithLightStrengthAndExactOverlapCenter`
+    2. `TradeHit_EmitsTwoHitEventsInSameTick`
+    3. `DuringSevenTicksOfHitstop_NoEventsAreEmitted`
+    4. `AttackStarted_EmittedOnlyOnFirstTickOfAttack`
+    5. `SingleJump_EmitsJumpStartedOnceAndLandedOnce`
+    6. `KO_EmitsKOEvent_40TickHitstop_ThenLaunchesLoser_ThenKnockedDownWithLandedEvent`
+    7. `Deterministic600TicksWithEvents_Seed12345_ProducesIdenticalEventsEveryTick`
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Không có lỗi biên dịch hay lỗi test nào; toàn bộ 54/54 test đạt ngay lần chạy đầu.
+- Tất cả 14 file âm thanh CC0 Kenney đã được đưa vào Git LFS (`.gitattributes` có `*.ogg`) và gán sẵn vào `CombatAudio` trong `Arena.unity`.
+- Ghi chú: `FeelSettings.asset` đã có đủ thông số từ bảng mục 6 của `HIEU_UNG.md`; chủ dự án có thể chỉnh trực tiếp trong Inspector mà không sợ bị `FeelSettingsBuilder.Build` ghi đè.
