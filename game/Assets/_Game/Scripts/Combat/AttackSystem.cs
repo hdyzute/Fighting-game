@@ -94,6 +94,59 @@ namespace GamePK.Combat
             fighter.ActionTick++;
         }
 
+        internal static bool TryChainCancel(
+            ref FighterState fighter,
+            int playerNumber,
+            FrameInput input,
+            InputHistory history,
+            MoveSet moveSet,
+            int currentTick,
+            int eventTick,
+            List<CombatEvent> events)
+        {
+            if (fighter.Action != FighterAction.Attacking ||
+                fighter.CurrentAttackStance == AttackStance.Airborne ||
+                !fighter.HasHitCurrentMove ||
+                fighter.ChainCancelTicksRemaining <= 0)
+            {
+                return false;
+            }
+
+            if (history != null && moveSet != null)
+            {
+                bool holdingDown = input.VerticalDirection < 0;
+                AttackStance nextStance = holdingDown ? AttackStance.Crouching : AttackStance.Standing;
+                int earliestTick = fighter.LastContactTick - MoveConfig.InputBufferTicks;
+                if (earliestTick < 0)
+                {
+                    earliestTick = 0;
+                }
+
+                int searchTicks = currentTick - earliestTick + 1;
+                if (searchTicks > 0)
+                {
+                    AttackStrength currentStrength = fighter.CurrentMoveStrength;
+                    MoveData heavy = holdingDown ? moveSet.CrouchHeavy : moveSet.Heavy;
+                    MoveData medium = holdingDown ? moveSet.CrouchMedium : moveSet.Medium;
+
+                    if ((currentStrength == AttackStrength.Light || currentStrength == AttackStrength.Medium) &&
+                        TryStartMoveInWindow(ref fighter, playerNumber, history, heavy, InputButtons.Heavy, AttackStrength.Heavy, nextStance, earliestTick, searchTicks, currentTick, eventTick, events))
+                    {
+                        return true;
+                    }
+
+                    if (currentStrength == AttackStrength.Light &&
+                        TryStartMoveInWindow(ref fighter, playerNumber, history, medium, InputButtons.Medium, AttackStrength.Medium, nextStance, earliestTick, searchTicks, currentTick, eventTick, events))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            fighter.ChainCancelTicksRemaining--;
+            return false;
+        }
+
         internal static bool AdvanceAttack(ref FighterState fighter)
         {
             if (fighter.CurrentAttackStance == AttackStance.Airborne)
@@ -121,6 +174,8 @@ namespace GamePK.Combat
                 fighter.CurrentMoveStrength = AttackStrength.None;
                 fighter.CurrentAttackStance = AttackStance.Standing;
                 fighter.HasHitCurrentMove = false;
+                fighter.LastContactTick = -1;
+                fighter.ChainCancelTicksRemaining = 0;
                 fighter.VelX = 0;
                 fighter.VelY = 0;
                 return false;
@@ -271,13 +326,42 @@ namespace GamePK.Combat
             int eventTick,
             List<CombatEvent> events)
         {
+            return TryStartMoveInWindow(
+                ref fighter,
+                playerNumber,
+                history,
+                move,
+                button,
+                strength,
+                stance,
+                earliestTick: 0,
+                searchTicks: MoveConfig.InputBufferTicks,
+                currentTick: currentTick,
+                eventTick: eventTick,
+                events: events);
+        }
+
+        private static bool TryStartMoveInWindow(
+            ref FighterState fighter,
+            int playerNumber,
+            InputHistory history,
+            MoveData move,
+            InputButtons button,
+            AttackStrength strength,
+            AttackStance stance,
+            int earliestTick,
+            int searchTicks,
+            int currentTick,
+            int eventTick,
+            List<CombatEvent> events)
+        {
             if (move == null)
             {
                 return false;
             }
 
-            int pressTick = history.FindLatestPressTick(button, MoveConfig.InputBufferTicks, currentTick);
-            if (pressTick < 0 || pressTick <= fighter.LastConsumedAttackTick)
+            int pressTick = history.FindLatestPressTick(button, searchTicks, currentTick);
+            if (pressTick < earliestTick || pressTick <= fighter.LastConsumedAttackTick)
             {
                 return false;
             }
@@ -288,6 +372,8 @@ namespace GamePK.Combat
             fighter.CurrentMoveStrength = strength;
             fighter.CurrentAttackStance = stance;
             fighter.HasHitCurrentMove = false;
+            fighter.LastContactTick = -1;
+            fighter.ChainCancelTicksRemaining = 0;
             fighter.LastConsumedAttackTick = pressTick;
 
             if (stance != AttackStance.Airborne)

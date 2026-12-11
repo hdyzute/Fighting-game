@@ -426,7 +426,7 @@ namespace GamePK.Tests.EditMode
         {
             MoveSet moves = CreateNineMoveSet();
 
-            // P2 đứng ở X = 0 quay trái; P1 ở X = +300, Y = 600, quay phải, tick active đầu của Không Vừa.
+            // P2 đứng ở X = 0 quay trái; P1 ở X = +300, Y = 900, quay phải, tick active đầu của Không Vừa.
             // P2 giữ trái (ra xa P1) -> đỡ được!
             Match blockMatch = CreateTrainingMatch(moves);
             SetupCrossUpScenario(blockMatch, moves.AirMedium);

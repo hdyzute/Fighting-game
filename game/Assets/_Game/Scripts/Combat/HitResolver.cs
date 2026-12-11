@@ -128,10 +128,12 @@ namespace GamePK.Combat
             FighterState p2Before = p2;
 
             int maxHitstop = 0;
+            int contactTick = eventTick - 1;
 
             if (p1TouchesP2 && p1Move != null)
             {
                 p1.HasHitCurrentMove = true;
+                MarkContactForChainCancel(ref p1, contactTick);
                 int awayDir = ComputeAwayDirection(p1Before.X, p2Before.X, p1Before.FacingRight);
                 if (TryResolveBlock(p2Before, p2Input, p1Before.X, p1Move.HitLevel, out bool crouchBlock))
                 {
@@ -156,6 +158,7 @@ namespace GamePK.Combat
             if (p2TouchesP1 && p2Move != null)
             {
                 p2.HasHitCurrentMove = true;
+                MarkContactForChainCancel(ref p2, contactTick);
                 int awayDir = ComputeAwayDirection(p2Before.X, p1Before.X, p2Before.FacingRight);
                 if (TryResolveBlock(p1Before, p1Input, p2Before.X, p2Move.HitLevel, out bool crouchBlock))
                 {
@@ -289,18 +292,37 @@ namespace GamePK.Combat
             return defender.FacingRight ? -1 : 1;
         }
 
+        private static void MarkContactForChainCancel(ref FighterState attacker, int contactTick)
+        {
+            attacker.LastContactTick = contactTick;
+            if (attacker.CurrentAttackStance != AttackStance.Airborne &&
+                (attacker.CurrentMoveStrength == AttackStrength.Light ||
+                 attacker.CurrentMoveStrength == AttackStrength.Medium))
+            {
+                attacker.ChainCancelTicksRemaining = CombatConfig.ChainCancelWindowTicks;
+            }
+            else
+            {
+                attacker.ChainCancelTicksRemaining = 0;
+            }
+        }
+
         private static void ApplyBlock(ref FighterState defender, MoveData move, int awayDir, bool isCrouchBlock)
         {
             defender.Action = FighterAction.Blockstun;
             defender.ActionTick = 0;
             defender.BlockstunDuration = move.Blockstun;
             defender.IsCrouchBlocking = isCrouchBlock;
+            defender.ComboCount = 0;
+            defender.ComboDamage = 0;
             defender.HitstunDuration = 0;
             defender.KnockdownDuration = 0;
             defender.CurrentMove = null;
             defender.CurrentMoveStrength = AttackStrength.None;
             defender.CurrentAttackStance = AttackStance.Standing;
             defender.HasHitCurrentMove = false;
+            defender.LastContactTick = -1;
+            defender.ChainCancelTicksRemaining = 0;
             defender.WasHitInCurrentHitstop = false;
             defender.WasBlockedInCurrentHitstop = true;
             defender.PendingJumpVelX = 0;
@@ -312,7 +334,24 @@ namespace GamePK.Combat
 
         private static void ApplyHit(ref FighterState defender, MoveData move, int awayDir)
         {
-            int newHealth = defender.Health - move.Damage;
+            bool continuingCombo = defender.Health > 0 &&
+                                   (defender.Action == FighterAction.Hitstun ||
+                                    defender.Action == FighterAction.AirHitstun ||
+                                    defender.Action == FighterAction.KnockedDown);
+            if (continuingCombo)
+            {
+                defender.ComboCount++;
+            }
+            else
+            {
+                defender.ComboCount = 1;
+                defender.ComboDamage = 0;
+            }
+
+            int finalDamage = ComboScaling.ScaleDamage(move.Damage, defender.ComboCount);
+            defender.ComboDamage += finalDamage;
+
+            int newHealth = defender.Health - finalDamage;
             defender.Health = newHealth > 0 ? newHealth : 0;
             bool isAirborne = AttackSystem.IsAirborneState(defender) || defender.Y > 0;
 
@@ -321,6 +360,8 @@ namespace GamePK.Combat
             defender.CurrentAttackStance = AttackStance.Standing;
             defender.HasHitCurrentMove = false;
             defender.HasUsedAirAttack = false;
+            defender.LastContactTick = -1;
+            defender.ChainCancelTicksRemaining = 0;
             defender.WasHitInCurrentHitstop = true;
             defender.WasBlockedInCurrentHitstop = false;
             defender.IsCrouchBlocking = false;
@@ -393,6 +434,8 @@ namespace GamePK.Combat
             loser.CurrentAttackStance = AttackStance.Standing;
             loser.HasHitCurrentMove = false;
             loser.HasUsedAirAttack = false;
+            loser.LastContactTick = -1;
+            loser.ChainCancelTicksRemaining = 0;
             loser.HitstunDuration = 0;
             loser.BlockstunDuration = 0;
             loser.KnockdownDuration = 0;

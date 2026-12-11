@@ -14,5 +14,6 @@ namespace GamePK.Combat
         public const int KoLaunchVelX = 70;
         public const int KoLaunchVelY = 140;
         public const int KnockdownTicks = 50;
+        public const int ChainCancelWindowTicks = 8;
     }
 }

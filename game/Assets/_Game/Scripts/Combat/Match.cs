@@ -188,6 +188,11 @@ namespace GamePK.Combat
                     return;
 
                 case FighterAction.Attacking:
+                    if (AttackSystem.TryChainCancel(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, _events))
+                    {
+                        return;
+                    }
+
                     if (!AttackSystem.AdvanceAttack(ref fighter))
                     {
                         UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);

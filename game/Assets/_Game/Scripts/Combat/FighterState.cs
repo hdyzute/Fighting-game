@@ -18,12 +18,16 @@ namespace GamePK.Combat
         public bool WasHitInCurrentHitstop { get; internal set; }
         public bool WasBlockedInCurrentHitstop { get; internal set; }
         public bool IsCrouchBlocking { get; internal set; }
+        public int ComboCount { get; internal set; }
+        public int ComboDamage { get; internal set; }
 
         internal int PendingJumpVelX { get; set; }
         internal int HitstunDuration { get; set; }
         internal int BlockstunDuration { get; set; }
         internal int KnockdownDuration { get; set; }
         internal int LastConsumedAttackTick { get; set; }
+        internal int LastContactTick { get; set; }
+        internal int ChainCancelTicksRemaining { get; set; }
         internal int PushbackTicksRemaining { get; set; }
         internal int PushbackPerTick { get; set; }
         internal int PushbackFirstTickExtra { get; set; }
@@ -47,11 +51,15 @@ namespace GamePK.Combat
             WasHitInCurrentHitstop = false;
             WasBlockedInCurrentHitstop = false;
             IsCrouchBlocking = false;
+            ComboCount = 0;
+            ComboDamage = 0;
             PendingJumpVelX = 0;
             HitstunDuration = 0;
             BlockstunDuration = 0;
             KnockdownDuration = 0;
             LastConsumedAttackTick = -1;
+            LastContactTick = -1;
+            ChainCancelTicksRemaining = 0;
             PushbackTicksRemaining = 0;
             PushbackPerTick = 0;
             PushbackFirstTickExtra = 0;
