@@ -1,6 +1,6 @@
 # TASK-007: Hiệp đấu, đồng hồ, giao diện trận đấu
 
-Giai đoạn 2 (phần 4/6). Trạng thái: **chờ làm**.
+Giai đoạn 2 (phần 4/6). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -142,3 +142,30 @@ nothing to commit, working tree clean
 **Vấn đề hoặc đề xuất:**
 - Phát hiện và đã sửa ngay trong quá trình test lỗi thứ tự kiểm tra `if (State.Phase == MatchPhase.RoundEnd || State.IsRoundOver)` đứng trước `MatchPhase.MatchEnd` trong `Match.Tick` (vì `IsRoundOver` vẫn `true` khi sang `MatchEnd`), giúp Test 7 (rematch) đạt 100%.
 - Đề xuất build lại file `Builds/GamePK.exe` để chủ dự án chơi thử trọn bộ TASK-006 + TASK-007 (chưa tự build vì không nằm trong "Việc cần làm").
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 3 mục chủ dự án chơi thử.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 82/82 (69 cũ + 13 mới), 0 lỗi, 0 cảnh báo |
+| UI Toolkit, bỏ `OnGUI`, F4 bật `DebugHud` | Đạt: chỉ còn `DebugHud` dùng `OnGUI`, tắt mặc định |
+| Luật kỹ thuật cũ | Đạt; `MatchRunner.cs` 237 dòng |
+| Âm thanh mới trong `CREDITS.md` | Đạt: 7 câu từ Kenney *Voiceover Pack: Fighter* (CC0), Git LFS 24 file |
+| `git status` sạch | Đạt |
+
+**Đã đối chiếu code:**
+- `new Match()` mặc định dùng `Training`, nên 69 test cũ chỉ phải đổi tên trường, không phải đổi giá trị.
+- Đồng hồ không giảm trong hitstop, vì nhánh hitstop thoát trước khi xét giai đoạn.
+- `RoundEnd` đợi người thua chạm đất rồi mới đếm 120 tick.
+- Bấm tấn công trong `Intro` không bị "nhớ" sang `Fighting`.
+- Thanh máu rút về mép ngoài (P2 dùng `row-reverse`). Đồng hồ làm tròn lên, đỏ từ 9 giây. `FINAL ROUND` hiện khi tỉ số 1–1.
+- Anti tự phát hiện và sửa lỗi thứ tự kiểm tra `RoundEnd`/`MatchEnd` (làm hỏng đấu lại) nhờ test 7. Tốt.
+
+**Chuyển sang TASK-008:**
+1. `Match.cs` đã lên 760 dòng: tách phần luật hiệp ra file riêng.
+2. Lỗi cũ từ TASK-005, nay rộng hơn: hết hiệp khi một người đang nhảy hoặc đang ra đòn thì người đó đứng hình giữa không trung suốt `RoundEnd`.
+3. Chưa có lệnh build `GamePK.exe`: thêm script build để mỗi phiếu đều có bản chơi thử mới.
