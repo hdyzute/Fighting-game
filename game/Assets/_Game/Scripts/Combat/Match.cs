@@ -113,8 +113,8 @@ namespace GamePK.Combat
             }
 
             // 4. Cập nhật Action (đòn đánh, ném, hitstun, blockstun, ngã, di chuyển).
-            UpdateActionAndVelocity(ref p1, 1, p2StartX, p1Input, p1History, _p1Moves, currentTick, eventTick);
-            UpdateActionAndVelocity(ref p2, 2, p1StartX, p2Input, p2History, _p2Moves, currentTick, eventTick);
+            FighterUpdate.UpdateActionAndVelocity(ref p1, 1, p2StartX, p1Input, p1History, _p1Moves, currentTick, eventTick, _events);
+            FighterUpdate.UpdateActionAndVelocity(ref p2, 2, p1StartX, p2Input, p2History, _p2Moves, currentTick, eventTick, _events);
 
             int p1PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p1);
             int p2PushbackDelta = AttackSystem.ConsumePushbackDelta(ref p2);
@@ -123,8 +123,8 @@ namespace GamePK.Combat
             int p2MoveX = p2.VelX + p2PushbackDelta;
 
             // 5. Di chuyển (vận tốc, đẩy lùi).
-            IntegrateMovement(ref p1, 1, eventTick);
-            IntegrateMovement(ref p2, 2, eventTick);
+            FighterUpdate.IntegrateMovement(ref p1, 1, eventTick, _events);
+            FighterUpdate.IntegrateMovement(ref p2, 2, eventTick, _events);
 
             int p1X = p1.X;
             int p2X = p2.X;
@@ -168,227 +168,6 @@ namespace GamePK.Combat
 
             State.P1 = p1;
             State.P2 = p2;
-        }
-
-        private void UpdateActionAndVelocity(
-            ref FighterState fighter,
-            int playerNumber,
-            int opponentX,
-            FrameInput input,
-            InputHistory history,
-            MoveSet moveSet,
-            int currentTick,
-            int eventTick)
-        {
-            if (fighter.Action == FighterAction.KoLaunched)
-            {
-                RoundFlow.AdvanceKoPostMatch(ref fighter, playerNumber, eventTick, _events);
-                return;
-            }
-
-            switch (fighter.Action)
-            {
-                case FighterAction.Airborne:
-                    AttackSystem.AdvanceAirborne(ref fighter, playerNumber, history, moveSet, currentTick, eventTick, _events);
-                    return;
-
-                case FighterAction.AirHitstun:
-                    fighter.ActionTick++;
-                    return;
-
-                case FighterAction.Attacking:
-                    if (ThrowSystem.TryPlinkReplaceWithThrow(ref fighter, history, currentTick)) return;
-                    if (AttackSystem.TryChainCancel(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick, _events)) return;
-                    if (!AttackSystem.AdvanceAttack(ref fighter))
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    return;
-
-                case FighterAction.ThrowAttempt:
-                    if (!ThrowSystem.AdvanceThrowAttempt(ref fighter))
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    return;
-
-                case FighterAction.ThrowRecovering:
-                    if (!ThrowSystem.AdvanceThrowRecovery(ref fighter))
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    return;
-
-                case FighterAction.Hitstun:
-                    if (!AttackSystem.AdvanceHitstun(ref fighter))
-                    {
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    }
-                    return;
-
-                case FighterAction.Blockstun:
-                    if (!AttackSystem.AdvanceBlockstun(ref fighter, input))
-                    {
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    }
-                    return;
-
-                case FighterAction.KnockedDown:
-                    if (!AttackSystem.AdvanceKnockdown(ref fighter))
-                    {
-                        if (fighter.X != opponentX)
-                        {
-                            fighter.FacingRight = fighter.X < opponentX;
-                        }
-
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    }
-                    return;
-
-                case FighterAction.JumpSquat:
-                    if (fighter.ActionTick >= MoveConfig.JumpSquatTicks)
-                    {
-                        fighter.Action = FighterAction.Airborne;
-                        fighter.ActionTick = 1;
-                        fighter.HasUsedAirAttack = false;
-                        fighter.VelX = fighter.PendingJumpVelX;
-                        fighter.VelY = MoveConfig.JumpVelocity;
-                        fighter.PendingJumpVelX = 0;
-
-                        _events.Add(new CombatEvent(
-                            CombatEventType.JumpStarted,
-                            playerNumber,
-                            0,
-                            AttackStrength.None,
-                            fighter.X,
-                            fighter.Y,
-                            eventTick));
-                    }
-                    else
-                    {
-                        fighter.ActionTick++;
-                        fighter.VelX = 0;
-                        fighter.VelY = 0;
-                    }
-                    return;
-
-                case FighterAction.Landing:
-                    if (fighter.ActionTick >= MoveConfig.LandingTicks)
-                    {
-                        fighter.Action = FighterAction.Standing;
-                        fighter.ActionTick = 0;
-                        UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    }
-                    else
-                    {
-                        fighter.ActionTick++;
-                        fighter.VelX = 0;
-                        fighter.VelY = 0;
-                    }
-                    return;
-
-                case FighterAction.Standing:
-                case FighterAction.Crouching:
-                default:
-                    UpdateGroundedAction(ref fighter, playerNumber, input, history, moveSet, currentTick, eventTick);
-                    return;
-            }
-        }
-
-        private void UpdateGroundedAction(
-            ref FighterState fighter,
-            int playerNumber,
-            FrameInput input,
-            InputHistory history,
-            MoveSet moveSet,
-            int currentTick,
-            int eventTick)
-        {
-            int vertical = input.VerticalDirection;
-            bool holdingDown = vertical < 0;
-
-            if (ThrowSystem.TryStartThrow(ref fighter, history, currentTick))
-            {
-                return;
-            }
-
-            if (AttackSystem.TryStartGroundAttack(ref fighter, playerNumber, history, moveSet, holdingDown, currentTick, eventTick, _events))
-            {
-                return;
-            }
-
-            if (holdingDown)
-            {
-                if (fighter.Action != FighterAction.Crouching)
-                {
-                    fighter.Action = FighterAction.Crouching;
-                    fighter.ActionTick = 1;
-                }
-                else
-                {
-                    fighter.ActionTick++;
-                }
-
-                fighter.VelX = 0;
-                fighter.VelY = 0;
-                return;
-            }
-
-            if (vertical > 0)
-            {
-                fighter.Action = FighterAction.JumpSquat;
-                fighter.ActionTick = 1;
-                fighter.VelX = 0;
-                fighter.VelY = 0;
-                fighter.PendingJumpVelX = StageBounds.ComputeJumpHorizontalVelocity(input, fighter.FacingRight);
-                return;
-            }
-
-            if (fighter.Action != FighterAction.Standing)
-            {
-                fighter.Action = FighterAction.Standing;
-                fighter.ActionTick = 1;
-            }
-            else
-            {
-                fighter.ActionTick++;
-            }
-
-            fighter.VelX = StageBounds.ComputeWalkVelocity(input, fighter.FacingRight);
-            fighter.VelY = 0;
-        }
-
-        private void IntegrateMovement(ref FighterState fighter, int playerNumber, int eventTick)
-        {
-            if (fighter.Action == FighterAction.KoLaunched ||
-                (fighter.Action == FighterAction.KnockedDown && fighter.Health <= 0))
-            {
-                return;
-            }
-
-            if (AttackSystem.IsAirborneState(fighter))
-            {
-                fighter.Y += fighter.VelY;
-                fighter.VelY -= MoveConfig.Gravity;
-                fighter.X += fighter.VelX;
-
-                if (fighter.Y <= 0)
-                {
-                    fighter.Y = 0;
-                    fighter.VelX = 0;
-                    fighter.VelY = 0;
-                    AttackSystem.CancelAirAttackOnLanding(ref fighter);
-                    fighter.Action = FighterAction.Landing;
-                    fighter.ActionTick = 0;
-
-                    _events.Add(new CombatEvent(
-                        CombatEventType.Landed,
-                        playerNumber,
-                        0,
-                        AttackStrength.None,
-                        StageBounds.ClampToStage(fighter.X),
-                        0,
-                        eventTick));
-                }
-
-                return;
-            }
-
-            fighter.X += fighter.VelX;
         }
     }
 }
