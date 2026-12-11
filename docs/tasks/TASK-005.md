@@ -1,6 +1,6 @@
 # TASK-005: Cảm giác đánh, gói 1
 
-Giai đoạn 2 (phần 2/5). Trạng thái: **chờ làm**.
+Giai đoạn 2 (phần 2/5). Trạng thái: **đạt, có 1 lỗi hình ảnh chuyển sang TASK-006 (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -156,3 +156,31 @@ nothing to commit, working tree clean
 - Không có lỗi biên dịch hay lỗi test nào; toàn bộ 54/54 test đạt ngay lần chạy đầu.
 - Tất cả 14 file âm thanh CC0 Kenney đã được đưa vào Git LFS (`.gitattributes` có `*.ogg`) và gán sẵn vào `CombatAudio` trong `Arena.unity`.
 - Ghi chú: `FeelSettings.asset` đã có đủ thông số từ bảng mục 6 của `HIEU_UNG.md`; chủ dự án có thể chỉnh trực tiếp trong Inspector mà không sợ bị `FeelSettingsBuilder.Build` ghi đè.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt**, kèm 1 lỗi hình ảnh phải sửa ở đầu TASK-006. Còn 5 mục chủ dự án chơi thử.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 54/54, 0 lỗi, 0 cảnh báo biên dịch |
+| Hiệu ứng không đổi logic | Đạt: `Combat/` không tham chiếu `GamePK.Runtime` hay UnityEngine |
+| Luật kỹ thuật cũ | Đạt; không dùng `TrailRenderer` |
+| Âm thanh có nguồn và giấy phép | Đạt: 14 file Kenney CC0, `CREDITS.md` ghi từng file, cả 14 file nằm trong Git LFS |
+| `git status` sạch | Đạt |
+
+**Đã đối chiếu code:**
+- `Match.Events` xóa đầu mỗi tick, không nằm trong `MatchState`; trong hitstop không phát sự kiện.
+- `MatchRunner` đọc sự kiện sau **mỗi** lần `Tick`, đúng yêu cầu.
+- Điểm trúng là tâm phần giao nhau. K.O.: đứng hình 40 tick, hất văng (70, 140), chạm đất thì `KnockedDown` kèm `Landed`.
+- Hiệu ứng dùng pool và `MaterialPropertyBlock`; vệt chém dùng mảng cấp sẵn, không tạo rác mỗi khung hình.
+- Góc kiếm tính từ trạng thái logic, không dùng thời gian thực.
+
+**Lỗi phải sửa (đưa vào TASK-006 mục 0):**
+1. **Vệt chém gãy khúc.** Điểm mẫu chỉ được thêm khi `ActionTick` đổi, nên đòn 3 tick active chỉ có khoảng 4 điểm cho cung 150° (mỗi đoạn cách nhau tới 50°). Dải tam giác thành hình quạt góc cạnh, không cong mượt như bước 2 của video kiếm.
+
+**Ghi chú cho phiếu sau:**
+2. Sau K.O. chỉ người thua được mô phỏng tiếp. Nếu người thắng đang ở trên không lúc K.O. (khi có đòn nhảy ở TASK-008) thì sẽ bị treo giữa không trung. Sửa ở TASK-008.
+3. `MatchRunner.cs` đã 603 dòng. Tách bớt ở TASK-006 mục 0.
