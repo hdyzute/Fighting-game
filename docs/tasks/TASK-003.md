@@ -106,9 +106,9 @@ Mọi test cũ phải tiếp tục đạt; sửa lại cho khớp nếu cần, n
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 14 test mới ở mục 6
-- [ ] Các kiểm tra luật của TASK-002 vẫn đúng: `Combat/` không có UnityEngine, không có float/double ngoài `TickClock`, không có `set` công khai, `Runtime/` không dùng Input cũ
-- [ ] `git status` sạch ngay trước khi viết báo cáo
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 14 test mới ở mục 6
+- [x] Các kiểm tra luật của TASK-002 vẫn đúng: `Combat/` không có UnityEngine, không có float/double ngoài `TickClock`, không có `set` công khai, `Runtime/` không dùng Input cũ
+- [x] `git status` sạch ngay trước khi viết báo cáo
 - [ ] **(chủ dự án)** Bấm Play: nhảy thẳng, tới, lùi được; nhảy qua đầu đối thủ được và đối thủ quay mặt theo; ngồi được, ngồi thì không đi; F5 đặt lại trận
 - [ ] **(chủ dự án)** Cảm giác nhảy: không quá "lơ lửng", không quá nhanh. Nếu thấy không ổn thì ghi lại để chỉnh số
 
@@ -117,11 +117,53 @@ Mọi test cũ phải tiếp tục đạt; sửa lại cho khớp nếu cần, n
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (`d595ccd`):** Commit riêng 3 file tài liệu (`KE_HOACH.md`, `docs/tasks/TASK-002.md`, `docs/tasks/TASK-003.md`) trước khi sửa code.
+- **Mục 1–3 (`GamePK.Combat`, commit `defb9ef`):**
+  - Thêm enum `FighterAction` (`Standing`, `Crouching`, `JumpSquat`, `Airborne`, `Landing`) và mở rộng `FighterState` (`Action`, `ActionTick`, `VelX`, `VelY`, `internal PendingJumpVelX`), toàn bộ `set` đều là `internal`.
+  - Thêm các hằng số nhảy/ngồi/đẩy/lịch sử vào `MoveConfig` (`JumpSquatTicks = 4`, `JumpVelocity = 160`, `Gravity = 8`, `JumpForwardSpeed = 45`, `JumpBackSpeed = 40`, `LandingTicks = 3`, `PushMaxHeight = 800`, `InputHistoryLength = 32`, `InputBufferTicks = 4`).
+  - Thêm `VerticalDirection` vào `FrameInput` (giữ Lên + Xuống cùng lúc triệt tiêu về 0).
+  - Cập nhật `Match.Tick` theo đúng khung 7 bước và quy tắc đếm tick: `JumpSquat` 4 tick (chốt hướng nhảy ở tick bấm Lên), `Airborne` 41 tick (đỉnh 1680, đi tới 1845, đi lùi 1640, không đổi hướng giữa không trung), `Landing` 3 tick khựng rồi về mặt đất (giữ Lên tiếp sẽ nhảy lại), chỉ đẩy nhau khi cả hai có `Y < 800`, chỉ đổi hướng quay mặt khi không ở `Airborne`, vẫn áp dụng giới hạn sàn và khoảng cách tối đa 7000 khi trên không.
+- **Mục 4 (`GamePK.Combat`):**
+  - Thêm `InputHistory` (bộ nhớ vòng 32 tick, hàm `WasPressed(button, withinTicks)` và `Clone()` sao chép mảng độc lập).
+  - Gắn `P1InputHistory` và `P2InputHistory` vào `MatchState`, ghi nhận mỗi tick trong `Match.Tick`, sao chép độc lập trong `MatchState.Clone()`.
+- **Mục 5 (`GamePK.Runtime`):**
+  - Cập nhật `MatchRunner`: đặt capsule theo cả X và Y; khi `Crouching` hoặc `JumpSquat` co chiều cao capsule xuống 1,1 m (`scaleY = 0.55f`) giữ chân chạm sàn; bổ sung `Y`, `Action`, `ActionTick` vào `OnGUI`; thêm phím **F5** (dùng `UnityEngine.InputSystem.Keyboard.current`) để tạo `Match` mới và đặt lại trận.
+- **Mục 6 (`GamePK.Tests.EditMode`):**
+  - Thêm `JumpCrouchAndInputHistoryTests.cs` gồm đủ 14 test mới theo đúng yêu cầu; giữ nguyên và chạy toàn bộ 17 test cũ không nới lỏng giá trị kiểm tra.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** — exit code `0`, 31/31 test đạt (17 cũ + 14 mới ở mục 6), `Logs/test.log` không có `error CS`.
+- Các kiểm tra luật của TASK-002: **Đạt** — `Combat/` không có `UnityEngine`, không có `float`, không có `double` ngoài `TickClock.cs`, không có `set` công khai; `Runtime/` không có `UnityEngine.Input.`.
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (dán nguyên văn bên dưới).
+- Hai mục **(chủ dự án)**: **Chưa kiểm tra** (dành cho chủ dự án chơi thử).
 
 **Exit code và số test:**
+- Chạy test EditMode: Exit code `0`, tổng `31` test (`31` passed, `0` failed, `0` skipped):
+  - `TickClockTests` (5) — đạt tất cả.
+  - `MatchTests` (2) — đạt tất cả.
+  - `MovementTests` (10) — đạt tất cả.
+  - `JumpCrouchAndInputHistoryTests` (14):
+    1. `HoldUpFromStanding_FourTicksJumpSquatAtY0_FifthTickAirborneAtY160`
+    2. `NeutralJump_PeakIs1680_LandsAfterExactly41AirborneTicks_XUnchanged`
+    3. `ForwardJump_IncreasesXBy1845FromTakeoffToLanding`
+    4. `BackwardJump_DecreasesXBy1640FromTakeoffToLanding`
+    5. `ChangeDirectionMidAir_DoesNotChangeVelX`
+    6. `AfterLanding_ThreeTicksCannotWalk_NextTickCanWalk`
+    7. `HoldUpContinuously_JumpsLandsStuns3TicksThenJumpsAgain`
+    8. `HoldDown_CrouchesWithoutWalking_ReleaseReturnsToStanding`
+    9. `HoldUpAndDownSimultaneously_NeitherJumpsNorCrouches`
+    10. `JumpOverOpponent_LandsAt845_KeepsFacingInAir_FlipsOnLand_OpponentFlipsImmediately`
+    11. `NeutralJump_OpponentWalksUnderneath_DistanceBelow600InAirAndSeparatedAfterLanding`
+    12. `InputHistory_WasPressed_TrueFor4TicksFromPressThenFalseWhileHeld`
+    13. `Clone_ThenAdvanceOriginal_ClonedInputHistoryRemainsUnchanged`
+    14. `Deterministic600Ticks_FixedSeed12345_ProducesIdenticalFullState`
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Không có lỗi biên dịch hay lỗi test nào; toàn bộ 31 test đạt ngay lần chạy đầu.
+- Đề xuất nhỏ (chưa tự làm): `InputHistory.WasPressed` hiện dùng trường hợp nút đã bật trước tick đầu tiên của lịch sử là "chưa giữ" (trước tick 1 mọi phím đều thả). Nếu sau này cần truy vấn `withinTicks >= 32` trên trận đã chạy lâu hơn 32 tick, nên giữ `withinTicks <= InputHistoryLength - 1` (31) để luôn có tick liền trước nằm trong vòng đệm.
