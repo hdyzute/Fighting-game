@@ -44,6 +44,8 @@ namespace GamePK.Runtime
 
         [SerializeField] private UIDocument uiDocument;
 
+        private readonly TrainingHud _trainingHud = new TrainingHud();
+        private VisualElement _hudRoot;
         private VisualElement _p1HealthFill;
         private VisualElement _p1DamageFill;
         private VisualElement _p2HealthFill;
@@ -80,7 +82,7 @@ namespace GamePK.Runtime
             TryBindVisualTree();
         }
 
-        public void ResetHud(MatchState state, MatchRules rules)
+        public void ResetHud(MatchState state, MatchRules rules, TrainingSession training = null)
         {
             TryBindVisualTree();
 
@@ -96,6 +98,8 @@ namespace GamePK.Runtime
             HideCombo(ref _p2Combo);
             HideTechLabels();
             ApplyBarsAndHeader(state, rules);
+            _hudRoot?.EnableInClassList("hud-root--training", rules != null && rules.IsTraining);
+            _trainingHud.Update(rules, training);
         }
 
         public void HandleEvent(CombatEvent ev, MatchState state, MatchRules rules)
@@ -157,11 +161,16 @@ namespace GamePK.Runtime
             }
         }
 
-        public void UpdateHud(MatchState state, MatchRules rules, float rawDeltaTime)
+        public void UpdateHud(MatchState state, MatchRules rules, float rawDeltaTime, TrainingSession training = null)
         {
             if (state == null || !TryBindVisualTree())
             {
                 return;
+            }
+
+            if (rules != null && rules.IsTraining && state.Phase == MatchPhase.Fighting && _announcementVisible)
+            {
+                HideAnnouncement();
             }
 
             float p1Ratio = GetHealthRatio(state.P1.Health);
@@ -176,6 +185,8 @@ namespace GamePK.Runtime
             UpdateTechLabel(_p1TechLabel, ref _p1TechRemaining, rawDeltaTime);
             UpdateTechLabel(_p2TechLabel, ref _p2TechRemaining, rawDeltaTime);
             UpdateAnnouncementAnimation(rawDeltaTime);
+            _hudRoot?.EnableInClassList("hud-root--training", rules != null && rules.IsTraining);
+            _trainingHud.Update(rules, training);
         }
 
         private bool TryBindVisualTree()
@@ -196,6 +207,7 @@ namespace GamePK.Runtime
             }
 
             VisualElement root = uiDocument.rootVisualElement;
+            _hudRoot = root.Q<VisualElement>("hud-root");
             _p1HealthFill = root.Q<VisualElement>("p1-health-fill");
             _p1DamageFill = root.Q<VisualElement>("p1-damage-fill");
             _p2HealthFill = root.Q<VisualElement>("p2-health-fill");
@@ -218,6 +230,7 @@ namespace GamePK.Runtime
             _p2Combo.DamageLabel = root.Q<Label>("p2-combo-damage");
             _p1TechLabel = root.Q<Label>("p1-tech-label");
             _p2TechLabel = root.Q<Label>("p2-tech-label");
+            _trainingHud.Bind(root);
 
             _bound = _p1HealthFill != null && _timerLabel != null && _announcementBox != null;
             if (_bound && !_announcementVisible)

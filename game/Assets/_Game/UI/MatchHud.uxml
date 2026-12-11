@@ -60,6 +60,42 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Training Mode Overlay (only visible in Training rules) -->
+        <ui:VisualElement name="training-overlay" class="training-overlay" picking-mode="Ignore">
+            <!-- Top-left dummy & hotkey panel -->
+            <ui:VisualElement name="training-panel" class="training-panel" picking-mode="Ignore">
+                <ui:VisualElement class="training-status-row" picking-mode="Ignore">
+                    <ui:Label name="training-dummy-label" text="DUMMY: STAND" class="training-status-label" picking-mode="Ignore" />
+                    <ui:Label name="training-tech-label" text="TECH: OFF" class="training-status-label training-tech-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="training-keys-label" text="F6 Mode  F7 Dummy  F8 Tech  F5 Reset" class="training-keys-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- Frame Advantage Bar (top-center under timer) -->
+            <ui:VisualElement name="training-frame-container" class="training-frame-container" picking-mode="Ignore">
+                <ui:VisualElement name="training-frame-box" class="training-frame-box" picking-mode="Ignore">
+                    <ui:Label name="training-frame-prefix" text="Startup -  |  " class="training-frame-text" picking-mode="Ignore" />
+                    <ui:Label name="training-frame-adv" text="-" class="training-frame-text training-frame-adv--neutral" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- P1 Input History (vertical left, newest on top) -->
+            <ui:VisualElement name="training-input-list" class="training-input-list" picking-mode="Ignore">
+                <ui:Label name="training-input-0" text="" class="training-input-row training-input-row--latest" picking-mode="Ignore" />
+                <ui:Label name="training-input-1" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-2" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-3" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-4" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-5" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-6" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-7" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-8" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-9" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-10" text="" class="training-input-row" picking-mode="Ignore" />
+                <ui:Label name="training-input-11" text="" class="training-input-row" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Center Announcement Overlay -->
         <ui:VisualElement name="announcement-container" class="announcement-container" picking-mode="Ignore">
             <ui:VisualElement name="announcement-box" class="announcement-box" picking-mode="Ignore">

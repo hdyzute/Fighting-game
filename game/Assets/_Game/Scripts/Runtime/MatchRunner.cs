@@ -32,6 +32,7 @@ namespace GamePK.Runtime
         private Match _match;
         private TickClock _clock;
         private PlayerInputReader _inputReader;
+        private TrainingSession _training;
         private FeelSettings _activeFeel;
         private FeelSettings _fallbackFeel;
 
@@ -49,6 +50,7 @@ namespace GamePK.Runtime
         {
             _clock = new TickClock();
             _inputReader = new PlayerInputReader();
+            _training = new TrainingSession();
             _activeFeel = feelSettings != null ? feelSettings : (_fallbackFeel = ScriptableObject.CreateInstance<FeelSettings>());
 
             if (fighterView == null) fighterView = GetComponent<FighterView>() ?? gameObject.AddComponent<FighterView>();
@@ -72,18 +74,28 @@ namespace GamePK.Runtime
             float simDt = ComputeSimulatedDelta(rawDt);
 
             _lastP1Input = _inputReader.ReadPlayer1();
-            _lastP2Input = _inputReader.ReadPlayer2();
+            FrameInput humanP2Input = _inputReader.ReadPlayer2();
+            if (!_training.Dummy.IsControllingP2(_match.Rules)) _lastP2Input = humanP2Input;
 
             int ticks = _clock.Advance(simDt);
             for (int i = 0; i < ticks; i++)
             {
+                bool wasRoundEnd = _match.State.Phase == MatchPhase.RoundEnd;
+                _lastP2Input = _training.ResolveP2Input(_match.State, _match.Rules, humanP2Input);
                 _match.Tick(_lastP1Input, _lastP2Input);
+                _training.ObserveTick(_match.State, _match.Rules, _match.Events, _lastP1Input);
+                if (wasRoundEnd && _match.State.Phase == MatchPhase.Fighting)
+                {
+                    ResetRoundVisuals(_match.State);
+                    _training.OnTrainingAutoReset();
+                    matchHud?.ResetHud(_match.State, _match.Rules, _training);
+                }
                 DispatchEvents(_match.Events, _match.State);
             }
 
             hitEffects.TickVisuals(simDt);
             fighterView.UpdateView(_match.State, _lastP1Input, _lastP2Input, _activeFeel, _showDebugBoxes, cameraShake, rawDt);
-            matchHud?.UpdateHud(_match.State, _match.Rules, rawDt);
+            matchHud?.UpdateHud(_match.State, _match.Rules, rawDt, _training);
             debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
         }
 
@@ -97,8 +109,9 @@ namespace GamePK.Runtime
             if (kb.f3Key.wasPressedThisFrame) _debugSlowMo = !_debugSlowMo;
             if (kb.f4Key.wasPressedThisFrame) debugHud.ToggleVisible();
             if (kb.f5Key.wasPressedThisFrame) { ResetMatch(); return true; }
-            if (kb.f6Key.wasPressedThisFrame) { _trainingMode = !_trainingMode; ResetMatch(); return true; }
-
+            if (kb.f6Key.wasPressedThisFrame) { _trainingMode = !_trainingMode; if (_trainingMode) _training.OnEnterTrainingMode(); ResetMatch(); return true; }
+            if (_trainingMode && kb.f7Key.wasPressedThisFrame) _training.CycleDummyMode();
+            if (_trainingMode && kb.f8Key.wasPressedThisFrame) _training.ToggleDummyTech();
             return false;
         }
 
@@ -175,26 +188,16 @@ namespace GamePK.Runtime
                 }
 
                 case CombatEventType.JumpStarted:
-                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), false);
-                    break;
-
+                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), false); break;
                 case CombatEventType.Landed:
-                    FighterState lander = ev.Player == 1 ? state.P1 : state.P2;
-                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), lander.Action == FighterAction.KnockedDown);
-                    break;
-
+                    hitEffects.SpawnDust(ToWorld(ev.X, ev.Y), (ev.Player == 1 ? state.P1 : state.P2).Action == FighterAction.KnockedDown); break;
                 case CombatEventType.RoundStart:
-                    if (state.Tick > 0) ResetRoundVisuals(state);
-                    break;
-
+                    if (state.Tick > 0) ResetRoundVisuals(state); break;
                 case CombatEventType.ThrowLand:
                     cameraShake.Trigger(_activeFeel.GetProfile(AttackStrength.Heavy, false).CameraShakeAmplitude, 0.22f);
-                    hitEffects.SpawnDust(ToWorld(ev.X, 0), true);
-                    break;
-
+                    hitEffects.SpawnDust(ToWorld(ev.X, 0), true); break;
                 case CombatEventType.ThrowTech:
-                    hitEffects.SpawnThrowTech(ToWorld(ev.X, ev.Y), _activeFeel);
-                    break;
+                    hitEffects.SpawnThrowTech(ToWorld(ev.X, ev.Y), _activeFeel); break;
             }
         }
 
@@ -211,8 +214,9 @@ namespace GamePK.Runtime
             _lastP2Input = default;
 
             ResetRoundVisuals(_match.State);
+            _training.OnResetMatch();
             debugHud.ResetThrowLog();
-            matchHud?.ResetHud(_match.State, _match.Rules);
+            matchHud?.ResetHud(_match.State, _match.Rules, _training);
             DispatchEvents(_match.Events, _match.State);
             debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
         }

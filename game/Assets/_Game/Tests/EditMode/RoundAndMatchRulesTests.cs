@@ -416,7 +416,7 @@ namespace GamePK.Tests.EditMode
 
         // Test 11
         [Test]
-        public void TrainingMode_NoIntro_TimerUnchangedAfter1000Ticks_KOStopsPermanently()
+        public void TrainingMode_NoIntro_TimerUnchangedAfter1000Ticks_KORestartsAfter60TicksOnGround()
         {
             MoveSet moves = CreateStandardMoveSet();
             Match match = new Match(moves, moves);
@@ -434,20 +434,28 @@ namespace GamePK.Tests.EditMode
             Assert.That(match.State.TimerTicks, Is.EqualTo(0));
             Assert.That(match.State.Phase, Is.EqualTo(MatchPhase.Fighting));
 
-            // K.O. rồi chạy thêm 300 tick: dừng hẳn, không sang hiệp 2, không sang MatchEnd.
+            // K.O. trong Training: sau khi người thua chạm đất nằm 60 tick sẽ đấu lại từ đầu (không sang hiệp 2 hay MatchEnd).
             SetupAndExecuteP1KoOnP2(match);
             Assert.That(match.State.IsRoundOver, Is.True);
             Assert.That(match.State.RoundWinner, Is.EqualTo(MatchWinner.Player1));
 
-            for (int i = 0; i < 300; i++)
+            AdvanceUntilKoLoserLands(match);
+            Assert.That(match.State.P2.Action, Is.EqualTo(FighterAction.KnockedDown));
+
+            for (int i = 1; i <= 59; i++)
             {
                 match.Tick(default, default);
+                Assert.That(match.State.Phase, Is.EqualTo(MatchPhase.RoundEnd), $"Post-landing tick {i}");
             }
 
+            match.Tick(default, default);
             Assert.That(match.State.RoundNumber, Is.EqualTo(1));
-            Assert.That(match.State.IsRoundOver, Is.True);
-            Assert.That(match.State.Phase, Is.EqualTo(MatchPhase.RoundEnd));
-            Assert.That(match.State.P2.Action, Is.EqualTo(FighterAction.KnockedDown));
+            Assert.That(match.State.IsRoundOver, Is.False);
+            Assert.That(match.State.Phase, Is.EqualTo(MatchPhase.Fighting));
+            Assert.That(match.State.P1.Health, Is.EqualTo(CombatConfig.MaxHealth));
+            Assert.That(match.State.P2.Health, Is.EqualTo(CombatConfig.MaxHealth));
+            Assert.That(match.State.P1.X, Is.EqualTo(MatchState.InitialPlayer1X));
+            Assert.That(match.State.P2.X, Is.EqualTo(MatchState.InitialPlayer2X));
         }
 
         // Test 12

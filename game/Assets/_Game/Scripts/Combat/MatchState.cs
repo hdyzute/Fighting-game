@@ -21,6 +21,7 @@ namespace GamePK.Combat
         public bool IsRoundOver { get; internal set; }
         public MatchWinner RoundWinner { get; internal set; }
         public MatchWinner MatchWinner { get; internal set; }
+        public int TrainingFreeTicks { get; internal set; }
 
         public MatchState()
         {
@@ -39,6 +40,7 @@ namespace GamePK.Combat
             IsRoundOver = false;
             RoundWinner = MatchWinner.None;
             MatchWinner = MatchWinner.None;
+            TrainingFreeTicks = 0;
         }
 
         public MatchState Clone()
@@ -59,7 +61,8 @@ namespace GamePK.Combat
                 PhaseTick = PhaseTick,
                 IsRoundOver = IsRoundOver,
                 RoundWinner = RoundWinner,
-                MatchWinner = MatchWinner
+                MatchWinner = MatchWinner,
+                TrainingFreeTicks = TrainingFreeTicks
             };
         }
     }

@@ -27,6 +27,7 @@ namespace GamePK.Combat
             state.RoundWinner = MatchWinner.None;
             state.TimerTicks = rules.RoundTimeTicks;
             state.PhaseTick = 0;
+            state.TrainingFreeTicks = 0;
 
             if (rules.IntroTicks > 0)
             {
@@ -188,14 +189,25 @@ namespace GamePK.Combat
             int eventTick,
             List<CombatEvent> events)
         {
-            // Chế độ Training (RoundEndTicks == 0): dừng hẳn sau K.O.
-            if (rules.RoundEndTicks <= 0)
+            // Đếm tính từ sau khi người thua chạm đất (hoặc ngay lúc hết giờ).
+            if (wasStillLaunching)
             {
                 return;
             }
 
-            // Đếm RoundEndTicks tính từ sau khi người thua chạm đất (hoặc ngay lúc hết giờ).
-            if (wasStillLaunching)
+            // Chế độ Training: sau khi người thua nằm xuống 60 tick thì đấu lại từ đầu với đủ máu.
+            if (rules.IsTraining)
+            {
+                state.PhaseTick++;
+                if (state.PhaseTick >= CombatConfig.TrainingKoResetTicks)
+                {
+                    InitializeRound(state, rules, 1, resetWins: true, eventTick: eventTick, events: events);
+                }
+
+                return;
+            }
+
+            if (rules.RoundEndTicks <= 0)
             {
                 return;
             }
@@ -295,6 +307,50 @@ namespace GamePK.Combat
                     0,
                     eventTick));
             }
+        }
+
+        internal static bool AreBothFreeForTrainingRegen(MatchState state)
+        {
+            return IsFreeForTrainingRegen(state.P1.Action) && IsFreeForTrainingRegen(state.P2.Action);
+        }
+
+        internal static void AdvanceTrainingHealthRegen(MatchState state, MatchRules rules, bool bothFreeBefore)
+        {
+            if (!rules.IsTraining || state.Phase != MatchPhase.Fighting || state.IsRoundOver)
+            {
+                state.TrainingFreeTicks = 0;
+                return;
+            }
+
+            bool needsHeal = state.P1.Health < CombatConfig.MaxHealth || state.P2.Health < CombatConfig.MaxHealth;
+            if (!needsHeal || !bothFreeBefore || !AreBothFreeForTrainingRegen(state))
+            {
+                state.TrainingFreeTicks = 0;
+                return;
+            }
+
+            state.TrainingFreeTicks++;
+            if (state.TrainingFreeTicks >= CombatConfig.TrainingRegenFreeTicks)
+            {
+                FighterState p1 = state.P1;
+                FighterState p2 = state.P2;
+                p1.Health = CombatConfig.MaxHealth;
+                p2.Health = CombatConfig.MaxHealth;
+                state.P1 = p1;
+                state.P2 = p2;
+                state.TrainingFreeTicks = 0;
+            }
+        }
+
+        private static bool IsFreeForTrainingRegen(FighterAction action)
+        {
+            return action != FighterAction.Hitstun &&
+                   action != FighterAction.AirHitstun &&
+                   action != FighterAction.Blockstun &&
+                   action != FighterAction.KnockedDown &&
+                   action != FighterAction.Thrown &&
+                   action != FighterAction.Throwing &&
+                   action != FighterAction.KoLaunched;
         }
 
         private static bool HasRematchButtonJustPressed(MatchState state)

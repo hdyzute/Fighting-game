@@ -324,3 +324,139 @@
     margin-top: 12px;
     padding: 0;
 }
+
+.hud-root--training .callout-col--p1 {
+    margin-left: 200px;
+    margin-top: 86px;
+}
+
+.training-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.training-panel {
+    position: absolute;
+    left: 56px;
+    top: 112px;
+    flex-direction: column;
+    background-color: rgba(14, 18, 26, 0.8);
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-color: rgba(170, 200, 240, 0.5);
+    border-radius: 8px;
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.training-status-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.training-status-label {
+    color: rgb(255, 232, 128);
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    margin: 0;
+    padding: 0;
+}
+
+.training-tech-label {
+    color: rgb(148, 234, 255);
+    margin-left: 22px;
+}
+
+.training-keys-label {
+    color: rgb(210, 220, 235);
+    font-size: 17px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.8);
+    margin-top: 4px;
+    padding: 0;
+}
+
+.training-frame-container {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 120px;
+    align-items: center;
+}
+
+.training-frame-box {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(14, 18, 26, 0.82);
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-color: rgba(215, 225, 240, 0.55);
+    border-radius: 8px;
+    padding-left: 18px;
+    padding-right: 18px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.training-frame-text {
+    color: rgb(245, 248, 255);
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    padding: 0;
+}
+
+.training-frame-adv--plus {
+    color: rgb(78, 232, 122);
+}
+
+.training-frame-adv--minus {
+    color: rgb(255, 88, 82);
+}
+
+.training-frame-adv--neutral {
+    color: rgb(245, 248, 255);
+}
+
+.training-input-list {
+    position: absolute;
+    left: 56px;
+    top: 204px;
+    width: 150px;
+    flex-direction: column;
+    background-color: rgba(12, 15, 22, 0.65);
+    border-radius: 6px;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.training-input-row {
+    color: rgb(226, 234, 245);
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    margin-top: 1px;
+    margin-bottom: 1px;
+    padding: 0;
+}
+
+.training-input-row--latest {
+    color: rgb(255, 232, 118);
+}

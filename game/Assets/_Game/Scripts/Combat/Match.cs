@@ -78,8 +78,10 @@ namespace GamePK.Combat
             }
 
             // 4..9. Giai đoạn Fighting: chạy logic chiến đấu và đồng hồ.
+            bool bothFreeBefore = RoundFlow.AreBothFreeForTrainingRegen(State);
             StepSimulation(p1Input, p2Input, allowInputAndHits: true, currentTick, eventTick);
             RoundFlow.AdvanceFightingTimer(State, Rules, eventTick, _events);
+            RoundFlow.AdvanceTrainingHealthRegen(State, Rules, bothFreeBefore);
 
             // 10. Tăng Tick.
             State.Tick++;

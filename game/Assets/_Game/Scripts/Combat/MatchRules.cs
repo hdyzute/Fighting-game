@@ -7,6 +7,7 @@ namespace GamePK.Combat
         public int IntroTicks { get; }
         public int RoundEndTicks { get; }
         public int RematchDelayTicks { get; }
+        public bool IsTraining => RoundTimeTicks <= 0 && RoundEndTicks <= 0;
 
         public MatchRules(
             int roundsToWin,

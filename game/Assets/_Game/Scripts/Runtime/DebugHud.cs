@@ -115,7 +115,7 @@ namespace GamePK.Runtime
 
             string text =
                 $"Tick: {state.Tick} | Mode: {modeName} | Phase: {state.Phase}({state.PhaseTick}) | R{state.RoundNumber} ({state.P1RoundWins}-{state.P2RoundWins}) | Timer: {state.TimerTicks} | Hitstop: {state.HitstopTicks}\n" +
-                $"F1 Boxes: {boxesState} | F2 Shake: {shakeState} | F3 Slow: {slowState} | F4 Debug | F5 Reset | F6 Mode\n" +
+                $"F1 Boxes: {boxesState} | F2 Shake: {shakeState} | F3 Slow: {slowState} | F4 Debug | F5 Reset | F6 Mode | F7 Dummy | F8 Tech\n" +
                 $"P1: HP={p1.Health} X={p1.X} Y={p1.Y} Facing={p1Facing} Action={p1.Action}({p1.ActionTick}){p1Guard} | ComboTaken={p1.ComboCount}({p1.ComboDamage}) | Input: {_p1Input.Buttons}\n" +
                 $"P2: HP={p2.Health} X={p2.X} Y={p2.Y} Facing={p2Facing} Action={p2.Action}({p2.ActionTick}){p2Guard} | ComboTaken={p2.ComboCount}({p2.ComboDamage}) | Input: {_p2Input.Buttons}\n" +
                 $"Last Throw: {_lastThrowStatus}";

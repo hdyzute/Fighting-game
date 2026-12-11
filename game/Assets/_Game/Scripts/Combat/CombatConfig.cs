@@ -28,5 +28,10 @@ namespace GamePK.Combat
         public const int ThrowRecovery = 30;
         public const int ThrowTechSeparation = 1200;
         public const int ThrowTechRecovery = 18;
+
+        public const int TrainingRegenFreeTicks = 60;
+        public const int TrainingKoResetTicks = 60;
+        public const int DummyBlockAfterHitResetTicks = 60;
+        public const int DummyThrowTechAnimTick = 3;
     }
 }
