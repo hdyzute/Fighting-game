@@ -39,6 +39,7 @@ namespace GamePK.Runtime
         private FrameInput _lastP2Input;
         private bool _showDebugBoxes;
         private bool _debugSlowMo;
+        private bool _trainingMode;
         private bool _koSlowMoPending;
         private float _koSlowMoRemaining;
 
@@ -86,7 +87,7 @@ namespace GamePK.Runtime
             hitEffects.TickVisuals(simDt);
             fighterView.UpdateView(_match.State, _lastP1Input, _lastP2Input, _activeFeel, _showDebugBoxes, cameraShake, rawDt);
             matchHud?.UpdateHud(_match.State, _match.Rules, rawDt);
-            debugHud.UpdateData(_match.State, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
+            debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
         }
 
         private bool HandleHotkeys()
@@ -98,11 +99,8 @@ namespace GamePK.Runtime
             if (kb.f2Key.wasPressedThisFrame) cameraShake.ToggleEnabled();
             if (kb.f3Key.wasPressedThisFrame) _debugSlowMo = !_debugSlowMo;
             if (kb.f4Key.wasPressedThisFrame) debugHud.ToggleVisible();
-            if (kb.f5Key.wasPressedThisFrame)
-            {
-                ResetMatch();
-                return true;
-            }
+            if (kb.f5Key.wasPressedThisFrame) { ResetMatch(); return true; }
+            if (kb.f6Key.wasPressedThisFrame) { _trainingMode = !_trainingMode; ResetMatch(); return true; }
 
             return false;
         }
@@ -200,7 +198,7 @@ namespace GamePK.Runtime
                 ToData(crouchLightMove), ToData(crouchMediumMove), ToData(crouchHeavyMove),
                 ToData(airLightMove), ToData(airMediumMove), ToData(airHeavyMove));
 
-            _match = new Match(moveSet, moveSet, MatchRules.Versus);
+            _match = new Match(moveSet, moveSet, _trainingMode ? MatchRules.Training : MatchRules.Versus);
             _clock.Reset();
             _lastP1Input = default;
             _lastP2Input = default;
@@ -208,7 +206,7 @@ namespace GamePK.Runtime
             ResetRoundVisuals(_match.State);
             matchHud?.ResetHud(_match.State, _match.Rules);
             DispatchEvents(_match.Events, _match.State);
-            debugHud.UpdateData(_match.State, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
+            debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
         }
 
         private void ResetRoundVisuals(MatchState state)

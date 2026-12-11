@@ -25,20 +25,22 @@ namespace GamePK.EditorTools
             EnsureFolderExists(MovesFolder);
 
             bool dirty = false;
-            // Đòn đứng (đã có thì không ghi đè)
+            // Đòn đứng (chỉ cập nhật Pushback khi vẫn là giá trị cũ 400 / 600)
             dirty |= CreateOrMigrateMove(
                 LightAssetPath,
                 startup: 4, active: 3, recovery: 7,
-                damage: 300, hitstun: 13, hitstop: 7, pushback: 400,
+                damage: 300, hitstun: 13, hitstop: 7, pushback: 250,
                 hitLevel: HitLevel.Mid, blockstun: 10, blockHitstop: 5, blockPushback: 500,
-                hitboxX: 350, hitboxY: 1000, hitboxWidth: 500, hitboxHeight: 300, knockdown: false);
+                hitboxX: 350, hitboxY: 1000, hitboxWidth: 500, hitboxHeight: 300, knockdown: false,
+                migratePushbackFrom: 400);
 
             dirty |= CreateOrMigrateMove(
                 MediumAssetPath,
                 startup: 7, active: 3, recovery: 14,
-                damage: 600, hitstun: 21, hitstop: 9, pushback: 600,
+                damage: 600, hitstun: 21, hitstop: 9, pushback: 350,
                 hitLevel: HitLevel.Mid, blockstun: 14, blockHitstop: 7, blockPushback: 700,
-                hitboxX: 450, hitboxY: 800, hitboxWidth: 600, hitboxHeight: 400, knockdown: false);
+                hitboxX: 450, hitboxY: 800, hitboxWidth: 600, hitboxHeight: 400, knockdown: false,
+                migratePushbackFrom: 600);
 
             dirty |= CreateOrMigrateMove(
                 HeavyAssetPath,
@@ -117,19 +119,32 @@ namespace GamePK.EditorTools
             int hitboxY,
             int hitboxWidth,
             int hitboxHeight,
-            bool knockdown)
+            bool knockdown,
+            int migratePushbackFrom = -1)
         {
             MoveAsset existing = AssetDatabase.LoadAssetAtPath<MoveAsset>(assetPath);
             if (existing != null)
             {
+                bool modified = false;
                 if (existing.Blockstun == 0 && existing.BlockHitstop == 0 && existing.BlockPushback == 0)
                 {
                     existing.HitLevel = hitLevel;
                     existing.Blockstun = blockstun;
                     existing.BlockHitstop = blockHitstop;
                     existing.BlockPushback = blockPushback;
+                    modified = true;
+                }
+
+                if (migratePushbackFrom > 0 && existing.Pushback == migratePushbackFrom)
+                {
+                    existing.Pushback = pushback;
+                    modified = true;
+                    Debug.Log($"[MoveAssetBuilder] Migrated Pushback {migratePushbackFrom} -> {pushback} on {assetPath}");
+                }
+
+                if (modified)
+                {
                     EditorUtility.SetDirty(existing);
-                    Debug.Log($"[MoveAssetBuilder] Populated new block fields on existing asset: {assetPath}");
                     return true;
                 }
 

@@ -11,6 +11,23 @@ namespace GamePK.Runtime
         private const float PopUpDuration = 0.12f;
         private const float SettleDuration = 0.16f;
         private const float FadeOutDuration = 0.22f;
+        private const float ComboPopUpDuration = 0.09f;
+        private const float ComboSettleDuration = 0.14f;
+        private const float ComboEndHoldSeconds = 1.0f;
+        private const float ComboFadeSeconds = 0.35f;
+
+        private struct ComboDisplay
+        {
+            public VisualElement Box;
+            public Label HitsLabel;
+            public Label DamageLabel;
+            public int LastHits;
+            public int LastDamage;
+            public bool Visible;
+            public bool Ended;
+            public float PopElapsed;
+            public float EndElapsed;
+        }
 
         private static readonly Color HealthyBarColor = new Color(0.18f, 0.83f, 0.42f, 1f);
         private static readonly Color LowHealthDarkRed = new Color(0.76f, 0.06f, 0.06f, 1f);
@@ -49,6 +66,8 @@ namespace GamePK.Runtime
         private bool _announcementVisible;
         private float _announcementElapsed;
         private float _announcementHoldDuration;
+        private ComboDisplay _p1Combo;
+        private ComboDisplay _p2Combo;
         private bool _bound;
 
         private void OnEnable()
@@ -68,6 +87,8 @@ namespace GamePK.Runtime
             _p2TrailHold = 0f;
 
             HideAnnouncement();
+            HideCombo(ref _p1Combo);
+            HideCombo(ref _p2Combo);
             ApplyBarsAndHeader(state, rules);
         }
 
@@ -85,6 +106,8 @@ namespace GamePK.Runtime
                     _p2TrailRatio = 1f;
                     _p1TrailHold = 0f;
                     _p2TrailHold = 0f;
+                    HideCombo(ref _p1Combo);
+                    HideCombo(ref _p2Combo);
 
                     bool isFinal = rules != null &&
                                    rules.RoundsToWin > 1 &&
@@ -137,6 +160,8 @@ namespace GamePK.Runtime
             UpdateDamageTrail(p2Ratio, ref _p2LastRatio, ref _p2TrailRatio, ref _p2TrailHold, rawDeltaTime);
 
             ApplyBarsAndHeader(state, rules);
+            UpdateComboCounter(ref _p1Combo, state.P2, rawDeltaTime);
+            UpdateComboCounter(ref _p2Combo, state.P1, rawDeltaTime);
             UpdateAnnouncementAnimation(rawDeltaTime);
         }
 
@@ -171,10 +196,24 @@ namespace GamePK.Runtime
             _announcementTitle = root.Q<Label>("announcement-title");
             _announcementSubtitle = root.Q<Label>("announcement-subtitle");
 
+            _p1Combo.Box = root.Q<VisualElement>("p1-combo-box");
+            _p1Combo.HitsLabel = root.Q<Label>("p1-combo-hits");
+            _p1Combo.DamageLabel = root.Q<Label>("p1-combo-damage");
+
+            _p2Combo.Box = root.Q<VisualElement>("p2-combo-box");
+            _p2Combo.HitsLabel = root.Q<Label>("p2-combo-hits");
+            _p2Combo.DamageLabel = root.Q<Label>("p2-combo-damage");
+
             _bound = _p1HealthFill != null && _timerLabel != null && _announcementBox != null;
             if (_bound && !_announcementVisible)
             {
                 HideAnnouncement();
+            }
+
+            if (_bound)
+            {
+                if (!_p1Combo.Visible) HideCombo(ref _p1Combo);
+                if (!_p2Combo.Visible) HideCombo(ref _p2Combo);
             }
 
             return _bound;
@@ -333,6 +372,103 @@ namespace GamePK.Runtime
             }
 
             lastRatio = targetRatio;
+        }
+
+        private static void HideCombo(ref ComboDisplay display)
+        {
+            display.Visible = false;
+            display.Ended = false;
+            display.LastHits = 0;
+            display.LastDamage = 0;
+            display.PopElapsed = 0f;
+            display.EndElapsed = 0f;
+            if (display.Box != null)
+            {
+                display.Box.style.display = DisplayStyle.None;
+            }
+        }
+
+        private static void UpdateComboCounter(ref ComboDisplay display, FighterState victim, float deltaTime)
+        {
+            if (display.Box == null || display.HitsLabel == null || display.DamageLabel == null)
+            {
+                return;
+            }
+
+            bool victimInComboState = victim.Action == FighterAction.Hitstun ||
+                                      victim.Action == FighterAction.AirHitstun ||
+                                      victim.Action == FighterAction.KnockedDown ||
+                                      victim.Action == FighterAction.KoLaunched;
+
+            if (victimInComboState && victim.ComboCount >= 2)
+            {
+                bool updated = !display.Visible ||
+                               display.Ended ||
+                               victim.ComboCount != display.LastHits ||
+                               victim.ComboDamage != display.LastDamage;
+                if (updated)
+                {
+                    display.Visible = true;
+                    display.Ended = false;
+                    display.LastHits = victim.ComboCount;
+                    display.LastDamage = victim.ComboDamage;
+                    display.PopElapsed = 0f;
+                    display.EndElapsed = 0f;
+                    display.HitsLabel.text = $"{victim.ComboCount} HITS";
+                    display.DamageLabel.text = $"{victim.ComboDamage} DMG";
+                    display.Box.style.display = DisplayStyle.Flex;
+                    display.Box.style.opacity = 1f;
+                }
+            }
+            else if (display.Visible && !display.Ended)
+            {
+                display.Ended = true;
+                display.EndElapsed = 0f;
+            }
+
+            if (!display.Visible)
+            {
+                return;
+            }
+
+            display.PopElapsed += deltaTime;
+            float scale;
+            if (display.PopElapsed < ComboPopUpDuration)
+            {
+                float t = display.PopElapsed / ComboPopUpDuration;
+                scale = Mathf.Lerp(0.70f, 1.30f, t);
+            }
+            else if (display.PopElapsed < ComboPopUpDuration + ComboSettleDuration)
+            {
+                float t = (display.PopElapsed - ComboPopUpDuration) / ComboSettleDuration;
+                scale = Mathf.Lerp(1.30f, 1.0f, t);
+            }
+            else
+            {
+                scale = 1.0f;
+            }
+
+            display.Box.style.scale = new Scale(new Vector2(scale, scale));
+
+            if (display.Ended)
+            {
+                display.EndElapsed += deltaTime;
+                if (display.EndElapsed >= ComboEndHoldSeconds + ComboFadeSeconds)
+                {
+                    HideCombo(ref display);
+                    return;
+                }
+
+                if (display.EndElapsed > ComboEndHoldSeconds)
+                {
+                    float fadeT = (display.EndElapsed - ComboEndHoldSeconds) / ComboFadeSeconds;
+                    display.Box.style.opacity = 1f - Mathf.Clamp01(fadeT);
+                }
+                else
+                {
+                    display.Box.style.opacity = 1f;
+                }
+            }
         }
 
         private static float GetHealthRatio(int health)

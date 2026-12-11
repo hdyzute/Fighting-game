@@ -188,6 +188,61 @@
     color: rgb(255, 58, 48);
 }
 
+.combo-layer {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    top: 122px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.combo-box {
+    flex-direction: column;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-radius: 8px;
+    background-color: rgba(10, 12, 18, 0.45);
+}
+
+.combo-box--p1 {
+    align-items: flex-start;
+}
+
+.combo-box--p2 {
+    align-items: flex-end;
+}
+
+.combo-hits {
+    font-size: 56px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    padding: 0;
+}
+
+.combo-hits--p1 {
+    color: rgb(96, 200, 255);
+}
+
+.combo-hits--p2 {
+    color: rgb(255, 118, 92);
+}
+
+.combo-damage {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 232, 120);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    margin-top: -2px;
+    padding: 0;
+}
+
 .announcement-container {
     position: absolute;
     left: 0;

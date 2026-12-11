@@ -42,6 +42,18 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Combo Counters (below health bars, on attacker's side) -->
+        <ui:VisualElement name="combo-layer" class="combo-layer" picking-mode="Ignore">
+            <ui:VisualElement name="p1-combo-box" class="combo-box combo-box--p1" picking-mode="Ignore">
+                <ui:Label name="p1-combo-hits" text="2 HITS" class="combo-hits combo-hits--p1" picking-mode="Ignore" />
+                <ui:Label name="p1-combo-damage" text="900 DMG" class="combo-damage" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="p2-combo-box" class="combo-box combo-box--p2" picking-mode="Ignore">
+                <ui:Label name="p2-combo-hits" text="2 HITS" class="combo-hits combo-hits--p2" picking-mode="Ignore" />
+                <ui:Label name="p2-combo-damage" text="900 DMG" class="combo-damage" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Center Announcement Overlay -->
         <ui:VisualElement name="announcement-container" class="announcement-container" picking-mode="Ignore">
             <ui:VisualElement name="announcement-box" class="announcement-box" picking-mode="Ignore">

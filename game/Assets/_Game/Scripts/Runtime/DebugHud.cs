@@ -6,6 +6,7 @@ namespace GamePK.Runtime
     public sealed class DebugHud : MonoBehaviour
     {
         private MatchState _state;
+        private MatchRules _rules;
         private FrameInput _p1Input;
         private FrameInput _p2Input;
         private bool _showDebugBoxes;
@@ -24,6 +25,7 @@ namespace GamePK.Runtime
 
         public void UpdateData(
             MatchState state,
+            MatchRules rules,
             FrameInput p1Input,
             FrameInput p2Input,
             bool showDebugBoxes,
@@ -31,6 +33,7 @@ namespace GamePK.Runtime
             bool debugSlowMo)
         {
             _state = state;
+            _rules = rules;
             _p1Input = p1Input;
             _p2Input = p2Input;
             _showDebugBoxes = showDebugBoxes;
@@ -74,14 +77,15 @@ namespace GamePK.Runtime
             string boxesState = _showDebugBoxes ? "ON" : "OFF";
             string shakeState = _shakeEnabled ? "ON" : "OFF";
             string slowState = _debugSlowMo ? "0.25x" : "1.0x";
+            string modeName = _rules != null && _rules.RoundTimeTicks <= 0 ? "Training" : "Versus";
 
             string text =
-                $"Tick: {state.Tick} | Phase: {state.Phase}({state.PhaseTick}) | R{state.RoundNumber} ({state.P1RoundWins}-{state.P2RoundWins}) | Timer: {state.TimerTicks} | Hitstop: {state.HitstopTicks}\n" +
-                $"F1 Boxes: {boxesState} | F2 Shake: {shakeState} | F3 Slow: {slowState} | F4 Debug | F5 Reset\n" +
-                $"P1: HP={p1.Health} X={p1.X} Y={p1.Y} Facing={p1Facing} Action={p1.Action}({p1.ActionTick}){p1Guard} | Input: {_p1Input.Buttons}\n" +
-                $"P2: HP={p2.Health} X={p2.X} Y={p2.Y} Facing={p2Facing} Action={p2.Action}({p2.ActionTick}){p2Guard} | Input: {_p2Input.Buttons}";
+                $"Tick: {state.Tick} | Mode: {modeName} | Phase: {state.Phase}({state.PhaseTick}) | R{state.RoundNumber} ({state.P1RoundWins}-{state.P2RoundWins}) | Timer: {state.TimerTicks} | Hitstop: {state.HitstopTicks}\n" +
+                $"F1 Boxes: {boxesState} | F2 Shake: {shakeState} | F3 Slow: {slowState} | F4 Debug | F5 Reset | F6 Mode\n" +
+                $"P1: HP={p1.Health} X={p1.X} Y={p1.Y} Facing={p1Facing} Action={p1.Action}({p1.ActionTick}){p1Guard} | ComboTaken={p1.ComboCount}({p1.ComboDamage}) | Input: {_p1Input.Buttons}\n" +
+                $"P2: HP={p2.Health} X={p2.X} Y={p2.Y} Facing={p2Facing} Action={p2.Action}({p2.ActionTick}){p2Guard} | ComboTaken={p2.ComboCount}({p2.ComboDamage}) | Input: {_p2Input.Buttons}";
 
-            GUI.Label(new Rect(20f, 110f, 980f, 88f), text, _debugLabelStyle);
+            GUI.Label(new Rect(20f, 110f, 1080f, 88f), text, _debugLabelStyle);
         }
 
         private static string FormatGuard(BlockStance stance)

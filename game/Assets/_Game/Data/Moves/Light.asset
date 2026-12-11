@@ -18,7 +18,8 @@ MonoBehaviour:
   Damage: 300
   Hitstun: 13
   Hitstop: 7
-  Pushback: 400
+  Pushback: 250
+  Knockdown: 0
   HitLevel: 0
   Blockstun: 10
   BlockHitstop: 5
