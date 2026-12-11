@@ -1,6 +1,6 @@
 # TASK-002: Đọc phím, đi bộ, quay mặt, không đi xuyên nhau
 
-Giai đoạn 1 (phần 1/2). Trạng thái: **chờ làm**.
+Giai đoạn 1 (phần 1/2). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -165,3 +165,28 @@ nothing to commit, working tree clean
 - Lần chạy `ArenaSceneBuilder.Build` đầu tiên báo lỗi `CS0019` ở `PlayerInputReader.cs` do so sánh `ReadOnlyArray<Gamepad>` (struct) với `null`; đã sửa và dựng lại với exit code `0`.
 - Ngoài 4 file asset ở mục 0, còn có `KE_HOACH.md`, `docs/tasks/TASK-001.md`, `docs/tasks/TASK-002.md` (do Claude tạo/cập nhật khi nghiệm thu TASK-001 và ra phiếu TASK-002) đã được commit cùng commit `3e9fa25` để giữ `git status` sạch trước khi viết báo cáo.
 - Đề xuất nhỏ (chưa tự làm): ở phiếu sau khi có animation/model hoặc khối có mặt trước, có thể thêm hiển thị hướng quay mặt trực quan lên capsule (ví dụ một thanh nhỏ đánh dấu mặt trước) để dễ nhìn hướng quay mặt hơn ngoài chữ `OnGUI`.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 2 mục chủ dự án bấm Play kiểm tra.
+
+Claude tự kiểm tra lại:
+
+| Điều kiện | Kết quả |
+|---|---|
+| 3 commit dọn dẹp | Đạt (`268d5e9`, `a6f79c6`, `2e30dd1`) |
+| Danh sách build chỉ có `Arena.unity` | Đạt, `SampleScene` đã xóa |
+| Test EditMode | Đạt: exit code 0, 17/17, 0 lỗi, 0 cảnh báo biên dịch |
+| `Combat/` không có UnityEngine, float, double (ngoài `TickClock`) | Đạt |
+| Không có `set` công khai | Đạt |
+| Không dùng Input cũ | Đạt |
+| `git status` sạch | Đạt, khớp báo cáo |
+
+**Code tốt:** `Match.Tick` theo đúng 7 bước và đúng thứ tự, chia số lẻ đúng luật, xử lý đẩy ở mép sàn đúng. Test có giá trị chính xác (3000, 2400, 1950/1990) chứ không chỉ kiểm tra "có di chuyển". Camera dùng lerp theo hàm mũ nên mượt ở mọi tốc độ khung hình.
+
+**Ghi chú cho các phiếu sau (chưa phải lỗi):**
+1. Hướng quay mặt đang đổi ngay khi hai người đổi bên. Khi có nhảy, người đang ở trên không phải giữ hướng đến lúc chạm đất (TASK-003).
+2. Input chỉ đọc mỗi `Update` một lần. Đủ dùng hiện tại; khi có đòn đánh sẽ cần phát hiện "vừa bấm" trong logic (TASK-003 làm phần lịch sử phím).
+3. Thứ tự tay cầm có thể đổi khi rút ra cắm lại. Để đến phiếu làm menu thì cho người chơi bấm nút để nhận tay cầm.
