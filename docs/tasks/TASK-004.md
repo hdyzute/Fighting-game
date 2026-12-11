@@ -148,11 +148,11 @@ Mọi test cũ phải tiếp tục đạt và không được nới lỏng giá 
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 16 test mới ở mục 6
-- [ ] Phần đánh nhau nằm ở file riêng, không viết thêm vào `Match.cs`
-- [ ] Ba file `Light.asset`, `Medium.asset`, `Heavy.asset` có đúng số trong bảng; chạy lại `MoveAssetBuilder.Build` không ghi đè
-- [ ] Các luật kỹ thuật cũ vẫn đúng: `Combat/` không có UnityEngine, không có float/double ngoài `TickClock`, không có `set` công khai, `Runtime/` không dùng Input cũ
-- [ ] `git status` sạch ngay trước khi viết báo cáo
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 16 test mới ở mục 6
+- [x] Phần đánh nhau nằm ở file riêng, không viết thêm vào `Match.cs`
+- [x] Ba file `Light.asset`, `Medium.asset`, `Heavy.asset` có đúng số trong bảng; chạy lại `MoveAssetBuilder.Build` không ghi đè
+- [x] Các luật kỹ thuật cũ vẫn đúng: `Combat/` không có UnityEngine, không có float/double ngoài `TickClock`, không có `set` công khai, `Runtime/` không dùng Input cũ
+- [x] `git status` sạch ngay trước khi viết báo cáo
 - [ ] **(chủ dự án)** Bấm Play: ra được 3 đòn, thấy tay đánh; trúng thì có khựng, chớp trắng, bị đẩy lùi, mất máu; F1 hiện khung; đánh hết máu thì hiện K.O., F5 chơi lại
 - [ ] **(chủ dự án)** Cảm giác: đòn nào quá nhanh, quá chậm, quá xa, quá gần thì ghi lại để chỉnh số
 
@@ -161,11 +161,58 @@ Mọi test cũ phải tiếp tục đạt và không được nới lỏng giá 
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (`1a42422`):** Commit riêng 3 file tài liệu (`KE_HOACH.md`, `docs/tasks/TASK-003.md`, `docs/tasks/TASK-004.md`) trước khi sửa code.
+- **Mục 1–4 (`GamePK.Combat`, commit `c0fcb9f`):**
+  - Tách riêng phần chiến đấu khỏi `Match.cs` thành các file: `Box.cs` (hình chữ nhật số nguyên, lật theo hướng quay mặt, giao nhau chặt `> 0`), `CombatConfig.cs`, `MoveData.cs`, `MoveSet.cs`, `AttackPhase.cs`, `MatchWinner.cs`, `AttackSystem.cs` (khởi tạo/tiến trình đòn, bộ đệm 4 tick chống dùng lại lần bấm, hitstun, đẩy lùi chia 10 tick + chuyển phần dư khi dồn góc), `HitResolver.cs` (hurtbox/pushbox/hitbox, dò trúng cả hai trước khi áp kết quả hỗ trợ đổi đòn, hitstop lấy max khi đổi đòn, `AirHitstun`, kiểm tra K.O.).
+  - Mở rộng `FighterAction` (`Attacking`, `Hitstun`, `AirHitstun`), `FighterState` (`Health`, `CurrentMove`, `HasHitCurrentMove`, `WasHitInCurrentHitstop`, các trường đẩy lùi/hitstun/bộ đệm nội bộ — tất cả `internal set`), `MatchState` (`HitstopTicks`, `IsOver`, `Winner`, `Clone()`).
+  - `Match` nhận `MoveSet` cho 2 đấu sĩ qua constructor và giữ `new Match()` dùng `MoveSet.Empty` để toàn bộ test cũ giữ nguyên hành vi; `Match.Tick` chỉ điều phối đúng thứ tự 10 bước.
+- **Mục 1 & 5 (`GamePK.Runtime` & `GamePK.Editor`):**
+  - Thêm `MoveAsset : ScriptableObject` với `ToMoveData()`.
+  - Thêm `GamePK.EditorTools.MoveAssetBuilder.Build` tạo `Assets/_Game/Data/Moves/Light.asset`, `Medium.asset`, `Heavy.asset` đúng thông số bảng, bỏ qua không ghi đè nếu đã tồn tại; cập nhật `ArenaSceneBuilder` gán cả 3 asset vào `MatchRunner` trong `Arena.unity`.
+  - Thêm `CombatVisualOverlay` và cập nhật `MatchRunner`: tay đánh theo hitbox (xám khởi động / đỏ active / xám tối hồi), chớp trắng capsule người bị đánh trong lúc hitstop, phím **F1** bật/tắt khung Hitbox (đỏ) / Hurtbox (xanh lá) / Pushbox (vàng) bằng Quad Unlit trong suốt ngay trong Game view, thanh máu 2 bên bằng `OnGUI`, chữ **K.O.** + "F5 để chơi lại" giữa màn hình, bổ sung máu và bộ đếm hitstop vào chữ debug.
+- **Mục 6 (`GamePK.Tests.EditMode`):**
+  - Thêm `CombatAttackTests.cs` với đủ 16 test mới tạo `MoveData` bằng code (không phụ thuộc asset); giữ nguyên toàn bộ 31 test cũ.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** — exit code `0`, 47/47 test đạt (31 cũ + 16 mới), `Logs/test.log` không có `error CS`.
+- Tách file phần đánh nhau khỏi `Match.cs`: **Đạt** — toàn bộ logic hộp, đòn đánh, hitstun, đẩy lùi, dò trúng và K.O. nằm trong `Box.cs`, `CombatConfig.cs`, `MoveData.cs`, `MoveSet.cs`, `AttackSystem.cs`, `HitResolver.cs`.
+- 3 file `Light.asset`, `Medium.asset`, `Heavy.asset` và không ghi đè: **Đạt** — kiểm tra từng trường trong cả 3 file YAML khớp bảng; chạy `MoveAssetBuilder.Build` lần 2 (qua `ArenaSceneBuilder.Build`) ghi `[MoveAssetBuilder] Skipped existing asset` cho cả 3 file và `LastWriteTime` không đổi.
+- Các luật kỹ thuật cũ: **Đạt** — `Combat/` không có `UnityEngine`, không có `float`, không có `double` ngoài `TickClock.cs`, không có `set` công khai; `Runtime/` không dùng `UnityEngine.Input.`.
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (dán nguyên văn bên dưới).
+- Hai mục **(chủ dự án)**: **Chưa kiểm tra** (dành cho chủ dự án chơi thử).
 
 **Exit code và số test:**
+- `MoveAssetBuilder.Build`: Exit code `0`, không có `error CS`.
+- `ArenaSceneBuilder.Build`: Exit code `0`, không có `error CS`.
+- Test EditMode: Exit code `0`, tổng `47` test (`47` passed, `0` failed, `0` skipped):
+  - `TickClockTests` (5) — đạt tất cả.
+  - `MatchTests` (2) — đạt tất cả.
+  - `MovementTests` (10) — đạt tất cả.
+  - `JumpCrouchAndInputHistoryTests` (14) — đạt tất cả.
+  - `CombatAttackTests` (16):
+    1. `LightAttackWhiff_HitboxActiveOnTicks4To6_ReturnsToStandingAfter13Ticks`
+    2. `LightAttackRange_HitsAt949_MissesAt950`
+    3. `Damage_LightLeaves9700_MediumLeaves9400_HeavyLeaves9100`
+    4. `SingleMove_HitsOnlyOnceAcrossAllActiveTicks`
+    5. `Hitstop_AfterLightHits_Next7TicksFreezeStateWhileTickIncrements`
+    6. `FrameAdvantage_OnFirstActiveHit_LightPlus4_MediumPlus5_HeavyPlus2`
+    7. `PushbackMidStage_AfterLightHit_DefenderMovesBack400_AttackerUnmoved`
+    8. `PushbackCorner_DefenderAt7500_StaysAt7500_AttackerPushedBack400`
+    9. `InputBuffer_Medium3TicksBeforeActionableFiresImmediately_4TicksBeforeDoesNot`
+    10. `HoldLight60Ticks_ExecutesExactlyOneAttack`
+    11. `PressLightAndHeavySameTick_ExecutesHeavy`
+    12. `TradeHits_BothAt700PressLightSameTick_BothDropTo9700`
+    13. `CannotAttackWhileCrouchingAirborneOrHitstun_AndEarlyHitstunPressDoesNotFireAfter`
+    14. `KO_DefenderAt300HealthHitByLight_SetsIsOverWinnerP1AndFreezes60Ticks`
+    15. `AntiAirHeavyHit_SetsAirHitstunDeals900AndLandsIntoLanding`
+    16. `Deterministic600TicksWithAttacks_Seed12345_ProducesIdenticalFullStateIncludingHealth`
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Không có lỗi biên dịch hay lỗi test nào; toàn bộ 47/47 test đạt ngay lần chạy đầu.
+- Ghi chú: khung debug F1 dùng shader `Sprites/Default` (Unlit hỗ trợ alpha, có sẵn trong `AlwaysIncludedShaders`) để đảm bảo hoạt động ổn định cả trong Game view của Editor lẫn bản build `.exe`.
