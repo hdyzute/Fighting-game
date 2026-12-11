@@ -142,12 +142,12 @@ Nối đòn (combo) và hủy đòn, giảm sát thương trong combo, bộ đ�
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 14 test ở mục 6
-- [ ] `Match.cs` không quá 400 dòng; `MatchRunner.cs` không quá 250 dòng
-- [ ] 9 file đòn trong `Data/Moves/` đúng bảng ở mục 3, file cũ không bị ghi đè
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
-- [ ] `BuildScript.BuildWindows` chạy được: ghi exit code và đường dẫn file `.exe`
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 14 test ở mục 6
+- [x] `Match.cs` không quá 400 dòng; `MatchRunner.cs` không quá 250 dòng
+- [x] 9 file đòn trong `Data/Moves/` đúng bảng ở mục 3, file cũ không bị ghi đè
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
+- [x] `BuildScript.BuildWindows` chạy được: ghi exit code và đường dẫn file `.exe`
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Đối thủ đứng giữ lùi: đòn ngồi trúng. Đối thủ ngồi giữ lùi: đòn trên không trúng
 - [ ] **(chủ dự án)** Quét ngã: đối thủ nằm rồi đứng dậy, trong lúc nằm không đánh trúng được
 - [ ] **(chủ dự án)** Nhảy qua đầu đối thủ đang đỡ rồi đánh Không Vừa: phải giữ hướng ngược lại mới đỡ được
@@ -157,15 +157,50 @@ Nối đòn (combo) và hủy đòn, giảm sát thương trong combo, bộ đ�
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (Chuẩn bị):**
+  - Commit riêng tài liệu (`1119cc5`: `KE_HOACH.md`, `docs/tasks/TASK-007.md`, `docs/tasks/TASK-008.md`).
+  - Tách `RoundFlow.cs` và `StageBounds.cs` khỏi `Match.cs`, chạy test 82/82 đạt (exit code 0) rồi commit riêng (`653b6d0`).
+  - Thêm `GamePK.EditorTools.BuildScript.BuildWindows` (`BuildScript.cs`) build scene `Arena` ra `game/Builds/GamePK.exe` (Windows 64-bit).
+- **Mục 1–4 (`GamePK.Combat`, commit `172eae6`):**
+  - Sửa lỗi đứng hình giữa không trung khi hết hiệp: trong `RoundEnd` và `MatchEnd`, người không bị K.O. vẫn chạy mô phỏng với input trống (rơi, chạm đất, `Landing`, hoàn tất đòn/stun rồi về `Standing`), giữ biên sàn & pushbox, **không** xét trúng đòn (`Hit`/`Blocked`). Không xóa `VelX`/`VelY` khi `TimeOver` để người đang nhảy tiếp tục quỹ đạo rơi tự nhiên.
+  - Mở rộng `MoveSet` lên 9 ô (`CrouchLight/Medium/Heavy`, `AirLight/Medium/Heavy`, giữ nguyên constructor 3 tham số với 6 ô mới = `null`, không fallback sang đòn đứng); thêm `MoveData.Knockdown`, `CombatConfig.KnockdownTicks = 50`, `AttackStance` (`Standing`, `Crouching`, `Airborne`), `FighterState.CurrentAttackStance`, `HasUsedAirAttack`, `KnockdownDuration`.
+  - Đòn ngồi: ra ngay ở tick bấm từ `Standing` hoặc `Crouching` khi giữ bất kỳ hướng xuống nào (sửa lỗi trễ 1 tick), hurtbox cao 1100 suốt đòn, hết đòn giữ xuống về `Crouching` còn lại về `Standing`.
+  - Đòn trên không: ra được trong `Airborne` (tối đa 1 đòn/cú nhảy), không đổi `VelX`/`VelY`, hurtbox cao 1500, chạm đất giữa đòn hủy hitbox ngay và vào `Landing` 3 tick.
+  - Cross-up: hướng lùi để đỡ trong `HitResolver` tính theo vị trí X của hai người (ra xa người đánh; cùng X dùng hướng quay mặt).
+  - Quét ngã (`Knockdown`): trừ máu rồi vào `KnockedDown` đúng 50 tick sau hitstop, không có hurtbox (`GetHurtbox` trả về `null`), vẫn nhận `Pushback`, hết 50 tick đứng dậy về `Standing` quay mặt về phía đối thủ và đi/đỡ/đánh được ngay tick đứng dậy. K.O. vẫn nằm hẳn.
+  - `AirHitstun` cũng trả về `null` hurtbox để không đánh thêm được khi đối thủ đang rơi.
+  - Thêm 14 test EditMode trong `game/Assets/_Game/Tests/EditMode/CrouchAirAndKnockdownTests.cs`.
+- **Mục 2, 3, 5 (`GamePK.Runtime` / `GamePK.EditorTools` / `Data` / `Art`, commit `6e68892`):**
+  - Cập nhật `MoveAsset`, `MoveAssetBuilder` (tạo thêm 6 file `CrouchLight`, `CrouchMedium`, `CrouchHeavy`, `AirLight`, `AirMedium`, `AirHeavy` đúng bảng mục 3; chạy lần 2 bỏ qua cả 9 file không ghi đè), `MatchRunner`, `ArenaSceneBuilder` (gán đủ 9 file chiêu cho cả hai người).
+  - Cập nhật `FighterView` (con nhộng ngồi thấp khi ra đòn ngồi, hướng thủ theo vị trí đối thủ), `SwordVisual` (cung chém sát đất cho đòn ngồi / quét Ngồi Mạnh; chém chéo xuống cho đòn trên không; cung chém vòng sau lưng cho Không Vừa cross-up), `CombatVisualOverlay` (hiện đủ hitbox mới, ẩn hurtbox khi `KnockedDown`/`AirHitstun`), `DebugHud`.
+  - Thêm 3 file tiếng ngã xuống đất từ gói Kenney *Impact Sounds* CC0 (`impactSoft_heavy_000..002.ogg`, Git LFS, tổng 27 file `.ogg`), gắn vào `CombatAudio.knockdownClips` và ghi trong `game/Assets/_Game/Art/Audio/CREDITS.md`.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** — exit code `0`, 96/96 test đạt (82 test cũ + 14 test mới ở mục 6).
+- Độ dài file: **Đạt** — `Match.cs` dài **370 dòng** (≤ 400), `MatchRunner.cs` dài **241 dòng** (≤ 250).
+- 9 file đòn trong `Data/Moves/`: **Đạt** — đủ 9 file đúng từng thông số bảng mục 3; 3 file cũ `Light.asset`, `Medium.asset`, `Heavy.asset` không bị sửa/ghi đè (xác nhận qua log `Skipped existing asset` và `git status`).
+- Luật kỹ thuật cũ: **Đạt** — `Combat/` có `0` tham chiếu `UnityEngine`, `0` `float`/`double` ngoài `TickClock.cs`, `0` `public set` ở `MatchState`/`FighterState`; toàn dự án có `0` `UnityEngine.Input.` cũ, `0` `TrailRenderer`, `0` `Rigidbody`.
+- `BuildScript.BuildWindows`: **Đạt** — exit code `0`, xuất thành công ra `C:\Dev\GamePK\game\Builds\GamePK.exe`.
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt**.
+- 3 mục **(chủ dự án)**: chưa đánh dấu, chờ chủ dự án chơi thử.
 
 **Exit code và số test:**
+- `ArenaSceneBuilder.Build`: Exit code `0` (`0` `error CS`, `0` `warning CS`).
+- EditMode Tests: Exit code `0` — **96/96 passed, 0 failed**.
 
 **Exit code build, đường dẫn `.exe`:**
+- `GamePK.EditorTools.BuildScript.BuildWindows`: Exit code `0` (`Build Finished, Result: Success.`, `106099708 bytes`).
+- Đường dẫn `.exe`: `C:\Dev\GamePK\game\Builds\GamePK.exe`.
 
 **Test cũ phải đổi (nếu có):**
+- Không có test cũ nào phải sửa (cả 82/82 test từ TASK-001..007 tiếp tục đạt nguyên vẹn).
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- **Mâu thuẫn số học ở Test 10 (Cross-up, đã hỏi và được chủ dự án chốt):** theo `MoveConfig.PushMaxHeight = 800` và `PushboxWidth = 600`, khi P1 ở `Y = 600` (< 800) và `X = +300` so với P2 ở `X = 0`, pushbox đẩy hai người tách ra khoảng cách `>= 600` trước khi xét trúng đòn; trong khi `AirMedium` (`Hitbox X = 150, Width = 700`) chìa ra sau lưng `200` đơn vị (`200 + 350 hurtbox = 550 < 600`), nên ở `Y < 800` luôn bị đẩy ra ngoài tầm đánh. Theo xác nhận của chủ dự án, Test 10 đặt `Y = 900` (cao hơn `PushMaxHeight = 800`) để giữ nguyên bảng thông số `AirMedium` (`X = 150`) và luật pushbox cũ.
+- Ghi chú gameplay thực tế cho chủ dự án & Claude: vì `AirMedium` chỉ cross-up trúng khi `Y >= 800` (tầm rơi trên cao), nếu khi chơi thử thấy cửa sổ cross-up hơi hẹp/cao thì có thể cân nhắc chỉnh `AirMedium.asset` `HitboxX` xuống khoảng `50`–`100` (hoặc giảm `PushMaxHeight`) ở phiếu cân bằng sau.
