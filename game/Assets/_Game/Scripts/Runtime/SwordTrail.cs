@@ -5,7 +5,7 @@ namespace GamePK.Runtime
 {
     public sealed class SwordTrail : MonoBehaviour
     {
-        private const int MaxSamples = 8;
+        private const int MaxSamples = 32;
         private const float MaxAlpha = 0.9f;
 
         [SerializeField] private Material trailMaterial;
@@ -61,7 +61,7 @@ namespace GamePK.Runtime
             }
         }
 
-        public void PushSampleAndRebuild(Vector3 tipWorld, Vector3 baseWorld, float fadeMultiplier)
+        public void PushSample(Vector3 tipWorld, Vector3 baseWorld)
         {
             EnsureMeshReady();
 
@@ -82,6 +82,11 @@ namespace GamePK.Runtime
                 _tipSamples[MaxSamples - 1] = tipWorld;
                 _baseSamples[MaxSamples - 1] = baseWorld;
             }
+        }
+
+        public void Rebuild(float fadeMultiplier)
+        {
+            EnsureMeshReady();
 
             if (_sampleCount < 2)
             {
@@ -167,7 +172,6 @@ namespace GamePK.Runtime
             }
             else
             {
-                // Sprites/Default hỗ trợ vertex color alpha và vẽ hai mặt (Cull Off).
                 Shader shader = Shader.Find("Sprites/Default");
                 _runtimeMaterial = new Material(shader);
                 _meshRenderer.sharedMaterial = _runtimeMaterial;

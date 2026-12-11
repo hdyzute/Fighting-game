@@ -8,6 +8,7 @@ namespace GamePK.Runtime
         private const float BladeLength = 0.9f;
         private const float TrailInnerFraction = 0.25f;
         private const float GuardAngleDeg = 22f;
+        private const float MaxTrailAngleStepDeg = 8f;
         private const int PostActiveTrailTicks = 4;
 
         private Transform _pivot;
@@ -17,6 +18,7 @@ namespace GamePK.Runtime
         private SwordTrail _trail;
         private bool _wasTrailing;
         private int _lastAttackTick = -1;
+        private float _lastTrailAngleDeg;
 
         public void Initialize(string label, Color trailColor, Material trailMaterial)
         {
@@ -130,7 +132,7 @@ namespace GamePK.Runtime
                 return;
             }
 
-            // Bắt đầu đòn mới: xóa vệt cũ và chèn điểm neo ở góc khởi phát để cung liền mạch 150°.
+            // Bắt đầu đòn mới: xóa vệt cũ và đặt điểm neo ở góc khởi phát.
             bool startingTrail = !_wasTrailing || tick < _lastAttackTick;
             if (startingTrail)
             {
@@ -138,7 +140,7 @@ namespace GamePK.Runtime
                 _wasTrailing = true;
             }
 
-            // Trong lúc đứng hình không ghi đè điểm trùng để giữ nguyên cung vệt chém.
+            // Trong lúc đứng hình không thêm điểm trùng để giữ nguyên cung vệt chém.
             if (inHitstop && _lastAttackTick == tick)
             {
                 return;
@@ -158,17 +160,35 @@ namespace GamePK.Runtime
                 fade = Mathf.Clamp01(1f - (float)postTick / (PostActiveTrailTicks + 1));
             }
 
-            if (startingTrail && tick == move.ActiveStartTick)
+            float currentDeg = ComputeSwingAngle(fighter);
+
+            if (startingTrail)
             {
-                float windupDeg = GetWindupAngleDeg(fighter.CurrentMoveStrength);
-                PushAngleSample(windupDeg, facingSign, outerDist, fade);
+                float startDeg = tick == move.ActiveStartTick
+                    ? GetWindupAngleDeg(fighter.CurrentMoveStrength)
+                    : currentDeg;
+                PushAngleSample(startDeg, facingSign, outerDist);
+                _lastTrailAngleDeg = startDeg;
             }
 
-            float currentDeg = ComputeSwingAngle(fighter);
-            PushAngleSample(currentDeg, facingSign, outerDist, fade);
+            // Chèn các cặp điểm xoay quanh tâm kiếm sao cho hai cặp liền nhau cách nhau tối đa 8°.
+            float deltaDeg = currentDeg - _lastTrailAngleDeg;
+            if (deltaDeg > 0.01f)
+            {
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(deltaDeg) / MaxTrailAngleStepDeg));
+                for (int s = 1; s <= steps; s++)
+                {
+                    float angle = Mathf.Lerp(_lastTrailAngleDeg, currentDeg, (float)s / steps);
+                    PushAngleSample(angle, facingSign, outerDist);
+                }
+
+                _lastTrailAngleDeg = currentDeg;
+            }
+
+            _trail.Rebuild(fade);
         }
 
-        private void PushAngleSample(float swingAngleDeg, float facingSign, float outerDist, float fade)
+        private void PushAngleSample(float swingAngleDeg, float facingSign, float outerDist)
         {
             Quaternion rot = Quaternion.Euler(0f, 0f, -facingSign * swingAngleDeg);
             Vector3 dir = rot * Vector3.up;
@@ -176,7 +196,7 @@ namespace GamePK.Runtime
             Vector3 tipPos = _pivot.position + dir * outerDist;
             basePos.z = -0.22f;
             tipPos.z = -0.22f;
-            _trail.PushSampleAndRebuild(tipPos, basePos, fade);
+            _trail.PushSample(tipPos, basePos);
         }
 
         private void ClearTrailIfActive()
