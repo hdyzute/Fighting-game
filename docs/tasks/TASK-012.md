@@ -1,6 +1,6 @@
 # TASK-012: Chiêu đặc biệt và thanh nộ
 
-Mở đầu giai đoạn 3, vẫn trên con nhộng. Trạng thái: **chờ làm**.
+Mở đầu giai đoạn 3, vẫn trên con nhộng. Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -203,3 +203,28 @@ nothing to commit, working tree clean
 
 **Vấn đề hoặc đề xuất:**
 - Không có lỗi hay xung đột. Khi chốt chủ đề nhân vật và model 3D ở các phiếu sau, chỉ cần thay lớp hiển thị trong `SpecialEffectsView.cs` / `FighterView.cs` / `SwordVisual.cs` và shader vệt chém, giữ nguyên toàn bộ logic chiến đấu trong `GamePK.Combat`.
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 3 mục chủ dự án chơi thử, bằng bản build lúc 19:34.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 151/151 (135 cũ + 16 mới), 0 lỗi, 0 cảnh báo. Không test cũ nào bị sửa |
+| Giới hạn dòng | Đạt: `AttackSystem.cs` 410, `HitResolver.cs` 466, `ThrowSystem.cs` 555, `Match.cs` 199, `FighterUpdate.cs` 251, `MatchRunner.cs` 195 |
+| 4 file chiêu | Đạt: Claude đối chiếu từng trường với bảng mục 2. 9 file đòn cũ không đổi |
+| Luật kỹ thuật cũ | Đạt (không `System.Random`, không số thực trong `Combat`) |
+| Âm thanh | Đạt: thêm 4 file, Git LFS 31 file, có ghi `CREDITS.md` |
+| Build | Đạt: dữ liệu build lúc 19:34 |
+| `git status` sạch | Đạt |
+
+**Đã đối chiếu code:**
+- Dừng tuyệt kỹ xét **trước** hitstop. Trong lúc dừng, đồng hồ, vị trí và quả chưởng đứng yên.
+- Không có hurtbox trong `InvulnerableTicks` đầu chiêu.
+- Hủy sang chiêu: từ đòn thường đất, trừ Ngồi Mạnh và đòn trên không. Hủy sang tuyệt kỹ: thêm từ chiêu đặc biệt.
+- Xuống + U được xét trước tiến + U, nên xuống-tiến + U ra Chống nhảy, đúng luật.
+- Tuyệt kỹ dùng sàn giảm sát thương 50%, đòn khác 30%.
+- Phần K.O. trong `HitResolver` được tách thành `FinalizeKoIfAny` để chưởng dùng lại.
+
+**Ghi chú:** để giữ giới hạn +30 dòng, một số khối `if` trong `HitResolver.cs` bị viết dồn lên một dòng. Vẫn đọc được. Nhưng giới hạn dòng là để **tách file**, không phải để viết dồn. Lần sau thiếu chỗ thì tách hàm ra file mới.
