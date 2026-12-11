@@ -97,13 +97,13 @@ Nhảy, ngồi, bộ đệm phím, đòn đánh, đỡ đòn, animation, model, 
 
 ## Điều kiện đạt
 
-- [ ] 3 commit dọn dẹp ở mục 0 đã có
-- [ ] Danh sách build chỉ có `Arena.unity`
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 10 test mới ở mục 6
-- [ ] Thư mục `Combat/` không có `using UnityEngine`, không có `float`, không có `double` ngoài `TickClock`
-- [ ] Không có `set` công khai trong `MatchState` và `FighterState`
-- [ ] Thư mục `Runtime/` không có `UnityEngine.Input.` (Input cũ)
-- [ ] `git status` sạch **ngay trước khi** viết báo cáo
+- [x] 3 commit dọn dẹp ở mục 0 đã có
+- [x] Danh sách build chỉ có `Arena.unity`
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 10 test mới ở mục 6
+- [x] Thư mục `Combat/` không có `using UnityEngine`, không có `float`, không có `double` ngoài `TickClock`
+- [x] Không có `set` công khai trong `MatchState` và `FighterState`
+- [x] Thư mục `Runtime/` không có `UnityEngine.Input.` (Input cũ)
+- [x] `git status` sạch **ngay trước khi** viết báo cáo
 - [ ] **(chủ dự án)** Bấm Play: hai người đi qua lại bằng bàn phím, đi lùi chậm hơn đi tới, không xuyên nhau, không ra khỏi sàn, camera đi theo không giật
 - [ ] **(chủ dự án)** Hai người bấm cùng lúc nhiều phím không bị mất phím (nếu bị thì ghi lại tổ hợp phím)
 
@@ -112,11 +112,56 @@ Nhảy, ngồi, bộ đệm phím, đòn đánh, đỡ đòn, animation, model, 
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (3 commit dọn dẹp riêng):**
+  1. `268d5e9`: Commit 4 file Unity tự ghi còn sót từ TASK-001 (`Arena.unity`, `PC_RPAsset.asset`, `UniversalRenderPipelineGlobalSettings.asset`, `GraphicsSettings.asset`).
+  2. `a6f79c6`: Thêm `* text=auto eol=lf` lên đầu `.gitattributes` và chạy `git add --renormalize .`.
+  3. `2e30dd1`: Sửa `ArenaSceneBuilder` để `EditorBuildSettings.scenes` chỉ giữ `Assets/_Game/Scenes/Arena.unity`, xóa `Assets/Scenes/SampleScene.unity` cùng `.meta` (và thư mục rỗng `Assets/Scenes` + `.meta`), chạy lại `ArenaSceneBuilder.Build` bằng dòng lệnh.
+- **Mục 1–3 (`GamePK.Combat`, commit `3e9fa25`):**
+  - Thêm `InputButtons` (`[Flags] ushort`: `Up, Down, Left, Right, Light, Medium, Heavy, Special, Super`) và cập nhật `FrameInput` (hướng tuyệt đối, giữ Trái + Phải cùng lúc trả về hướng ngang = 0).
+  - Thêm `FighterState` (struct với `X`, `Y`, `FacingRight`, tất cả `internal set`), cập nhật `MatchState` (`Tick`, `P1`, `P2` dùng `internal set` và hàm `Clone()`), thêm `AssemblyInfo.cs` với `[assembly: InternalsVisibleTo("GamePK.Tests.EditMode")]`.
+  - Thêm `MoveConfig` (tiến 50, lùi 40, pushbox 600, giới hạn sàn -7500..7500, khoảng cách tối đa 7000) và triển khai đúng 7 bước di chuyển trong `Match.Tick` (chia đôi số lẻ phần dư 1 đơn vị cho P1, xử lý mép sàn khi đẩy nhau, chặn khoảng cách tối đa, cập nhật hướng quay mặt).
+- **Mục 4–5 (`GamePK.Runtime` & `GamePK.Editor`):**
+  - Thêm `PlayerInputReader` dùng `UnityEngine.InputSystem` (`Keyboard`, `Gamepad`): P1 (WASD + JKL + UI + tay cầm thứ 2), P2 (Mũi tên + 12345 + tay cầm thứ 1), gộp bàn phím + tay cầm cùng người.
+  - Cập nhật `MatchRunner`: đọc input mỗi `Update` và truyền vào mọi `Match.Tick`, cập nhật X của 2 capsule, camera lerp mượt theo trung điểm 2 nhân vật giới hạn `[-2.5, 2.5]` m, `OnGUI` hiển thị số tick, X, hướng và các nút đang bấm của từng người.
+  - Cập nhật `ArenaSceneBuilder` nối `cameraTransform` vào `MatchRunner` và dựng lại `Arena.unity`.
+- **Mục 6 (`GamePK.Tests.EditMode`):**
+  - Cập nhật `MatchTests` cho khớp `MatchState` mới, giữ nguyên `TickClockTests`.
+  - Thêm `MovementTests` với đủ 10 hàm test mới theo đúng 10 yêu cầu mục 6.
 
 **Kết quả từng điều kiện đạt:**
+- 3 commit dọn dẹp ở mục 0: **Đạt** (`268d5e9`, `a6f79c6`, `2e30dd1`).
+- Danh sách build chỉ có `Arena.unity`: **Đạt** (`ProjectSettings/EditorBuildSettings.asset` chỉ có 1 mục `Assets/_Game/Scenes/Arena.unity`).
+- Test EditMode: **Đạt** — exit code `0`, 17/17 test đạt (7 cũ + 10 mới ở mục 6), `Logs/test.log` và `Logs/editor.log` không có `error CS`.
+- `Combat/` sạch quy tắc: **Đạt** — không có `using UnityEngine`, không có `float`, không có `double` ngoài `TickClock.cs`.
+- Không có `set` công khai trong `MatchState` và `FighterState`: **Đạt** — mọi property đều `{ get; internal set; }`.
+- `Runtime/` không có `UnityEngine.Input.`: **Đạt** — kiểm tra grep không có kết quả.
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (dán nguyên văn bên dưới).
+- Hai mục **(chủ dự án)**: **Chưa kiểm tra** (dành cho chủ dự án chơi thử).
 
 **Exit code và số test:**
+- Dựng scene (`ArenaSceneBuilder.Build`): Exit code `0`, không có `error CS`.
+- Chạy test EditMode: Exit code `0`, tổng `17` test (`17` passed, `0` failed, `0` skipped):
+  - `MatchTests` (2): `MatchState_InitialValues_HasExpectedFighterPositionsAndZeroTick`, `Match_TickTenTimes_IncrementsTickToTen`.
+  - `TickClockTests` (5): `Advance_OneSecondSplitAcrossSteps_Produces60TicksWithinTolerance(30/60/144)`, `Advance_TwoSecondsInSingleCall_ClampsTo5TicksAndDiscardsExcess`, `Advance_NonPositiveDelta_ReturnsZeroTicks`.
+  - `MovementTests` (10):
+    1. `P1_HoldForward60Ticks_IncreasesXBy3000`
+    2. `P1_HoldBackward60Ticks_DecreasesXBy2400`
+    3. `HoldLeftAndRightSimultaneously_DoesNotMove`
+    4. `BothWalkTowardEachOther200Ticks_DistanceNeverBelow600`
+    5. `PushOpponentIntoCorner_OpponentStopsAtStageEdgeAndDistanceIs600`
+    6. `BothWalkBackward_DistanceNeverExceeds7000`
+    7. `PlaceP1RightOfP2_AfterOneTick_BothSwapFacing`
+    8. `WhenP1FacingLeft_LeftIsForward50AndRightIsBackward40`
+    9. `SameInputSequence300TicksRunTwice_ProducesIdenticalFinalState`
+    10. `Clone_ThenAdvanceOriginal_CloneRemainsUnchanged`
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Lần chạy `ArenaSceneBuilder.Build` đầu tiên báo lỗi `CS0019` ở `PlayerInputReader.cs` do so sánh `ReadOnlyArray<Gamepad>` (struct) với `null`; đã sửa và dựng lại với exit code `0`.
+- Ngoài 4 file asset ở mục 0, còn có `KE_HOACH.md`, `docs/tasks/TASK-001.md`, `docs/tasks/TASK-002.md` (do Claude tạo/cập nhật khi nghiệm thu TASK-001 và ra phiếu TASK-002) đã được commit cùng commit `3e9fa25` để giữ `git status` sạch trước khi viết báo cáo.
+- Đề xuất nhỏ (chưa tự làm): ở phiếu sau khi có animation/model hoặc khối có mặt trước, có thể thêm hiển thị hướng quay mặt trực quan lên capsule (ví dụ một thanh nhỏ đánh dấu mặt trước) để dễ nhìn hướng quay mặt hơn ngoài chữ `OnGUI`.
