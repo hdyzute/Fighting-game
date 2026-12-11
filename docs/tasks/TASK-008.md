@@ -1,6 +1,6 @@
 # TASK-008: Đòn ngồi, đòn trên không, quét ngã
 
-Giai đoạn 2 (phần 5/7). Trạng thái: **chờ làm**.
+Giai đoạn 2 (phần 5/7). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -204,3 +204,27 @@ nothing to commit, working tree clean
 **Vấn đề hoặc đề xuất:**
 - **Mâu thuẫn số học ở Test 10 (Cross-up, đã hỏi và được chủ dự án chốt):** theo `MoveConfig.PushMaxHeight = 800` và `PushboxWidth = 600`, khi P1 ở `Y = 600` (< 800) và `X = +300` so với P2 ở `X = 0`, pushbox đẩy hai người tách ra khoảng cách `>= 600` trước khi xét trúng đòn; trong khi `AirMedium` (`Hitbox X = 150, Width = 700`) chìa ra sau lưng `200` đơn vị (`200 + 350 hurtbox = 550 < 600`), nên ở `Y < 800` luôn bị đẩy ra ngoài tầm đánh. Theo xác nhận của chủ dự án, Test 10 đặt `Y = 900` (cao hơn `PushMaxHeight = 800`) để giữ nguyên bảng thông số `AirMedium` (`X = 150`) và luật pushbox cũ.
 - Ghi chú gameplay thực tế cho chủ dự án & Claude: vì `AirMedium` chỉ cross-up trúng khi `Y >= 800` (tầm rơi trên cao), nếu khi chơi thử thấy cửa sổ cross-up hơi hẹp/cao thì có thể cân nhắc chỉnh `AirMedium.asset` `HitboxX` xuống khoảng `50`–`100` (hoặc giảm `PushMaxHeight`) ở phiếu cân bằng sau.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 3 mục chủ dự án chơi thử, bằng bản build mới `game/Builds/GamePK.exe` (dữ liệu build lúc 17:57).
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 96/96 (82 cũ + 14 mới), 0 lỗi, 0 cảnh báo. Không test cũ nào bị sửa |
+| Độ dài file | Đạt: `Match.cs` 370, `MatchRunner.cs` 241. Đã tách `RoundFlow.cs` (313) và `StageBounds.cs` (160) |
+| 9 file đòn | Đạt: Claude đối chiếu từng trường của 6 file mới với bảng mục 3. 3 file cũ không bị đổi |
+| Luật kỹ thuật cũ | Đạt |
+| Script build | Đạt: `BuildScript.BuildWindows`, có cả mục menu `GamePK/Build Windows 64-bit` |
+| `git status` sạch | Đạt. Lúc kiểm có lần báo `ProjectSettings.asset` đổi, nhưng nội dung không đổi (file chỉ bị ghi lại); chạy lại `git status` thì sạch |
+
+**Đã đối chiếu code:**
+- Ô đòn `null` thì bỏ qua, không lấy đòn đứng thay vào.
+- Đòn trên không giữ nguyên vận tốc. Chạm đất thì xóa đòn và cho phép đánh lại ở cú nhảy sau.
+- Hướng đỡ tính theo vị trí X của người đánh, trùng X thì theo hướng quay mặt.
+- `KnockedDown`, `AirHitstun`, `KoLaunched` không có hurtbox.
+- Bị quét lúc đang trên không thì vào `AirHitstun` và rơi bình thường, không nằm lơ lửng giữa không trung.
+
+**Về test 10 (cross-up):** phiếu ghi Y = 600 là **lỗi của phiếu**. Ở độ cao đó cả hai người dưới 800 nên bị đẩy tách nhau trước khi xét trúng. Anti đổi sang Y = 900 là đúng. Còn sót một dòng chú thích cũ ghi "Y = 600" ở đầu test 10; sửa ở phiếu sau.
