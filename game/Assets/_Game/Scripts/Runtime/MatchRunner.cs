@@ -22,6 +22,9 @@ namespace GamePK.Runtime
         [SerializeField] private MoveAsset antiAirMove;
         [SerializeField] private MoveAsset superMove;
         [SerializeField] private FeelSettings feelSettings;
+        [SerializeField] private CpuProfileAsset cpuEasyProfile;
+        [SerializeField] private CpuProfileAsset cpuNormalProfile;
+        [SerializeField] private CpuProfileAsset cpuHardProfile;
 
         [Header("Components")]
         [SerializeField] private FighterView fighterView;
@@ -35,6 +38,7 @@ namespace GamePK.Runtime
         private TickClock _clock;
         private PlayerInputReader _inputReader;
         private TrainingSession _training;
+        private MatchOpponentManager _opponent;
         private FeelSettings _activeFeel;
         private FeelSettings _fallbackFeel;
 
@@ -53,6 +57,10 @@ namespace GamePK.Runtime
             _clock = new TickClock();
             _inputReader = new PlayerInputReader();
             _training = new TrainingSession();
+            _opponent = new MatchOpponentManager(
+                ToProfile(cpuEasyProfile),
+                ToProfile(cpuNormalProfile),
+                ToProfile(cpuHardProfile));
             _activeFeel = feelSettings != null ? feelSettings : (_fallbackFeel = ScriptableObject.CreateInstance<FeelSettings>());
 
             if (fighterView == null) fighterView = GetComponent<FighterView>() ?? gameObject.AddComponent<FighterView>();
@@ -66,54 +74,96 @@ namespace GamePK.Runtime
             ResetMatch();
         }
 
-        private void OnDestroy() { if (_fallbackFeel != null) Destroy(_fallbackFeel); }
+        private void OnDestroy()
+        {
+            if (_fallbackFeel != null)
+            {
+                Destroy(_fallbackFeel);
+            }
+        }
 
         private void Update()
         {
-            if (HandleHotkeys()) return;
+            if (HandleHotkeys())
+            {
+                return;
+            }
 
             float rawDt = Time.unscaledDeltaTime;
             float simDt = ComputeSimulatedDelta(rawDt);
 
             _lastP1Input = _inputReader.ReadPlayer1();
             FrameInput humanP2Input = _inputReader.ReadPlayer2();
-            if (!_training.Dummy.IsControllingP2(_match.Rules)) _lastP2Input = humanP2Input;
+            bool automatedP2 = _training.Dummy.IsControllingP2(_match.Rules) || _opponent.IsCpuActive(_match.Rules);
+            if (!automatedP2)
+            {
+                _lastP2Input = humanP2Input;
+            }
 
             int ticks = _clock.Advance(simDt);
             for (int i = 0; i < ticks; i++)
             {
                 bool wasRoundEnd = _match.State.Phase == MatchPhase.RoundEnd;
-                _lastP2Input = _training.ResolveP2Input(_match.State, _match.Rules, humanP2Input);
+                _lastP2Input = _match.Rules.IsTraining
+                    ? _training.ResolveP2Input(_match.State, _match.Rules, humanP2Input)
+                    : _opponent.ResolveP2Input(_match.State, _match.Rules, humanP2Input);
                 _match.Tick(_lastP1Input, _lastP2Input);
                 _training.ObserveTick(_match.State, _match.Rules, _match.Events, _lastP1Input);
                 if (wasRoundEnd && _match.State.Phase == MatchPhase.Fighting)
                 {
                     ResetRoundVisuals(_match.State);
                     _training.OnTrainingAutoReset();
-                    matchHud?.ResetHud(_match.State, _match.Rules, _training);
+                    matchHud?.ResetHud(_match.State, _match.Rules, _training, _opponent.GetHudLabel(_match.Rules));
                 }
+
                 DispatchEvents(_match.Events, _match.State);
             }
 
             hitEffects.TickVisuals(simDt);
             fighterView.UpdateView(_match.State, _lastP1Input, _lastP2Input, _activeFeel, _showDebugBoxes, cameraShake, rawDt);
-            matchHud?.UpdateHud(_match.State, _match.Rules, rawDt, _training);
-            debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
+            matchHud?.UpdateHud(_match.State, _match.Rules, rawDt, _training, _opponent.GetHudLabel(_match.Rules));
+            debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo, _opponent.GetDebugStatus(_match.Rules));
         }
 
         private bool HandleHotkeys()
         {
             Keyboard kb = Keyboard.current;
-            if (kb == null) return false;
+            if (kb == null)
+            {
+                return false;
+            }
 
             if (kb.f1Key.wasPressedThisFrame) _showDebugBoxes = !_showDebugBoxes;
             if (kb.f2Key.wasPressedThisFrame) cameraShake.ToggleEnabled();
             if (kb.f3Key.wasPressedThisFrame) _debugSlowMo = !_debugSlowMo;
             if (kb.f4Key.wasPressedThisFrame) debugHud.ToggleVisible();
-            if (kb.f5Key.wasPressedThisFrame) { ResetMatch(); return true; }
-            if (kb.f6Key.wasPressedThisFrame) { _trainingMode = !_trainingMode; if (_trainingMode) _training.OnEnterTrainingMode(); ResetMatch(); return true; }
+            if (kb.f5Key.wasPressedThisFrame)
+            {
+                ResetMatch();
+                return true;
+            }
+
+            if (kb.f6Key.wasPressedThisFrame)
+            {
+                _trainingMode = !_trainingMode;
+                if (_trainingMode)
+                {
+                    _training.OnEnterTrainingMode();
+                }
+
+                ResetMatch();
+                return true;
+            }
+
             if (_trainingMode && kb.f7Key.wasPressedThisFrame) _training.CycleDummyMode();
             if (_trainingMode && kb.f8Key.wasPressedThisFrame) _training.ToggleDummyTech();
+            if (!_trainingMode && kb.f9Key.wasPressedThisFrame)
+            {
+                _opponent.CycleMode();
+                ResetMatch();
+                return true;
+            }
+
             return false;
         }
 
@@ -168,10 +218,11 @@ namespace GamePK.Runtime
 
             ResetRoundVisuals(_match.State);
             _training.OnResetMatch();
+            _opponent.OnResetMatch();
             debugHud.ResetThrowLog();
-            matchHud?.ResetHud(_match.State, _match.Rules, _training);
+            matchHud?.ResetHud(_match.State, _match.Rules, _training, _opponent.GetHudLabel(_match.Rules));
             DispatchEvents(_match.Events, _match.State);
-            debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo);
+            debugHud.UpdateData(_match.State, _match.Rules, _lastP1Input, _lastP2Input, _showDebugBoxes, cameraShake.ShakeEnabled, _debugSlowMo, _opponent.GetDebugStatus(_match.Rules));
         }
 
         private void ResetRoundVisuals(MatchState state)
@@ -184,6 +235,8 @@ namespace GamePK.Runtime
         }
 
         private static MoveData ToData(MoveAsset asset) => asset != null ? asset.ToMoveData() : null;
+
+        private static CpuProfile ToProfile(CpuProfileAsset asset) => asset != null ? asset.ToProfileData() : null;
 
         private static bool HasKoEvent(IReadOnlyList<CombatEvent> events)
         {

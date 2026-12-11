@@ -38,6 +38,7 @@
                 <ui:VisualElement name="p2-rounds" class="rounds-row rounds-row--p2" picking-mode="Ignore">
                     <ui:VisualElement name="p2-round-1" class="round-dot" picking-mode="Ignore" />
                     <ui:VisualElement name="p2-round-2" class="round-dot" picking-mode="Ignore" />
+                    <ui:Label name="p2-cpu-label" text="" class="cpu-badge-label" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

@@ -34,6 +34,7 @@ namespace GamePK.EditorTools
         {
             MoveAssetBuilder.Build();
             FeelSettingsBuilder.Build();
+            CpuProfileBuilder.Build();
 
             EnsureFolderExists("Assets/_Game/Scenes");
             EnsureFolderExists(MaterialsFolder);
@@ -307,6 +308,9 @@ namespace GamePK.EditorTools
             AssignMoveAsset(serializedRunner, "antiAirMove", MoveAssetBuilder.AntiAirAssetPath);
             AssignMoveAsset(serializedRunner, "superMove", MoveAssetBuilder.SuperAssetPath);
             serializedRunner.FindProperty("feelSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FeelSettings>(FeelSettingsBuilder.FeelSettingsAssetPath);
+            serializedRunner.FindProperty("cpuEasyProfile").objectReferenceValue = AssetDatabase.LoadAssetAtPath<CpuProfileAsset>(CpuProfileBuilder.EasyAssetPath);
+            serializedRunner.FindProperty("cpuNormalProfile").objectReferenceValue = AssetDatabase.LoadAssetAtPath<CpuProfileAsset>(CpuProfileBuilder.NormalAssetPath);
+            serializedRunner.FindProperty("cpuHardProfile").objectReferenceValue = AssetDatabase.LoadAssetAtPath<CpuProfileAsset>(CpuProfileBuilder.HardAssetPath);
             serializedRunner.FindProperty("fighterView").objectReferenceValue = fighterView;
             serializedRunner.FindProperty("debugHud").objectReferenceValue = debugHud;
             serializedRunner.FindProperty("matchHud").objectReferenceValue = matchHud;

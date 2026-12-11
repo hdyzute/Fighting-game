@@ -74,6 +74,7 @@ namespace GamePK.Runtime
         private ComboDisplay _p2Combo;
         private Label _p1TechLabel;
         private Label _p2TechLabel;
+        private Label _p2CpuLabel;
         private float _p1TechRemaining;
         private float _p2TechRemaining;
         private bool _bound;
@@ -83,7 +84,7 @@ namespace GamePK.Runtime
             TryBindVisualTree();
         }
 
-        public void ResetHud(MatchState state, MatchRules rules, TrainingSession training = null)
+        public void ResetHud(MatchState state, MatchRules rules, TrainingSession training = null, string p2OpponentLabel = null)
         {
             TryBindVisualTree();
 
@@ -99,6 +100,7 @@ namespace GamePK.Runtime
             HideCombo(ref _p2Combo);
             HideTechLabels();
             ApplyBarsAndHeader(state, rules);
+            ApplyCpuLabel(p2OpponentLabel);
             _meterHud.Update(state);
             _hudRoot?.EnableInClassList("hud-root--training", rules != null && rules.IsTraining);
             _trainingHud.Update(rules, training);
@@ -163,7 +165,7 @@ namespace GamePK.Runtime
             }
         }
 
-        public void UpdateHud(MatchState state, MatchRules rules, float rawDeltaTime, TrainingSession training = null)
+        public void UpdateHud(MatchState state, MatchRules rules, float rawDeltaTime, TrainingSession training = null, string p2OpponentLabel = null)
         {
             if (state == null || !TryBindVisualTree())
             {
@@ -182,6 +184,7 @@ namespace GamePK.Runtime
             UpdateDamageTrail(p2Ratio, ref _p2LastRatio, ref _p2TrailRatio, ref _p2TrailHold, rawDeltaTime);
 
             ApplyBarsAndHeader(state, rules);
+            ApplyCpuLabel(p2OpponentLabel);
             UpdateComboCounter(ref _p1Combo, state.P2, rawDeltaTime);
             UpdateComboCounter(ref _p2Combo, state.P1, rawDeltaTime);
             UpdateTechLabel(_p1TechLabel, ref _p1TechRemaining, rawDeltaTime);
@@ -233,6 +236,7 @@ namespace GamePK.Runtime
             _p2Combo.DamageLabel = root.Q<Label>("p2-combo-damage");
             _p1TechLabel = root.Q<Label>("p1-tech-label");
             _p2TechLabel = root.Q<Label>("p2-tech-label");
+            _p2CpuLabel = root.Q<Label>("p2-cpu-label");
             _trainingHud.Bind(root);
             _meterHud.Bind(root);
 
@@ -533,6 +537,18 @@ namespace GamePK.Runtime
             }
 
             label.style.opacity = remaining < 0.25f ? Mathf.Clamp01(remaining / 0.25f) : 1f;
+        }
+
+        private void ApplyCpuLabel(string labelText)
+        {
+            if (_p2CpuLabel == null)
+            {
+                return;
+            }
+
+            bool hasLabel = !string.IsNullOrEmpty(labelText);
+            _p2CpuLabel.text = hasLabel ? labelText : string.Empty;
+            _p2CpuLabel.style.display = hasLabel ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private static float GetHealthRatio(int health)
