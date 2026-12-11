@@ -1,6 +1,6 @@
 # TASK-010: Ném
 
-Giai đoạn 2 (phần 7/7, phiếu cuối). Trạng thái: **chờ làm**.
+Giai đoạn 2 (phần 7/7, phiếu cuối). Trạng thái: **đạt (chờ chủ dự án chơi thử)**.
 
 ## Mục tiêu
 
@@ -168,3 +168,27 @@ nothing to commit, working tree clean
 
 **Vấn đề hoặc đề xuất:**
 - Hoàn thành trọn bộ 7 phiếu của Giai đoạn 2 (123/123 test đạt, không dùng thêm file âm thanh mới). Bản build Windows `.exe` đã sẵn sàng tại `C:\Dev\GamePK\game\Builds\GamePK.exe` để chủ dự án chơi thử đánh giá lối đánh trước khi sang Giai đoạn 3.
+
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt.** Còn 3 mục chủ dự án chơi thử, bằng bản build lúc 18:33.
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 123/123 (109 cũ + 14 mới), 0 lỗi, 0 cảnh báo. Không test cũ nào bị sửa |
+| Logic ném ở file riêng | Đạt: `ThrowSystem.cs` 549 dòng. `AttackSystem.cs` +2 (407), `HitResolver.cs` +3 (467), `Match.cs` 394, `MatchRunner.cs` 243 |
+| Luật kỹ thuật cũ | Đạt |
+| Build | Đạt: dữ liệu build lúc 18:33 |
+| `git status` sạch | Đạt |
+
+**Đã đối chiếu code:**
+- Xét ném **sau** khi xét trúng đòn. Người ném bị trúng thì không còn ở `ThrowAttempt`, nên đòn đánh thắng ném cùng tick. Có hitstop thì bỏ qua ném.
+- Nới 1 tick chỉ thay đòn Nhẹ/Vừa ở tick đầu, ra từ phím thường. Đòn ra bằng hủy đòn (`StartedViaChainCancel`) không bị thay, đúng luật "ném không phải đích hủy đòn".
+- Không bấm phím thì không tự ra ném: lần bấm không có trả về −1, không lớn hơn `LastConsumedAttackTick` ban đầu (−1).
+- Gỡ ném chỉ trong 10 tick đầu, cần lần bấm sau tick bị bắt. Người đang ném hụt (`ThrowAttempt`) cũng ném được.
+
+**Cần để ý:** `Match.cs` đã 394/400 dòng. Lần thêm logic sau phải tách tiếp, ví dụ phần cập nhật trạng thái từng người (`UpdateActionAndVelocity`) ra file riêng.
+
+**Giai đoạn 2 xong** (TASK-004 đến 010).
