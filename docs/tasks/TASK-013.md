@@ -1,6 +1,6 @@
 # TASK-013: Đấu với máy
 
-Giai đoạn 3, vẫn trên con nhộng. Trạng thái: **chờ làm**.
+Giai đoạn 3, vẫn trên con nhộng. Trạng thái: **đạt, có 2 lỗi thiết kế chuyển sang TASK-014**.
 
 ## Mục tiêu
 
@@ -143,3 +143,24 @@ nothing to commit, working tree clean
 - **Hai điểm hình học / khung hình đã xác nhận với chủ dự án trước khi viết test:**
   1. **Test 4 (Đỡ):** `Ngồi Nhẹ` (`CrouchLight`) có `Startup = 4` tick, nhỏ hơn `ReactionTicks = 9` của máy Khó nên theo luật không ăn gian (không đọc trước đòn 4 khung, khớp Test 3), máy Khó không thể kịp phản ứng trước đòn 4 tick. Theo xác nhận của chủ dự án, Test 4 dùng `Ngồi Mạnh` (`CrouchHeavy`, `HitLevel.Low`, `Startup = 10 ≥ 9`) để kiểm tra đúng tỉ lệ `BlockChance × GuessChance` mà vẫn giữ nghiêm luật phản ứng.
   2. **Test 6 (Phạt đòn hở):** Trong dữ liệu chiêu hiện tại, `CrouchHeavy.asset` có `BlockPushback = 1000` đẩy đối thủ ra cách tối thiểu `600 + 1000 = 1600` (kể cả sát góc), lớn hơn tầm với của mọi đòn có `Startup ≤ 8` (`Ngồi Vừa` 7f chỉ với tới `1200`), nên trong trận thực tế `Ngồi Mạnh` bị đỡ hiện khó bị phạt nếu không có 1000 nộ dùng Tuyệt kỹ. Theo xác nhận của chủ dự án, giữ nguyên 100% file asset cũ và dùng `BlockPushback = 350` trong `MoveData` dựng bằng code của Test 6 để kiểm tra logic phạt đòn `−8` của máy. **Đề xuất cân bằng cho Claude:** cân nhắc giảm `BlockPushback` của `CrouchHeavy.asset` (ví dụ xuống `500`) ở phiếu chỉnh cân bằng sau để cú quét bị đỡ thực sự phạt được bằng `Ngồi Vừa` trong trận thật.
+---
+
+## Nghiệm thu (Claude, 11/12/2026)
+
+**Kết luận: Đạt theo phiếu.** Phiếu có 2 lỗi thiết kế của Claude, anti phát hiện đúng; sửa ở [TASK-014](TASK-014.md).
+
+| Điều kiện | Kết quả |
+|---|---|
+| Test EditMode | Đạt: Claude chạy lại, exit code 0, 163/163 (151 cũ + 12 mới), 0 lỗi, 0 cảnh báo. Không test cũ nào bị sửa |
+| `CpuController` thuần C#, không đọc phím đối thủ | Đạt: không có `InputHistory` hay phím của đối thủ, không ghi vào `MatchState`. Test 2 chạy lại bằng dãy phím đã ghi, khớp từng tick |
+| 3 mức máy | Đạt: 3 file trong `Data/Cpu/` đúng bảng mục 2 |
+| Giới hạn dòng | Đạt: `Match.cs` 199, `FighterUpdate.cs` 251, `MatchRunner.cs` 248 |
+| Luật kỹ thuật cũ | Đạt |
+| Build | Đạt: dữ liệu build lúc 20:13 |
+| `git status` sạch | Đạt |
+
+**Hai lỗi thiết kế của phiếu:**
+1. **Máy chỉ đỡ sau khi thấy đòn.** Với phản ứng 9 tick (mức Khó), máy không bao giờ đỡ kịp đòn ra trong 4–7 tick (Nhẹ, Ngồi Nhẹ, Vừa, Ngồi Vừa). Người thật đỡ các đòn này bằng cách **giữ đỡ sẵn**, không phải phản ứng. Anti đổi test 4 sang Ngồi Mạnh (ra trong 10 tick), có chủ dự án đồng ý: đúng với luật đã viết. TASK-014 thêm "đỡ chờ" và trả test 4 về Ngồi Nhẹ.
+2. **Đòn hở khi bị đỡ mà không phạt được.** Đẩy lùi khi đỡ quá xa: Mạnh (−6) bị đỡ thì hai người cách nhau 1600, Ngồi Mạnh (−8) cũng 1600, Lao tới (−9) khoảng 1400. Không có đòn nào vừa đủ nhanh vừa với tới. Anti dùng `BlockPushback = 350` riêng trong test 6 để kiểm logic phạt của máy, file đòn giữ nguyên. TASK-014 chỉnh lại số.
+
+**Ghi chú:** `CpuController.cs` 969 dòng là quá lớn cho một file; TASK-014 tách ra.
