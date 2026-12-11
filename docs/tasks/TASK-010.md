@@ -107,11 +107,11 @@ Ném trên không, ném đặc biệt (lệnh), "bảo vệ ném" sau khi đứn
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 14 test ở mục 4
-- [ ] Logic ném ở file riêng. `AttackSystem.cs`, `HitResolver.cs` mỗi file tăng không quá 30 dòng. `Match.cs` ≤ 400, `MatchRunner.cs` ≤ 250
-- [ ] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 14 test ở mục 4
+- [x] Logic ném ở file riêng. `AttackSystem.cs`, `HitResolver.cs` mỗi file tăng không quá 30 dòng. `Match.cs` ≤ 400, `MatchRunner.cs` ≤ 250
+- [x] Các luật kỹ thuật cũ vẫn đúng (UnityEngine, float/double, `set` công khai, Input cũ, không `TrailRenderer`)
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Đối thủ giữ lùi đỡ: J + K sát người là ném được
 - [ ] **(chủ dự án)** Bị ném, bấm J + K (hoặc 1 + 2) kịp thì gỡ được, hiện `TECH`
 - [ ] **(chủ dự án)** Sau cú quét, lúc đối thủ đứng dậy, phải đoán bị đánh hay bị ném
@@ -121,15 +121,50 @@ Ném trên không, ném đặc biệt (lệnh), "bảo vệ ném" sau khi đứn
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- **Mục 0 (Chuẩn bị):**
+  - Commit riêng các file tài liệu (`8a4833d`: `KE_HOACH.md`, `docs/tasks/TASK-009.md`, `docs/tasks/TASK-010.md`).
+  - Viết toàn bộ logic ném trong file mới `game/Assets/_Game/Scripts/Combat/ThrowSystem.cs`; giữ `AttackSystem.cs` và `HitResolver.cs` tăng tối thiểu (+2 và +3 dòng).
+- **Mục 1, 2, 4 (`GamePK.Combat` & EditMode Tests, commit `a332e02`):**
+  - Thêm đủ các hằng số vào `CombatConfig`: `ThrowStartup = 5`, `ThrowActive = 2`, `ThrowWhiffRecovery = 25` (`ThrowTotalWhiffTicks = 31`), `ThrowRange = 850`, `ThrowDamage = 1200`, `ThrowAnimTicks = 30`, `ThrowTechWindow = 10`, `ThrowLandDistance = 1100`, `ThrowRecovery = 30`, `ThrowTechSeparation = 1200`, `ThrowTechRecovery = 18`.
+  - Thêm các trạng thái mới vào `FighterAction` (`ThrowAttempt`, `Throwing`, `Thrown`, `ThrowRecovering`), các sự kiện mới vào `CombatEventType` (`ThrowGrab`, `ThrowTech`, `ThrowLand`), và các trường trạng thái ném (`internal set` / `internal`) vào `FighterState`.
+  - Cài đặt đầy đủ luật trong `ThrowSystem.cs`:
+    - Ra ném từ `Standing`/`Crouching` (xét trước đòn thường), hỗ trợ nới 1 tick (thay Nhẹ/Vừa trên đất ở tick 1 bằng ném, không cho phép thay đòn bắt đầu từ chain cancel), đánh dấu `LastConsumedAttackTick`.
+    - Bắt ở tick 5–6 trong `ThrowRange = 850` (cả hai ở `Y = 0`), chỉ bắt các trạng thái hợp lệ (phá đỡ đứng/ngồi, không bắt `Hitstun`/`Blockstun`/`KnockedDown`/trên không/hoạt cảnh ném khác), ném hụt bận đúng 31 tick.
+    - Đòn đánh thắng ném nếu cùng tick (`HitResolver` chạy trước `ThrowSystem`). Hai người cùng ném bắt nhau cùng tick tự động gỡ.
+    - Hoạt cảnh ném 30 tick (không hurtbox, không pushbox, đồng hồ vẫn chạy), chốt hướng ném trước/sau theo nút lùi ở tick bắt, phát `ThrowGrab`.
+    - Gỡ ném trong 10 tick đầu (hỗ trợ nới 1 tick): không mất máu, đẩy tách tối thiểu 1200 (có chặn biên), cả hai bận 18 tick, phát `ThrowTech`.
+    - Hết 30 tick không gỡ: trừ 1200 máu (không giảm theo combo, `ComboCount = 1`, `ComboDamage = 1200`), đặt vị trí rơi cách 1100 (chặn biên + tách pushbox nếu sát góc), đổi mặt nếu ném ra sau, người bị ném vào `KnockedDown` 50 tick, người ném bận 30 tick (+20), phát `ThrowLand` (`Heavy`); hết máu đi theo luồng K.O. (hitstop 40, hất văng, nằm).
+  - Thêm đủ 14 test EditMode trong `game/Assets/_Game/Tests/EditMode/ThrowTests.cs`.
+- **Mục 3 (Hình ảnh, âm thanh, HUD & Debug, commit `9ad6e17`):**
+  - `FighterView.cs` & `SwordVisual.cs`: người ném vươn tay/chuôi kiếm ra trước; người bị ném được nội suy theo đường cung nhấc lên rồi rơi đúng điểm rơi ở tick cuối (không đổi logic `Combat`).
+  - `MatchRunner.cs`, `HitEffects.cs`, `CombatAudio.cs`: `ThrowLand` rung màn hình mức Mạnh + bụi rơi mạnh + tiếng ngã từ TASK-008; `ThrowTech` chớp sáng trắng + tia trắng giữa hai người + tiếng kim loại ngắn.
+  - `MatchHud.uxml`, `MatchHud.uss`, `MatchHud.cs`: thêm chữ `TECH` dưới thanh máu của người gỡ (hiện ~1 giây, tiếng Anh không dấu).
+  - `CombatVisualOverlay.cs` (F1): vẽ vòng tròn tầm ném `ThrowRange` (`0,85 m`) bằng mesh thủ công quanh người đang `ThrowAttempt`.
+  - `DebugHud.cs` (F4): thêm dòng `Last Throw` ghi lần cuối ném trúng / gỡ / hụt.
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** — exit code `0`, 123/123 test đạt (109 test cũ + 14 test mới ở mục 4).
+- Logic ném ở file riêng & giới hạn dòng: **Đạt** — toàn bộ logic ném nằm trong `ThrowSystem.cs`; `AttackSystem.cs` = **407 dòng** (tăng **+2** ≤ +30); `HitResolver.cs` = **467 dòng** (tăng **+3** ≤ +30); `Match.cs` = **394 dòng** (≤ 400); `MatchRunner.cs` = **243 dòng** (≤ 250).
+- Các luật kỹ thuật cũ: **Đạt** — `Combat/` có `0` tham chiếu `UnityEngine`, `0` `float`/`double` ngoài `TickClock.cs`, `0` `public set` ở `MatchState`/`FighterState`; toàn dự án có `0` `UnityEngine.Input.` cũ, `0` `TrailRenderer`, `0` `Rigidbody`.
+- Build `BuildScript.BuildWindows`: **Đạt** — exit code `0`.
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt**.
+- 3 mục **(chủ dự án)**: chưa đánh dấu, chờ chủ dự án chơi thử.
 
 **Exit code và số test:**
+- `ArenaSceneBuilder.Build`: Exit code `0` (`0` `error CS`, `0` `warning CS`).
+- EditMode Tests: Exit code `0` — **123/123 passed, 0 failed**.
 
 **Exit code build:**
+- `GamePK.EditorTools.BuildScript.BuildWindows`: Exit code `0` (`Build Finished, Result: Success.`, `106122164 bytes`, `C:\Dev\GamePK\game\Builds\GamePK.exe`).
 
 **Test cũ phải đổi (nếu có):**
+- Không có test cũ nào phải sửa (cả 109/109 test từ TASK-001..009 tiếp tục đạt nguyên vẹn).
 
 **Kết quả `git status` lúc viết báo cáo:**
+```
+On branch master
+nothing to commit, working tree clean
+```
 
 **Vấn đề hoặc đề xuất:**
+- Hoàn thành trọn bộ 7 phiếu của Giai đoạn 2 (123/123 test đạt, không dùng thêm file âm thanh mới). Bản build Windows `.exe` đã sẵn sàng tại `C:\Dev\GamePK\game\Builds\GamePK.exe` để chủ dự án chơi thử đánh giá lối đánh trước khi sang Giai đoạn 3.
