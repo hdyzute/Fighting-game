@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace GamePK.Combat
@@ -27,7 +26,7 @@ namespace GamePK.Combat
             _p2Moves = p2Moves ?? MoveSet.Empty;
             Rules = rules ?? MatchRules.Training;
             State = new MatchState();
-            InitializeRound(1, resetWins: true, eventTick: 0);
+            RoundFlow.InitializeRound(State, Rules, 1, resetWins: true, eventTick: 0, events: _events);
         }
 
         public void Tick(FrameInput p1Input, FrameInput p2Input)
@@ -52,21 +51,21 @@ namespace GamePK.Combat
             // 3. Xử lý theo giai đoạn trận đấu.
             if (State.Phase == MatchPhase.Intro)
             {
-                TickIntro(currentTick, eventTick);
+                RoundFlow.TickIntro(State, Rules, currentTick, eventTick, _events);
                 State.Tick++;
                 return;
             }
 
             if (State.Phase == MatchPhase.MatchEnd)
             {
-                TickMatchEnd(eventTick);
+                RoundFlow.TickMatchEnd(State, Rules, eventTick, _events);
                 State.Tick++;
                 return;
             }
 
             if (State.Phase == MatchPhase.RoundEnd || State.IsRoundOver)
             {
-                TickRoundEnd(eventTick);
+                RoundFlow.TickRoundEnd(State, Rules, eventTick, _events);
                 State.Tick++;
                 return;
             }
@@ -76,71 +75,6 @@ namespace GamePK.Combat
 
             // 10. Tăng Tick.
             State.Tick++;
-        }
-
-        private void InitializeRound(int roundNumber, bool resetWins, int eventTick)
-        {
-            State.RoundNumber = roundNumber;
-            if (resetWins)
-            {
-                State.P1RoundWins = 0;
-                State.P2RoundWins = 0;
-                State.MatchWinner = MatchWinner.None;
-            }
-
-            State.P1 = new FighterState(MatchState.InitialPlayer1X, 0, true);
-            State.P2 = new FighterState(MatchState.InitialPlayer2X, 0, false);
-            State.HitstopTicks = 0;
-            State.IsRoundOver = false;
-            State.RoundWinner = MatchWinner.None;
-            State.TimerTicks = Rules.RoundTimeTicks;
-            State.PhaseTick = 0;
-
-            if (Rules.IntroTicks > 0)
-            {
-                State.Phase = MatchPhase.Intro;
-                _events.Add(new CombatEvent(
-                    CombatEventType.RoundStart,
-                    0,
-                    0,
-                    AttackStrength.None,
-                    0,
-                    0,
-                    eventTick,
-                    roundNumber));
-            }
-            else
-            {
-                State.Phase = MatchPhase.Fighting;
-            }
-        }
-
-        private void TickIntro(int currentTick, int eventTick)
-        {
-            State.PhaseTick++;
-            if (State.PhaseTick >= Rules.IntroTicks)
-            {
-                State.Phase = MatchPhase.Fighting;
-                State.PhaseTick = 0;
-
-                // Không ăn phím tấn công bấm trước khi bắt đầu Fighting.
-                FighterState p1 = State.P1;
-                FighterState p2 = State.P2;
-                p1.LastConsumedAttackTick = currentTick;
-                p2.LastConsumedAttackTick = currentTick;
-                State.P1 = p1;
-                State.P2 = p2;
-
-                _events.Add(new CombatEvent(
-                    CombatEventType.Fight,
-                    0,
-                    0,
-                    AttackStrength.None,
-                    0,
-                    0,
-                    eventTick,
-                    State.RoundNumber));
-            }
         }
 
         private void TickFighting(FrameInput p1Input, FrameInput p2Input, int currentTick, int eventTick)
@@ -171,15 +105,15 @@ namespace GamePK.Combat
             AttackSystem.ApplyPushbackWithCornerTransfer(ref p1X, ref p2X, p1PushbackDelta, p2PushbackDelta);
 
             // 6. Khoảng cách tối đa, đẩy nhau, giới hạn sàn.
-            ApplyMaxDistanceConstraint(ref p1X, ref p2X, p1MoveX, p2MoveX);
+            StageBounds.ApplyMaxDistanceConstraint(ref p1X, ref p2X, p1MoveX, p2MoveX);
 
             if (p1.Y < MoveConfig.PushMaxHeight && p2.Y < MoveConfig.PushMaxHeight)
             {
-                ResolvePushboxOverlap(ref p1X, ref p2X, p1.FacingRight);
+                StageBounds.ResolvePushboxOverlap(ref p1X, ref p2X, p1.FacingRight);
             }
 
-            p1X = ClampToStage(p1X);
-            p2X = ClampToStage(p2X);
+            p1X = StageBounds.ClampToStage(p1X);
+            p2X = StageBounds.ClampToStage(p2X);
 
             p1.X = p1X;
             p2.X = p2X;
@@ -205,227 +139,7 @@ namespace GamePK.Combat
             State.P1 = p1;
             State.P2 = p2;
 
-            if (State.IsRoundOver)
-            {
-                FinishRound(State.RoundWinner, eventTick);
-                return;
-            }
-
-            State.PhaseTick++;
-
-            if (Rules.RoundTimeTicks > 0)
-            {
-                if (State.TimerTicks > 0)
-                {
-                    State.TimerTicks--;
-                }
-
-                if (State.TimerTicks <= 0)
-                {
-                    State.TimerTicks = 0;
-                    State.HitstopTicks = 0;
-
-                    p1.VelX = 0;
-                    p1.VelY = 0;
-                    p2.VelX = 0;
-                    p2.VelY = 0;
-                    State.P1 = p1;
-                    State.P2 = p2;
-
-                    MatchWinner timeWinner;
-                    if (p1.Health > p2.Health)
-                    {
-                        timeWinner = MatchWinner.Player1;
-                    }
-                    else if (p2.Health > p1.Health)
-                    {
-                        timeWinner = MatchWinner.Player2;
-                    }
-                    else
-                    {
-                        timeWinner = MatchWinner.None;
-                    }
-
-                    State.IsRoundOver = true;
-                    State.RoundWinner = timeWinner;
-
-                    _events.Add(new CombatEvent(
-                        CombatEventType.TimeOver,
-                        0,
-                        0,
-                        AttackStrength.None,
-                        0,
-                        0,
-                        eventTick,
-                        State.RoundNumber));
-
-                    FinishRound(timeWinner, eventTick);
-                }
-            }
-        }
-
-        private void FinishRound(MatchWinner roundWinner, int eventTick)
-        {
-            int winnerPlayer;
-            if (roundWinner == MatchWinner.Player1)
-            {
-                State.P1RoundWins++;
-                winnerPlayer = 1;
-            }
-            else if (roundWinner == MatchWinner.Player2)
-            {
-                State.P2RoundWins++;
-                winnerPlayer = 2;
-            }
-            else
-            {
-                State.P1RoundWins++;
-                State.P2RoundWins++;
-                winnerPlayer = 0;
-            }
-
-            State.Phase = MatchPhase.RoundEnd;
-            State.PhaseTick = 0;
-
-            _events.Add(new CombatEvent(
-                CombatEventType.RoundWon,
-                winnerPlayer,
-                0,
-                AttackStrength.None,
-                0,
-                0,
-                eventTick,
-                State.RoundNumber));
-        }
-
-        private void TickRoundEnd(int eventTick)
-        {
-            FighterState p1 = State.P1;
-            FighterState p2 = State.P2;
-            p1.WasHitInCurrentHitstop = false;
-            p2.WasHitInCurrentHitstop = false;
-            p1.WasBlockedInCurrentHitstop = false;
-            p2.WasBlockedInCurrentHitstop = false;
-
-            bool wasStillLaunching = p1.Action == FighterAction.KoLaunched || p2.Action == FighterAction.KoLaunched;
-
-            AdvanceKoPostMatch(ref p1, 1, eventTick);
-            AdvanceKoPostMatch(ref p2, 2, eventTick);
-
-            State.P1 = p1;
-            State.P2 = p2;
-
-            // Chế độ Training (RoundEndTicks == 0): dừng hẳn sau K.O.
-            if (Rules.RoundEndTicks <= 0)
-            {
-                return;
-            }
-
-            // Đếm RoundEndTicks tính từ sau khi người thua chạm đất (hoặc ngay lúc hết giờ).
-            if (wasStillLaunching)
-            {
-                return;
-            }
-
-            State.PhaseTick++;
-            if (State.PhaseTick < Rules.RoundEndTicks)
-            {
-                return;
-            }
-
-            bool p1Reached = State.P1RoundWins >= Rules.RoundsToWin;
-            bool p2Reached = State.P2RoundWins >= Rules.RoundsToWin;
-
-            if (p1Reached || p2Reached)
-            {
-                int winnerPlayer;
-                if (p1Reached && p2Reached)
-                {
-                    State.MatchWinner = MatchWinner.None;
-                    winnerPlayer = 0;
-                }
-                else if (p1Reached)
-                {
-                    State.MatchWinner = MatchWinner.Player1;
-                    winnerPlayer = 1;
-                }
-                else
-                {
-                    State.MatchWinner = MatchWinner.Player2;
-                    winnerPlayer = 2;
-                }
-
-                State.Phase = MatchPhase.MatchEnd;
-                State.PhaseTick = 0;
-
-                _events.Add(new CombatEvent(
-                    CombatEventType.MatchWon,
-                    winnerPlayer,
-                    0,
-                    AttackStrength.None,
-                    0,
-                    0,
-                    eventTick,
-                    State.RoundNumber));
-                return;
-            }
-
-            InitializeRound(State.RoundNumber + 1, resetWins: false, eventTick: eventTick);
-        }
-
-        private void TickMatchEnd(int eventTick)
-        {
-            if (State.PhaseTick >= Rules.RematchDelayTicks && HasRematchButtonJustPressed())
-            {
-                InitializeRound(1, resetWins: true, eventTick: eventTick);
-                return;
-            }
-
-            State.PhaseTick++;
-        }
-
-        private bool HasRematchButtonJustPressed()
-        {
-            return IsRematchButtonPressed(State.P1InputHistory) ||
-                   IsRematchButtonPressed(State.P2InputHistory);
-        }
-
-        private static bool IsRematchButtonPressed(InputHistory history)
-        {
-            return history.WasPressed(InputButtons.Light, 1) ||
-                   history.WasPressed(InputButtons.Medium, 1) ||
-                   history.WasPressed(InputButtons.Heavy, 1);
-        }
-
-        private void AdvanceKoPostMatch(ref FighterState fighter, int playerNumber, int eventTick)
-        {
-            if (fighter.Action != FighterAction.KoLaunched)
-            {
-                return;
-            }
-
-            fighter.ActionTick++;
-            fighter.Y += fighter.VelY;
-            fighter.VelY -= MoveConfig.Gravity;
-            fighter.X = ClampToStage(fighter.X + fighter.VelX);
-
-            if (fighter.Y <= 0)
-            {
-                fighter.Y = 0;
-                fighter.VelX = 0;
-                fighter.VelY = 0;
-                fighter.Action = FighterAction.KnockedDown;
-                fighter.ActionTick = 0;
-
-                _events.Add(new CombatEvent(
-                    CombatEventType.Landed,
-                    playerNumber,
-                    0,
-                    AttackStrength.None,
-                    fighter.X,
-                    0,
-                    eventTick));
-            }
+            RoundFlow.AdvanceFightingTimer(State, Rules, eventTick, _events);
         }
 
         private void UpdateActionAndVelocity(
@@ -593,7 +307,7 @@ namespace GamePK.Combat
                         playerNumber,
                         0,
                         AttackStrength.None,
-                        ClampToStage(fighter.X),
+                        StageBounds.ClampToStage(fighter.X),
                         0,
                         eventTick));
                 }
@@ -642,119 +356,6 @@ namespace GamePK.Combat
                 : MoveConfig.JumpBackSpeed;
 
             return dir * speed;
-        }
-
-        private static void ApplyMaxDistanceConstraint(ref int p1X, ref int p2X, int v1, int v2)
-        {
-            int diff = p2X - p1X;
-            int dist = Math.Abs(diff);
-            if (dist <= MoveConfig.MaxFighterDistance)
-            {
-                return;
-            }
-
-            int excess = dist - MoveConfig.MaxFighterDistance;
-            int pullP1Dir = diff >= 0 ? 1 : -1;
-            int pullP2Dir = -pullP1Dir;
-
-            bool p1Retreating = v1 * pullP1Dir < 0;
-            bool p2Retreating = v2 * pullP2Dir < 0;
-
-            if (p1Retreating && !p2Retreating)
-            {
-                p1X += pullP1Dir * excess;
-            }
-            else if (!p1Retreating && p2Retreating)
-            {
-                p2X += pullP2Dir * excess;
-            }
-            else
-            {
-                int half = excess / 2;
-                int p1Pull = half + (excess % 2);
-                int p2Pull = half;
-
-                p1X += pullP1Dir * p1Pull;
-                p2X += pullP2Dir * p2Pull;
-            }
-        }
-
-        private static void ResolvePushboxOverlap(ref int p1X, ref int p2X, bool p1FacingRight)
-        {
-            p1X = ClampToStage(p1X);
-            p2X = ClampToStage(p2X);
-
-            int diff = p2X - p1X;
-            int dist = Math.Abs(diff);
-            if (dist >= MoveConfig.PushboxWidth)
-            {
-                return;
-            }
-
-            int overlap = MoveConfig.PushboxWidth - dist;
-            int pushP1Dir;
-            if (p1X < p2X)
-            {
-                pushP1Dir = -1;
-            }
-            else if (p1X > p2X)
-            {
-                pushP1Dir = 1;
-            }
-            else
-            {
-                pushP1Dir = p1FacingRight ? -1 : 1;
-            }
-
-            int pushP2Dir = -pushP1Dir;
-
-            int half = overlap / 2;
-            int p1Push = half + (overlap % 2);
-            int p2Push = half;
-
-            p1X += pushP1Dir * p1Push;
-            p2X += pushP2Dir * p2Push;
-
-            if (p1X < MoveConfig.StageMinX)
-            {
-                int overflow = MoveConfig.StageMinX - p1X;
-                p1X = MoveConfig.StageMinX;
-                p2X += overflow;
-            }
-            else if (p1X > MoveConfig.StageMaxX)
-            {
-                int overflow = p1X - MoveConfig.StageMaxX;
-                p1X = MoveConfig.StageMaxX;
-                p2X -= overflow;
-            }
-
-            if (p2X < MoveConfig.StageMinX)
-            {
-                int overflow = MoveConfig.StageMinX - p2X;
-                p2X = MoveConfig.StageMinX;
-                p1X += overflow;
-            }
-            else if (p2X > MoveConfig.StageMaxX)
-            {
-                int overflow = p2X - MoveConfig.StageMaxX;
-                p2X = MoveConfig.StageMaxX;
-                p1X -= overflow;
-            }
-        }
-
-        private static int ClampToStage(int x)
-        {
-            if (x < MoveConfig.StageMinX)
-            {
-                return MoveConfig.StageMinX;
-            }
-
-            if (x > MoveConfig.StageMaxX)
-            {
-                return MoveConfig.StageMaxX;
-            }
-
-            return x;
         }
     }
 }
