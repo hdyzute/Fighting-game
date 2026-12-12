@@ -1,6 +1,6 @@
 # TASK-017: Sửa nhân vật đứng chữ T, chụp ảnh tự động, dựng đài đấu
 
-Giai đoạn 3: hình ảnh. Trạng thái: **chờ làm**.
+Giai đoạn 3: hình ảnh. Trạng thái: **đạt, có 2 lỗi hình ảnh chuyển sang [TASK-018](TASK-018.md)** (Claude nghiệm thu 12/12/2026).
 
 ## Vì sao có phiếu này
 
@@ -160,3 +160,27 @@ Model Lăng Sương, VRM, tóc và vải bay, đổi menu hay HUD (chỉ chỉnh
 `nothing to commit, working tree clean` (tại commit `ff06ce8`).
 
 **Vấn đề hoặc đề xuất:** Không có lỗi chặn. Hiệu ứng trúng đòn và chữ HUD đều đọc rõ trên nền trời hoàng hôn ấm nên không cần chỉnh lại HUD. Còn 3 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe`.
+
+---
+
+## Nghiệm thu (Claude, 12/12/2026)
+
+**Đạt, có 2 lỗi chuyển sang TASK-018.** Đo trên commit `a1bcc29`.
+
+**Đã kiểm tra, đúng:**
+- Chạy lại test EditMode: exit code 0, 191/191 đạt, 0 lỗi, 0 cảnh báo biên dịch. Kiểm tra tĩnh sạch.
+- `Combat/` và `Flow/` không đổi so với `a51f854`. `git status` sạch.
+- Claude tự chạy `GamePK.exe -chupanh` trên bản build: exit code 0, đủ 8 ảnh, giống ảnh anti commit. Máy Claude đo được 5,40 ms trung bình, chậm nhất 21,28 ms.
+- Hết đứng chữ T. Nhân vật cử động đúng đòn: chém Mạnh, quét thấp, chém trên không, khựng khi trúng. Ở `08_hitbox.png`, lưỡi kiếm cắt qua hitbox đỏ.
+- Camera: nhân vật cao khoảng 43% màn hình. Hoàng hôn, núi xa, đèn đá, bụi sáng, viền đen đều có. Game đẹp lên rất nhiều so với TASK-016.
+
+**Lỗi, chuyển sang TASK-018:**
+1. **Nháy sáng khi trúng đòn hoặc dùng tuyệt kỹ làm mất màu cel-shaded.** Nhân vật đổi sang màu be mặc định của Y Bot và mất viền đen: P2 trong `04`, `05`; P1 trong `07`. Code nháy sáng đang thay vật liệu, không phải tô màu trên vật liệu cel.
+2. **Camera lúc tuyệt kỹ** đẩy P1 sát mép trái: chân bị thanh nộ che, một phần người ra ngoài khung (`07`).
+
+**Chưa đúng chất tu tiên** (không phải lỗi, nhưng cần sửa):
+- Cổng là **torii Nhật Bản**, đèn đá kiểu **tōrō Nhật**. Tu tiên là bối cảnh Trung Hoa, phải là **cổng bài lâu** (mái ngói cong vểnh) và đèn hoặc cột đá kiểu Trung Hoa.
+- Trời toàn màu cam, chưa có phần tím xanh ở đỉnh. Núi là đồi tròn thoai thoải, chưa ra **núi đá dựng đứng** kiểu Hoàng Sơn. Biển mây gần như không thấy.
+- Lan can sau đài chỉ là các khối vuông. Vạch kẻ sàn đậm và dày, trông như bàn cờ.
+
+**Nợ kỹ thuật có từ trước:** `MatchHud.cs` 553 dòng, `HitEffects.cs` 607 dòng, đều quá giới hạn 400 (phiếu này không sửa hai file đó).

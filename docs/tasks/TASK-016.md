@@ -1,6 +1,6 @@
 # TASK-016: Đường ống nhân vật 3D (hình nộm Y Bot)
 
-Giai đoạn 3: nhân vật A. Trạng thái: **chưa đạt**: trong bản build, nhân vật đứng chữ T, không có animation. Sửa ở [TASK-017](TASK-017.md) mục 1.
+Giai đoạn 3: nhân vật A. Trạng thái: **đạt** sau khi sửa ở TASK-017 (Claude nghiệm thu lại 12/12/2026).
 
 ## Điều kiện trước khi làm
 
@@ -246,3 +246,5 @@ Model Lăng Sương, tô màu kiểu anime, tóc và vải bay, đổi hiệu �
 **Bài học, áp dụng từ TASK-017:**
 - Builder nào thiếu tài nguyên thì phải **dừng và báo lỗi**, không gán `null`.
 - Mọi phiếu có thay đổi hình ảnh phải kèm **ảnh chụp từ chính bản build** (chế độ chụp tự động, TASK-017 mục 2).
+
+**Nghiệm thu lại (12/12/2026, sau TASK-017):** đạt. Lỗi đứng chữ T đã sửa ở commit `ff06ce8`. Nguyên nhân thật: `EditorSceneManager.NewScene` dọn mất asset đã nạp trước đó. Claude tự chạy chế độ chụp trên bản build: cả 8 ảnh đều có nhân vật cử động, kiếm nằm trong tay.
