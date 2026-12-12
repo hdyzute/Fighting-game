@@ -90,9 +90,10 @@ namespace GamePK.Runtime
             // Kích hoạt 1 mẫu siêu nhỏ trong suốt trong 1 khung để GPU biên dịch sẵn shader hiệu ứng ngay lúc vào trận.
             Vector3 hiddenPos = new Vector3(0f, 1.2f, 0.2f);
             Color clear = new Color(1f, 1f, 1f, 0.001f);
-            SpawnSpark(hiddenPos, Vector3.right * 0.01f, 0.02f, 0.005f, 0.005f, clear, clear);
-            SpawnFlashRing(hiddenPos, 0.005f, 0.02f);
-            SpawnDustPuff(hiddenPos, Vector3.zero, 0.02f, 0.005f, 0.005f);
+            SpawnSpark(hiddenPos, Vector3.right * 0.01f, 0.03f, 0.005f, 0.005f, clear, clear);
+            SpawnFlashRing(hiddenPos, 0.008f, 0.03f);
+            _rings[(_ringCursor - 1 + _rings.Length) % _rings.Length].Go.transform.localScale = Vector3.one * 0.004f;
+            SpawnDustPuff(hiddenPos, Vector3.zero, 0.03f, 0.005f, 0.005f);
         }
 
         public void TickVisuals(float deltaTime)

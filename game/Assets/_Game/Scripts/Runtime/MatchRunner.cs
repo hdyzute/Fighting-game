@@ -36,6 +36,7 @@ namespace GamePK.Runtime
         [SerializeField] private CombatAudio combatAudio;
 
         private Match _match;
+        private MoveSet _cachedMoveSet;
         private TickClock _clock;
         private PlayerInputReader _inputReader;
         private TrainingSession _training;
@@ -81,10 +82,8 @@ namespace GamePK.Runtime
         }
 
         private void OnDestroy() => Destroy(_fallbackFeel);
-
         public void RestartFromOverlay() => ResetMatch();
         public void ResetForAutoCapture() => ResetMatch();
-
         public void SetDebugBoxesForAutoCapture(bool enabled)
         {
             _showDebugBoxes = enabled;
@@ -104,7 +103,7 @@ namespace GamePK.Runtime
                 return;
             }
 
-            AutoCaptureSession.RecordGameplayFrame(rawDt);
+            AutoCaptureSession.RecordGameplayFrame(rawDt, _autoCapture != null ? _autoCapture.CurrentStepName : null);
             float simDt = ComputeSimulatedDelta(rawDt);
             FrameInput humanP1Input = _inputReader.ReadPlayer1();
             FrameInput humanP2Input = _inputReader.ReadPlayer2();
@@ -213,13 +212,16 @@ namespace GamePK.Runtime
 
         private void ResetMatch()
         {
-            MoveSet moveSet = new MoveSet(
-                ToData(lightMove), ToData(mediumMove), ToData(heavyMove),
-                ToData(crouchLightMove), ToData(crouchMediumMove), ToData(crouchHeavyMove),
-                ToData(airLightMove), ToData(airMediumMove), ToData(airHeavyMove),
-                ToData(projectileMove), ToData(rushMove), ToData(antiAirMove), ToData(superMove));
+            if (_cachedMoveSet == null)
+            {
+                _cachedMoveSet = new MoveSet(
+                    ToData(lightMove), ToData(mediumMove), ToData(heavyMove),
+                    ToData(crouchLightMove), ToData(crouchMediumMove), ToData(crouchHeavyMove),
+                    ToData(airLightMove), ToData(airMediumMove), ToData(airHeavyMove),
+                    ToData(projectileMove), ToData(rushMove), ToData(antiAirMove), ToData(superMove));
+            }
 
-            _match = new Match(moveSet, moveSet, _trainingMode ? MatchRules.Training : MatchRules.Versus);
+            _match = new Match(_cachedMoveSet, _cachedMoveSet, _trainingMode ? MatchRules.Training : MatchRules.Versus);
             _clock.Reset();
             _lastP1Input = default;
             _lastP2Input = default;

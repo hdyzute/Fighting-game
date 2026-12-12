@@ -27,9 +27,10 @@ namespace GamePK.Runtime
         public const float LookAtBaseY = 1.48f;
         public const float StageVisualHalfWidth = 9.30f;
 
-        // Vùng an toàn HUD cho camera tuyệt kỹ (đủ chừa thanh máu trên, thanh nộ dưới và 5% mép).
+        // Vùng an toàn HUD cho camera (chừa thanh máu trên, thanh nộ dưới và mép khung hình).
         public const float TopHudMarginFraction = 0.13f;
         public const float BottomHudMarginFraction = 0.11f;
+        public const float NormalBottomExtraMarginFraction = 0.03f;
         public const float EdgeSafeMarginFraction = 0.05f;
         public const float SuperCasterHalfWidthMeters = 0.55f;
         public const float SuperCasterHeightMeters = 2.25f;
@@ -58,23 +59,51 @@ namespace GamePK.Runtime
             float requiredHalfWidth = halfSeparation + FighterHalfWidthMeters + HorizontalMarginMeters;
             float widthDist = requiredHalfWidth / (tanHalfFov * safeAspect);
 
-            // Bảo đảm đầu nhân vật lúc nhảy cao nhất không bị cắt khỏi mép trên.
+            // Khi cả hai đứng đất giữ nguyên vị trí camera của TASK-018; khi có người nhảy giữ chân người thấp trên thanh nộ + 3% và đầu người nhảy dưới thanh máu.
             float maxY = Mathf.Max(0f, Mathf.Max(p1Y, p2Y));
+            float minY = Mathf.Max(0f, Mathf.Min(p1Y, p2Y));
             float camY = CameraBaseY + maxY * 0.32f;
             float lookY = LookAtBaseY + maxY * 0.42f;
-            float requiredTopY = maxY + FighterHeightMeters + TopHeadMarginMeters;
-
             float dist = Mathf.Max(baseDist, widthDist);
-            float pitchRad = Mathf.Atan2(lookY - camY, dist);
-            float tanTopAngle = Mathf.Tan(halfFovRad + pitchRad);
-            float topNeededSpan = requiredTopY - camY;
-            if (tanTopAngle > 0.01f && topNeededSpan > 0f)
+
+            if (maxY > 0.0001f)
             {
-                float heightDist = topNeededSpan / tanTopAngle;
-                if (heightDist > dist)
+                const float bottomSafe = BottomHudMarginFraction + NormalBottomExtraMarginFraction + 0.005f;
+                const float topSafe = TopHudMarginFraction + 0.01f;
+                float usableVertical = Mathf.Max(0.25f, 1f - bottomSafe - topSafe);
+                float lookOffset = LookAtBaseY - CameraBaseY;
+                float upperHeadY = maxY + FighterHeightMeters;
+                float requiredVisibleHeight = (upperHeadY - minY) / usableVertical;
+
+                float pitchRad = Mathf.Atan2(lookOffset, dist);
+                float tanDown = Mathf.Tan(halfFovRad - pitchRad);
+                float tanUp = Mathf.Tan(halfFovRad + pitchRad);
+                float verticalDist = requiredVisibleHeight / Mathf.Max(0.1f, tanDown + tanUp);
+                if (verticalDist > dist)
                 {
-                    dist = heightDist;
+                    dist = verticalDist;
                 }
+
+                pitchRad = Mathf.Atan2(lookOffset, dist);
+                tanDown = Mathf.Tan(halfFovRad - pitchRad);
+                tanUp = Mathf.Tan(halfFovRad + pitchRad);
+                float visibleHeight = dist * (tanDown + tanUp);
+                float camYMax = minY + dist * tanDown - bottomSafe * visibleHeight;
+                float camYMin = upperHeadY - dist * tanUp + topSafe * visibleHeight;
+
+                if (camYMin > camYMax)
+                {
+                    dist = requiredVisibleHeight / Mathf.Max(0.1f, tanDown + tanUp);
+                    pitchRad = Mathf.Atan2(lookOffset, dist);
+                    tanDown = Mathf.Tan(halfFovRad - pitchRad);
+                    tanUp = Mathf.Tan(halfFovRad + pitchRad);
+                    visibleHeight = dist * (tanDown + tanUp);
+                    camYMax = minY + dist * tanDown - bottomSafe * visibleHeight;
+                    camYMin = upperHeadY - dist * tanUp + topSafe * visibleHeight;
+                }
+
+                camY = Mathf.Clamp(camY, camYMin, camYMax);
+                lookY = camY + lookOffset;
             }
 
             // Giới hạn ngang để mép khung hình không bao giờ lộ khoảng trống ngoài đài đá.

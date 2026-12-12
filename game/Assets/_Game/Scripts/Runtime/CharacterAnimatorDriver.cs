@@ -117,6 +117,41 @@ namespace GamePK.Runtime
             SetHitFlash(0f, Color.white);
         }
 
+        public void WarmupClips()
+        {
+            EnsureInitialized();
+            if (!HasValidGraph || animationSet == null || animationSet.Bindings == null)
+            {
+                return;
+            }
+
+            // Đánh giá trước từng clip Humanoid một lần lúc khởi tạo để Unity gắn xương/muscle sẵn trước khung 1.
+            AnimationClip restoreClip = _activeClip;
+            for (int i = 0; i < animationSet.Bindings.Length; i++)
+            {
+                AnimationBinding b = animationSet.Bindings[i];
+                if (b == null || b.Clip == null) continue;
+                SwitchClip(b.Clip, false);
+                _currentPlayable.SetTime(0.0);
+                _mixer.SetInputWeight(0, 1f);
+                _mixer.SetInputWeight(1, 0f);
+                _graph.Evaluate(0f);
+            }
+
+            if (restoreClip != null)
+            {
+                SwitchClip(restoreClip, false);
+                _currentPlayable.SetTime(0.0);
+                _mixer.SetInputWeight(0, 1f);
+                _mixer.SetInputWeight(1, 0f);
+                _graph.Evaluate(0f);
+            }
+            else
+            {
+                _activeClip = null;
+            }
+        }
+
         public void UpdateFromState(
             FighterState fighter,
             AttackStrength lastHitStrength,

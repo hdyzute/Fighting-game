@@ -1,4 +1,3 @@
-using System.IO;
 using GamePK.Runtime;
 using UnityEditor;
 using UnityEngine;
@@ -23,20 +22,32 @@ namespace GamePK.EditorTools
 
             Transform[] layers = new Transform[4];
 
-            // 4 lớp núi đá dựng đứng kiểu Hoàng Sơn / Trương Gia Giới, xa dần thì nhạt dần về màu sương hoàng hôn.
-            layers[0] = BuildMountainLayer(group.transform, mtnShader, 0, z: 25f, width: 86f, baseY: -4.5f, minH: -0.4f, maxH: 6.8f, seed: 11f,
-                peakColor: new Color(0.20f, 0.21f, 0.36f, 1f), mistColor: new Color(0.95f, 0.77f, 0.59f, 1f));
-            layers[1] = BuildMountainLayer(group.transform, mtnShader, 1, z: 45f, width: 142f, baseY: -5.5f, minH: 0.4f, maxH: 10.6f, seed: 31f,
-                peakColor: new Color(0.35f, 0.31f, 0.49f, 1f), mistColor: new Color(0.96f, 0.80f, 0.61f, 1f));
-            layers[2] = BuildMountainLayer(group.transform, mtnShader, 2, z: 74f, width: 215f, baseY: -7.5f, minH: 1.8f, maxH: 15.0f, seed: 59f,
-                peakColor: new Color(0.55f, 0.45f, 0.58f, 1f), mistColor: new Color(0.96f, 0.83f, 0.63f, 1f));
-            layers[3] = BuildMountainLayer(group.transform, mtnShader, 3, z: 112f, width: 295f, baseY: -9.5f, minH: 3.2f, maxH: 19.2f, seed: 89f,
-                peakColor: new Color(0.76f, 0.61f, 0.63f, 1f), mistColor: new Color(0.96f, 0.85f, 0.64f, 1f));
+            // 4 lớp núi cột đá dựng đứng kiểu Hoàng Sơn / Trương Gia Giới, chân hòa tan mềm vào biển mây.
+            KarstPillarSpec[] nearPillars = BuildNearPillarSpecs();
+            layers[0] = BuildMountainLayer(group.transform, mtnShader, 0, z: 25f, nearPillars,
+                mistBaseY: 0.05f, mistHeight: 2.35f,
+                peakColor: new Color(0.275f, 0.245f, 0.368f, 1f),
+                mistColor: new Color(0.95f, 0.78f, 0.61f, 1f));
 
-            // Cây tùng dáng uốn nét mực tối mọc bám sát trên các đỉnh vách đá gần nhất.
-            AddPerchedPines(layers[0]);
+            layers[1] = BuildMountainLayer(group.transform, mtnShader, 1, z: 48f, BuildMidPillarSpecs(),
+                mistBaseY: 0.65f, mistHeight: 3.40f,
+                peakColor: new Color(0.45f, 0.38f, 0.52f, 1f),
+                mistColor: new Color(0.96f, 0.81f, 0.63f, 1f));
 
-            // Gắn parallax đa lớp theo di chuyển ngang của camera chính.
+            layers[2] = BuildMountainLayer(group.transform, mtnShader, 2, z: 82f, BuildFarPillarSpecs(),
+                mistBaseY: 1.35f, mistHeight: 4.90f,
+                peakColor: new Color(0.65f, 0.52f, 0.60f, 1f),
+                mistColor: new Color(0.96f, 0.84f, 0.65f, 1f));
+
+            layers[3] = BuildMountainLayer(group.transform, mtnShader, 3, z: 122f, BuildDistantPillarSpecs(),
+                mistBaseY: 2.10f, mistHeight: 6.80f,
+                peakColor: new Color(0.82f, 0.67f, 0.64f, 1f),
+                mistColor: new Color(0.96f, 0.86f, 0.66f, 1f));
+
+            // 3 cây tùng nhỏ bám trực tiếp mép vách đá của các ngọn núi lớp gần, cành vươn ngang ra ngoài vực.
+            AddPerchedPines(layers[0], nearPillars);
+
+            // Gắn parallax đa lớp theo di chuyển ngang của camera chính (lớp gần trôi nhanh hơn lớp xa).
             ArenaParallaxController parallax = group.AddComponent<ArenaParallaxController>();
             SerializedObject so = new SerializedObject(parallax);
             SerializedProperty layersProp = so.FindProperty("layers");
@@ -120,54 +131,38 @@ namespace GamePK.EditorTools
             psr.receiveShadows = false;
         }
 
-        private static void AddPerchedPines(Transform nearMountainLayer)
+        private static void AddPerchedPines(Transform nearMountainLayer, KarstPillarSpec[] nearPillars)
         {
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
             Material pineMat = ArenaAssetWiring.LoadOrCreateMaterial(PineMatPath, unlit);
-            ArenaAssetWiring.ApplyColor(pineMat, new Color(0.11f, 0.12f, 0.21f, 1f));
+            // Màu bóng đen tím #1C1F36.
+            ArenaAssetWiring.ApplyColor(pineMat, new Color(0.11f, 0.122f, 0.212f, 1f));
             EditorUtility.SetDirty(pineMat);
 
             Mesh pineRightMesh = ChineseArchMeshFactory.CreateOrUpdatePineSilhouetteMesh(MeshesFolder + "/InkPine_R.asset", 1f);
             Mesh pineLeftMesh = ChineseArchMeshFactory.CreateOrUpdatePineSilhouetteMesh(MeshesFolder + "/InkPine_L.asset", -1f);
 
-            Mesh nearMesh = nearMountainLayer.GetComponent<MeshFilter>()?.sharedMesh;
-            PlacePineOnPeak(nearMountainLayer, nearMesh, "InkPine_LeftCliff", -10.8f, -7.2f, 1.00f, pineRightMesh, pineMat);
-            PlacePineOnPeak(nearMountainLayer, nearMesh, "InkPine_RightCliff", 7.2f, 10.8f, 0.96f, pineLeftMesh, pineMat);
-            PlacePineOnPeak(nearMountainLayer, nearMesh, "InkPine_FarLeft", -17.5f, -13.0f, 1.12f, pineRightMesh, pineMat);
+            // Gắn 3 cây tùng nhỏ (cao ~1/5 chiều cao ngọn) vào mép vách các trụ đá gần: gốc cắm vào đá, cành vươn ra vực.
+            PlacePineOnPillarEdge(nearMountainLayer, nearPillars[2], "InkPine_FarLeftCliff", 5.55f, 1f, 0.56f, pineRightMesh, pineMat);
+            PlacePineOnPillarEdge(nearMountainLayer, nearPillars[4], "InkPine_InnerLeftCliff", 5.20f, -1f, 0.58f, pineLeftMesh, pineMat);
+            PlacePineOnPillarEdge(nearMountainLayer, nearPillars[7], "InkPine_InnerRightCliff", 5.75f, 1f, 0.56f, pineRightMesh, pineMat);
         }
 
-        private static void PlacePineOnPeak(
+        private static void PlacePineOnPillarEdge(
             Transform parent,
-            Mesh mountainMesh,
+            KarstPillarSpec pillar,
             string name,
-            float minX,
-            float maxX,
+            float worldY,
+            float leanSign,
             float scale,
             Mesh pineMesh,
             Material pineMat)
         {
-            float bestX = (minX + maxX) * 0.5f;
-            float bestY = 2.8f;
-            if (mountainMesh != null)
-            {
-                Vector3[] verts = mountainMesh.vertices;
-                float highest = float.MinValue;
-                for (int i = 1; i < verts.Length; i += 2)
-                {
-                    if (verts[i].x >= minX && verts[i].x <= maxX && verts[i].y > highest)
-                    {
-                        highest = verts[i].y;
-                        bestX = verts[i].x;
-                    }
-                }
-
-                if (highest > float.MinValue)
-                {
-                    bestY = highest - 0.14f;
-                }
-            }
-
-            CreatePine(parent, name, new Vector3(bestX, bestY, -0.35f), new Vector3(scale, scale, 1f), pineMesh, pineMat);
+            Vector2 edge = pillar.EvaluateEdgePointAtWorldY(worldY, leanSign);
+            // Dịch gốc cây vào trong vách đá 0.16 m để thân cây bám liền hoàn toàn vào đá, không bao giờ lơ lửng.
+            float rootX = edge.x - leanSign * 0.16f;
+            float rootY = edge.y - 0.08f;
+            CreatePine(parent, name, new Vector3(rootX, rootY, -0.08f), new Vector3(scale, scale, 1f), pineMesh, pineMat);
         }
 
         private static void CreatePine(Transform parent, string name, Vector3 localPos, Vector3 scale, Mesh mesh, Material mat)
@@ -189,24 +184,24 @@ namespace GamePK.EditorTools
             Shader shader,
             int index,
             float z,
-            float width,
-            float baseY,
-            float minH,
-            float maxH,
-            float seed,
+            KarstPillarSpec[] pillars,
+            float mistBaseY,
+            float mistHeight,
             Color peakColor,
             Color mistColor)
         {
             string meshPath = $"{MeshesFolder}/MountainLayer_{index}.asset";
-            Mesh mesh = CreateOrUpdateKarstMountainMesh(meshPath, width, baseY, minH, maxH, seed, index);
+            Mesh mesh = KarstMountainMeshFactory.CreateOrUpdateKarstPillarsMesh(meshPath, pillars);
 
             string matPath = $"{MaterialsFolder}/MountainLayer_{index}.mat";
             Material mat = ArenaAssetWiring.LoadOrCreateMaterial(matPath, shader);
             mat.SetColor("_BaseColor", peakColor);
             mat.SetColor("_MistColor", mistColor);
             mat.SetColor("_RimColor", new Color(1.0f, 0.80f, 0.56f, 1f));
-            mat.SetFloat("_MistHeight", (maxH - baseY) * 0.72f);
-            mat.SetFloat("_BaseY", baseY);
+            mat.SetFloat("_MistHeight", mistHeight);
+            mat.SetFloat("_BaseY", mistBaseY);
+            // Xếp thứ tự render cố định từ xa đến gần (2930..2933) trước lớp biển mây (2950).
+            mat.renderQueue = 2930 + (3 - index);
             EditorUtility.SetDirty(mat);
 
             GameObject go = new GameObject($"MountainLayer_{index}");
@@ -222,73 +217,87 @@ namespace GamePK.EditorTools
             return go.transform;
         }
 
-        private static Mesh CreateOrUpdateKarstMountainMesh(
-            string assetPath,
-            float width,
-            float baseY,
-            float minH,
-            float maxH,
-            float seed,
-            int layerIndex)
+        private static KarstPillarSpec[] BuildNearPillarSpecs()
         {
-            const int segments = 144;
-            Vector3[] verts = new Vector3[(segments + 1) * 2];
-            Vector2[] uvs = new Vector2[(segments + 1) * 2];
-            int[] tris = new int[segments * 6];
-
-            for (int i = 0; i <= segments; i++)
+            // Giữ khoảng trống rõ sau hoành phi cổng ([-4.0..+3.8]) và sau đầu P1/P2 lúc đứng xuất phát (±8.4 m ở Z=25).
+            // Chân kéo sâu xuống -6.0 m dưới mặt biển mây (cloudLine = 0.0 m) để hòa tan mềm vào mây, không lộ đáy phẳng.
+            const float b = -6.00f;
+            const float c = 0.00f;
+            return new[]
             {
-                float u = (float)i / segments;
-                float x = (u - 0.5f) * width;
+                // Cụm mép trái (hiện khi đánh dồn góc trái)
+                new KarstPillarSpec(-21.8f, b, c, 6.50f, 0.96f, 0.44f, -0.15f, 1.3f, false),
+                new KarstPillarSpec(-19.8f, b, c, 5.10f, 0.78f, 0.34f, 0.10f, 2.7f, true),
+                // Cụm trái ngoài (index 2: gắn tùng #1)
+                new KarstPillarSpec(-14.8f, b, c, 6.85f, 0.98f, 0.46f, 0.12f, 4.1f, true),
+                new KarstPillarSpec(-12.7f, b, c, 5.30f, 0.78f, 0.32f, -0.10f, 5.8f, false),
+                // Cụm trái trong giữa cột Hoa Biểu và cổng bài lâu (index 4: gắn tùng #2)
+                new KarstPillarSpec(-6.05f, b, c, 6.60f, 0.90f, 0.38f, -0.14f, 7.2f, false),
+                new KarstPillarSpec(-4.65f, b, c, 4.70f, 0.68f, 0.30f, 0.08f, 8.9f, true),
+                // Cụm phải trong giữa cổng bài lâu và P2/mặt trời (index 7: gắn tùng #3)
+                new KarstPillarSpec(4.45f, b, c, 4.85f, 0.70f, 0.32f, -0.08f, 10.4f, true),
+                new KarstPillarSpec(5.85f, b, c, 6.95f, 0.94f, 0.42f, 0.14f, 12.1f, false),
+                // Cụm phải ngoài (phía ngoài mặt trời hoàng hôn)
+                new KarstPillarSpec(12.3f, b, c, 6.35f, 0.92f, 0.40f, -0.12f, 14.3f, true),
+                new KarstPillarSpec(14.1f, b, c, 5.00f, 0.76f, 0.32f, 0.10f, 16.0f, false),
+                // Cụm mép phải (hiện khi đánh dồn góc phải)
+                new KarstPillarSpec(19.5f, b, c, 5.40f, 0.82f, 0.36f, -0.10f, 18.2f, false),
+                new KarstPillarSpec(21.6f, b, c, 6.70f, 0.98f, 0.44f, 0.15f, 20.5f, true)
+            };
+        }
 
-                // Dáng trụ đá dựng đứng dốc sắc kiểu Hoàng Sơn / Trương Gia Giới: vách thẳng đứng, khe vực sâu.
-                float waveA = Mathf.Sin((u * 9.5f + seed * 0.13f) * Mathf.PI);
-                float waveB = Mathf.Sin((u * 17.0f + seed * 0.37f) * Mathf.PI);
-                float spireA = Mathf.SmoothStep(0.15f, 0.42f, Mathf.Abs(waveA)) * Mathf.Pow(Mathf.Abs(waveA), 0.28f);
-                float spireB = Mathf.SmoothStep(0.32f, 0.58f, Mathf.Abs(waveB)) * Mathf.Pow(Mathf.Abs(waveB), 0.35f);
-                float crag = Mathf.PerlinNoise(u * 34f + seed * 1.7f, seed * 0.73f);
-                float macro = Mathf.PerlinNoise(u * 6.0f + seed * 0.41f, seed * 0.29f);
-
-                float karst = Mathf.Clamp01(spireA * 0.56f + spireB * 0.28f + macro * 0.20f + (crag - 0.5f) * 0.18f);
-
-                // Hạ thung lũng giữa ngay sau cổng bài lâu, hai bên vách trụ vút cao rõ nét.
-                float distFromCenter = Mathf.Abs(u * 2f - 1f);
-                float valleyMask = layerIndex <= 1 ? Mathf.Lerp(0.18f, 1.0f, Mathf.SmoothStep(0.05f, 0.15f, distFromCenter)) : 1.0f;
-                float topY = Mathf.Lerp(minH, maxH, Mathf.Clamp01(karst * valleyMask));
-
-                int v = i * 2;
-                verts[v] = new Vector3(x, baseY, 0f);
-                verts[v + 1] = new Vector3(x, topY, 0f);
-                uvs[v] = new Vector2(u, 0f);
-                uvs[v + 1] = new Vector2(u, 1f);
-
-                if (i < segments)
-                {
-                    int t = i * 6;
-                    tris[t] = v;
-                    tris[t + 1] = v + 1;
-                    tris[t + 2] = v + 2;
-                    tris[t + 3] = v + 2;
-                    tris[t + 4] = v + 1;
-                    tris[t + 5] = v + 3;
-                }
-            }
-
-            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
-            if (mesh == null)
+        private static KarstPillarSpec[] BuildMidPillarSpecs()
+        {
+            // Lớp giữa (Z=48): thấp hơn lớp gần trong ảnh, lấp vào các khe trời giữa cụm gần để tạo chiều sâu.
+            const float b = -8.50f;
+            const float c = 0.60f;
+            return new[]
             {
-                mesh = new Mesh { name = Path.GetFileNameWithoutExtension(assetPath) };
-                AssetDatabase.CreateAsset(mesh, assetPath);
-            }
+                new KarstPillarSpec(-34.0f, b, c, 7.60f, 1.48f, 0.64f, -0.20f, 31.1f, false),
+                new KarstPillarSpec(-26.5f, b, c, 6.20f, 1.28f, 0.54f, 0.16f, 32.4f, true),
+                new KarstPillarSpec(-17.8f, b, c, 7.20f, 1.42f, 0.60f, -0.18f, 34.0f, false),
+                new KarstPillarSpec(-15.0f, b, c, 5.40f, 1.18f, 0.48f, 0.14f, 35.6f, true),
+                new KarstPillarSpec(-7.6f, b, c, 5.80f, 1.20f, 0.50f, -0.12f, 37.2f, false),
+                new KarstPillarSpec(8.2f, b, c, 5.95f, 1.22f, 0.52f, 0.15f, 39.1f, true),
+                new KarstPillarSpec(15.6f, b, c, 7.10f, 1.40f, 0.58f, -0.16f, 41.3f, false),
+                new KarstPillarSpec(18.5f, b, c, 5.50f, 1.18f, 0.50f, 0.18f, 43.0f, true),
+                new KarstPillarSpec(27.5f, b, c, 6.80f, 1.38f, 0.60f, -0.15f, 45.2f, false),
+                new KarstPillarSpec(35.0f, b, c, 7.80f, 1.50f, 0.66f, 0.20f, 47.8f, true)
+            };
+        }
 
-            mesh.Clear();
-            mesh.vertices = verts;
-            mesh.uv = uvs;
-            mesh.triangles = tris;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            EditorUtility.SetDirty(mesh);
-            return mesh;
+        private static KarstPillarSpec[] BuildFarPillarSpecs()
+        {
+            // Lớp xa (Z=82): cột đá mờ pha sương hoàng hôn rải thưa qua các khe núi.
+            const float b = -11.5f;
+            const float c = 1.20f;
+            return new[]
+            {
+                new KarstPillarSpec(-46.0f, b, c, 9.60f, 2.08f, 0.90f, -0.25f, 51.2f, true),
+                new KarstPillarSpec(-32.0f, b, c, 8.80f, 1.92f, 0.82f, 0.22f, 53.7f, false),
+                new KarstPillarSpec(-20.5f, b, c, 7.40f, 1.78f, 0.74f, -0.18f, 56.1f, true),
+                new KarstPillarSpec(-11.0f, b, c, 6.40f, 1.62f, 0.68f, 0.16f, 58.4f, false),
+                new KarstPillarSpec(12.0f, b, c, 6.80f, 1.68f, 0.70f, -0.16f, 61.2f, true),
+                new KarstPillarSpec(22.5f, b, c, 8.20f, 1.88f, 0.80f, 0.20f, 63.9f, false),
+                new KarstPillarSpec(34.5f, b, c, 9.20f, 2.02f, 0.86f, -0.22f, 66.5f, true),
+                new KarstPillarSpec(47.0f, b, c, 9.80f, 2.12f, 0.92f, 0.24f, 69.1f, false)
+            };
+        }
+
+        private static KarstPillarSpec[] BuildDistantPillarSpecs()
+        {
+            // Lớp xa nhất (Z=122): bóng mờ cột núi ẩn hiện ở đường chân trời.
+            const float b = -14.5f;
+            const float c = 2.00f;
+            return new[]
+            {
+                new KarstPillarSpec(-58.0f, b, c, 11.4f, 2.72f, 1.16f, -0.30f, 72.3f, false),
+                new KarstPillarSpec(-39.0f, b, c, 10.2f, 2.52f, 1.06f, 0.25f, 75.1f, true),
+                new KarstPillarSpec(-16.5f, b, c, 8.2f, 2.22f, 0.94f, -0.20f, 78.6f, false),
+                new KarstPillarSpec(17.5f, b, c, 8.6f, 2.28f, 0.96f, 0.22f, 81.4f, true),
+                new KarstPillarSpec(40.0f, b, c, 10.6f, 2.58f, 1.10f, -0.26f, 84.9f, false),
+                new KarstPillarSpec(59.0f, b, c, 11.8f, 2.78f, 1.20f, 0.28f, 88.2f, true)
+            };
         }
 
         private static void CreateCloudSheet(

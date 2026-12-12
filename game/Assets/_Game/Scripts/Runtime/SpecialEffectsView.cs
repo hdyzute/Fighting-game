@@ -93,9 +93,15 @@ namespace GamePK.Runtime
             _p1Proj.Core.transform.position = p;
             _p1Proj.Core.transform.localScale = tiny;
             _p1Proj.Core.SetActive(true);
+            _p1Proj.Outer.transform.position = p;
+            _p1Proj.Outer.transform.localScale = tiny;
+            _p1Proj.Outer.SetActive(true);
             _p1BeamOuter.transform.position = p;
             _p1BeamOuter.transform.localScale = tiny;
             _p1BeamOuter.SetActive(true);
+            _p1BeamCore.transform.position = p;
+            _p1BeamCore.transform.localScale = tiny;
+            _p1BeamCore.SetActive(true);
             _superBackdrop.transform.position = p;
             _superBackdrop.transform.localScale = tiny;
             _superBackdrop.SetActive(true);

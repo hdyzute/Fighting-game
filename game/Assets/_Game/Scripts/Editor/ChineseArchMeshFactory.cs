@@ -22,7 +22,6 @@ namespace GamePK.EditorTools
             List<int> tris = new List<int>(1024);
 
             int cols = segX + 1;
-            int rows = segZ + 1;
 
             // Mặt trên mái cong: dốc lõm từ sống mái ra hiên, hai đầu hất vểnh kiểu mái cổ Trung Hoa.
             for (int iz = 0; iz <= segZ; iz++)
@@ -158,18 +157,18 @@ namespace GamePK.EditorTools
             List<Vector3> verts = new List<Vector3>(160);
             List<int> tris = new List<int>(240);
 
-            // Thân tùng uốn lượn nghiêng bám vách đá.
-            AddTaperedBar(verts, tris, new Vector2(0f, 0f), new Vector2(leanSign * 0.18f, 0.85f), 0.16f, 0.12f);
-            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.18f, 0.82f), new Vector2(leanSign * 0.62f, 1.58f), 0.12f, 0.08f);
-            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.60f, 1.54f), new Vector2(leanSign * 0.35f, 2.22f), 0.08f, 0.05f);
-            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.42f, 1.24f), new Vector2(leanSign * 1.25f, 1.44f), 0.08f, 0.04f);
-            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.36f, 1.62f), new Vector2(-leanSign * 0.45f, 1.80f), 0.07f, 0.035f);
+            // Gốc rễ cắm sâu vào vách đá (-0.24..0), thân tùng uốn vươn ngang ra ngoài vực kiểu Nghênh Khách Tùng Hoàng Sơn.
+            AddTaperedBar(verts, tris, new Vector2(-leanSign * 0.22f, -0.18f), new Vector2(leanSign * 0.24f, 0.52f), 0.16f, 0.11f);
+            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.22f, 0.50f), new Vector2(leanSign * 0.92f, 1.12f), 0.11f, 0.075f);
+            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.88f, 1.08f), new Vector2(leanSign * 0.68f, 1.78f), 0.075f, 0.045f);
+            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.66f, 0.92f), new Vector2(leanSign * 1.76f, 1.04f), 0.075f, 0.038f);
+            AddTaperedBar(verts, tris, new Vector2(leanSign * 0.52f, 1.24f), new Vector2(-leanSign * 0.26f, 1.48f), 0.065f, 0.032f);
 
-            // 4 tán lá tùng dẹt ngang xếp tầng đặc trưng tranh thủy mặc Hoàng Sơn.
-            AddPineCanopy(verts, tris, new Vector2(leanSign * 1.28f, 1.48f), 0.92f, 0.28f);
-            AddPineCanopy(verts, tris, new Vector2(-leanSign * 0.48f, 1.84f), 0.78f, 0.25f);
-            AddPineCanopy(verts, tris, new Vector2(leanSign * 0.38f, 2.26f), 1.05f, 0.30f);
-            AddPineCanopy(verts, tris, new Vector2(leanSign * 0.88f, 1.98f), 0.70f, 0.22f);
+            // 4 tán lá tùng dẹt ngang xếp tầng vươn ra ngoài vách đá.
+            AddPineCanopy(verts, tris, new Vector2(leanSign * 1.82f, 1.08f), 0.96f, 0.26f);
+            AddPineCanopy(verts, tris, new Vector2(-leanSign * 0.28f, 1.52f), 0.72f, 0.22f);
+            AddPineCanopy(verts, tris, new Vector2(leanSign * 0.72f, 1.84f), 1.02f, 0.28f);
+            AddPineCanopy(verts, tris, new Vector2(leanSign * 1.32f, 1.48f), 0.74f, 0.22f);
 
             return SaveOrUpdateMeshAsset(assetPath, verts, tris);
         }

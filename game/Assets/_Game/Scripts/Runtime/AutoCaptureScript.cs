@@ -33,8 +33,33 @@ namespace GamePK.Runtime
         private bool _shot03Captured;
         private bool _shot10Captured;
         private int _stageTicks;
+        private Texture2D _captureBuffer;
 
         public bool IsCapturingFrame => _captureBusy;
+
+        public string CurrentStepName
+        {
+            get
+            {
+                switch (_stage)
+                {
+                    case Stage.WaitIdleShot02: return "02_dung_thu";
+                    case Stage.WalkToHeavyShowcaseRange:
+                    case Stage.ExecuteHeavyShot03And08: return _shot03Captured ? "08_hitbox" : "03_chem_manh";
+                    case Stage.WalkToHeavyHitRange:
+                    case Stage.ExecuteHeavyForFlashAndHit: return "10_nhay_sang";
+                    case Stage.WaitHitstunShot06: return "06_bi_trung";
+                    case Stage.WalkToSweepRange:
+                    case Stage.ExecuteSweepShot04: return "04_quet_thap";
+                    case Stage.WalkToAirRange:
+                    case Stage.JumpAndAirHeavyShot05: return "05_chem_tren_khong";
+                    case Stage.WaitMeterAndSuperShot07: return "07_tuyet_ky";
+                    case Stage.WalkBackForPanoramaShot09:
+                    case Stage.SettlePanoramaShot09: return "09_toan_canh";
+                    default: return "hoan_tat";
+                }
+            }
+        }
 
         public void Initialize(MatchRunner runner)
         {
@@ -341,17 +366,27 @@ namespace GamePK.Runtime
             AdvanceTo(Stage.WalkToHeavyHitRange);
         }
 
-        private static void CaptureNow(string fileName)
+        private void OnDestroy()
         {
-            Texture2D tex = ScreenCapture.CaptureScreenshotAsTexture();
-            try
+            if (_captureBuffer != null)
             {
-                AutoCaptureSession.SavePng(fileName, tex);
+                Destroy(_captureBuffer);
+                _captureBuffer = null;
             }
-            finally
+        }
+
+        private void CaptureNow(string fileName)
+        {
+            int w = Screen.width;
+            int h = Screen.height;
+            if (_captureBuffer == null || _captureBuffer.width != w || _captureBuffer.height != h)
             {
-                Destroy(tex);
+                if (_captureBuffer != null) Destroy(_captureBuffer);
+                _captureBuffer = new Texture2D(w, h, TextureFormat.RGB24, false);
             }
+
+            _captureBuffer.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
+            AutoCaptureSession.SavePng(fileName, _captureBuffer);
         }
 
         private static bool IsAtActiveStart(FighterState fighter)

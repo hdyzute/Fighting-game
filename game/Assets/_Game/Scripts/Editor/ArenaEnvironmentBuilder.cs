@@ -231,17 +231,17 @@ namespace GamePK.EditorTools
                 CreatePrimitive($"Col_{i}", PrimitiveType.Cylinder, root.transform, new Vector3(colX[i], colH[i] * 0.5f, 0f), new Vector3(colD[i], colH[i] * 0.5f, colD[i]), redMat);
             }
 
-            // Đà ngang sơn son, thanh viền vàng và tấm hoành phi trống ở nhịp giữa cao hơn hai nhịp bên.
-            CreatePrimitive("CenterBeamLow", PrimitiveType.Cube, root.transform, new Vector3(0f, 3.85f, 0f), new Vector3(4.15f, 0.32f, 0.40f), redMat);
-            CreatePrimitive("CenterBeamMid", PrimitiveType.Cube, root.transform, new Vector3(0f, 4.92f, 0f), new Vector3(4.35f, 0.36f, 0.46f), redMat);
-            CreatePrimitive("CenterGoldTrim", PrimitiveType.Cube, root.transform, new Vector3(0f, 5.14f, 0f), new Vector3(4.25f, 0.12f, 0.50f), goldMat);
+            // Đà ngang sơn son kết thúc gọn ngay tại cột (không nhô kiểu torii), mái ngói rộng nhất mỗi gian.
+            CreatePrimitive("CenterBeamLow", PrimitiveType.Cube, root.transform, new Vector3(0f, 3.85f, 0f), new Vector3(3.60f, 0.32f, 0.40f), redMat);
+            CreatePrimitive("CenterBeamMid", PrimitiveType.Cube, root.transform, new Vector3(0f, 4.92f, 0f), new Vector3(3.74f, 0.36f, 0.46f), redMat);
+            CreatePrimitive("CenterGoldTrim", PrimitiveType.Cube, root.transform, new Vector3(0f, 5.14f, 0f), new Vector3(3.80f, 0.12f, 0.50f), goldMat);
             CreatePrimitive("PlaqueFrame", PrimitiveType.Cube, root.transform, new Vector3(0f, 4.40f, -0.06f), new Vector3(1.62f, 0.72f, 0.20f), redMat);
             CreatePrimitive("PlaquePanel", PrimitiveType.Cube, root.transform, new Vector3(0f, 4.40f, -0.10f), new Vector3(1.38f, 0.52f, 0.18f), goldMat);
 
-            CreatePrimitive("SideBeamL", PrimitiveType.Cube, root.transform, new Vector3(-2.90f, 3.55f, 0f), new Vector3(2.65f, 0.28f, 0.36f), redMat);
-            CreatePrimitive("SideBeamR", PrimitiveType.Cube, root.transform, new Vector3(2.90f, 3.55f, 0f), new Vector3(2.65f, 0.28f, 0.36f), redMat);
-            CreatePrimitive("SideGoldL", PrimitiveType.Cube, root.transform, new Vector3(-2.90f, 3.74f, 0f), new Vector3(2.55f, 0.10f, 0.40f), goldMat);
-            CreatePrimitive("SideGoldR", PrimitiveType.Cube, root.transform, new Vector3(2.90f, 3.74f, 0f), new Vector3(2.55f, 0.10f, 0.40f), goldMat);
+            CreatePrimitive("SideBeamL", PrimitiveType.Cube, root.transform, new Vector3(-2.90f, 3.55f, 0f), new Vector3(2.44f, 0.28f, 0.36f), redMat);
+            CreatePrimitive("SideBeamR", PrimitiveType.Cube, root.transform, new Vector3(2.90f, 3.55f, 0f), new Vector3(2.44f, 0.28f, 0.36f), redMat);
+            CreatePrimitive("SideGoldL", PrimitiveType.Cube, root.transform, new Vector3(-2.90f, 3.74f, 0f), new Vector3(2.46f, 0.10f, 0.40f), goldMat);
+            CreatePrimitive("SideGoldR", PrimitiveType.Cube, root.transform, new Vector3(2.90f, 3.74f, 0f), new Vector3(2.46f, 0.10f, 0.40f), goldMat);
 
             // 3 mái ngói lưu ly xanh đậm (#1B313B) tách rời với đầu mái cong hất lên hai bên.
             Mesh centerRoof = ChineseArchMeshFactory.CreateOrUpdateCurvedRoofMesh(

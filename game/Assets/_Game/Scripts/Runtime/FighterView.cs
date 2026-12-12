@@ -89,8 +89,12 @@ namespace GamePK.Runtime
         public void WarmupEffects()
         {
             EnsureInitialized();
+            fighter1Model?.WarmupClips();
+            fighter2Model?.WarmupClips();
             _specialEffects?.Warmup();
             _p1Sword?.WarmupTrail();
+            _p2Sword?.WarmupTrail();
+            _overlay?.Warmup();
         }
 
         private void OnDestroy()

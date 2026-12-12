@@ -19,7 +19,7 @@ namespace GamePK.Tests.EditMode
             Scene scene = EditorSceneManager.OpenScene(ArenaScenePath, OpenSceneMode.Single);
             Assert.That(scene.IsValid(), Is.True, "Arena.unity should open cleanly");
 
-            CharacterAnimatorDriver[] drivers = Object.FindObjectsByType<CharacterAnimatorDriver>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            CharacterAnimatorDriver[] drivers = Object.FindObjectsByType<CharacterAnimatorDriver>(FindObjectsInactive.Include);
             Assert.That(drivers.Length, Is.EqualTo(2), "Arena.unity must have exactly 2 CharacterAnimatorDriver instances");
 
             (MoveKind kind, AttackStance stance, AttackStrength strength)[] all13Moves =
@@ -198,6 +198,78 @@ namespace GamePK.Tests.EditMode
             Assert.That(remaining, Is.EqualTo(0));
             Assert.That(Vector3.Distance(current.Position, normalPose.Position), Is.LessThan(0.001f));
             Assert.That(Vector3.Distance(current.LookAt, normalPose.LookAt), Is.LessThan(0.001f));
+        }
+
+        // Test 6 (TASK-019)
+        [Test]
+        public void ArenaCameraMath_NormalJumpAtThreePositions_KeepsGroundedFeetAboveMeterAndJumperHeadBelowHealth()
+        {
+            const float fov = ArenaCameraMath.DefaultFovDeg;
+            const float aspect = ArenaCameraMath.DefaultAspect;
+            const float edge = ArenaCameraMath.StageVisualHalfWidth;
+
+            // Tính đúng độ cao lớn nhất của cú nhảy thẳng theo thông số vật lý Combat.
+            int simY = 0;
+            int simVelY = MoveConfig.JumpVelocity;
+            int maxJumpUnits = 0;
+            while (simVelY > 0)
+            {
+                simY += simVelY;
+                if (simY > maxJumpUnits) maxJumpUnits = simY;
+                simVelY -= MoveConfig.Gravity;
+            }
+
+            float peakJumpY = maxJumpUnits / (float)MatchState.UnitsPerMeter;
+            float jumperHeadY = peakJumpY + ArenaCameraMath.FighterHeightMeters;
+
+            (string label, float p1X, float p1Y, float p2X, float p2Y)[] cases =
+            {
+                ("Center", -1.0f, peakJumpY, 1.0f, 0f),
+                ("LeftEdge", -7.5f, peakJumpY, -6.2f, 0f),
+                ("RightEdge", 6.2f, 0f, 7.5f, peakJumpY)
+            };
+
+            for (int i = 0; i < cases.Length; i++)
+            {
+                var c = cases[i];
+                ArenaCameraPose pose = ArenaCameraMath.ComputePose(c.p1X, c.p1Y, c.p2X, c.p2Y, edge, fov, aspect);
+                ArenaCameraMath.GetFrustumBoundsAtZ0(pose, fov, aspect, out float minX, out float maxX, out float minY, out float maxY);
+
+                float height = maxY - minY;
+                float requiredFeetFloor = minY + height * (ArenaCameraMath.BottomHudMarginFraction + ArenaCameraMath.NormalBottomExtraMarginFraction);
+                float requiredHeadCeiling = maxY - height * ArenaCameraMath.TopHudMarginFraction;
+
+                Assert.That(0f, Is.GreaterThanOrEqualTo(requiredFeetFloor - 0.001f),
+                    $"{c.label}: grounded feet (0.0m) fell below meter+3% floor ({requiredFeetFloor:F3}m)");
+                Assert.That(jumperHeadY, Is.LessThanOrEqualTo(requiredHeadCeiling + 0.001f),
+                    $"{c.label}: jumper head ({jumperHeadY:F3}m) entered top health bar region ({requiredHeadCeiling:F3}m)");
+                Assert.That(minX, Is.GreaterThanOrEqualTo(-edge - 0.01f), $"{c.label}: exposed void on left");
+                Assert.That(maxX, Is.LessThanOrEqualTo(edge + 0.01f), $"{c.label}: exposed void on right");
+                Assert.That(c.p1X, Is.InRange(minX, maxX), $"{c.label}: P1 out of horizontal bounds");
+                Assert.That(c.p2X, Is.InRange(minX, maxX), $"{c.label}: P2 out of horizontal bounds");
+            }
+        }
+
+        // Test 7 (TASK-019)
+        [Test]
+        public void ArenaCameraMath_GroundedFighters_MatchesTask018PoseWithin1Cm()
+        {
+            const float fov = ArenaCameraMath.DefaultFovDeg;
+            const float aspect = ArenaCameraMath.DefaultAspect;
+            const float edge = ArenaCameraMath.StageVisualHalfWidth;
+
+            // Giá trị chuẩn TASK-018 khi cả hai đứng đất: giữa sàn, dồn mép trái và tách xa tối đa.
+            ArenaCameraPose center = ArenaCameraMath.ComputePose(-1.5f, 0f, 1.5f, 0f, edge, fov, aspect);
+            Assert.That(Vector3.Distance(center.Position, new Vector3(0f, 1.18f, -7.8113f)), Is.LessThanOrEqualTo(0.01f));
+            Assert.That(Vector3.Distance(center.LookAt, new Vector3(0f, 1.48f, 0f)), Is.LessThanOrEqualTo(0.01f));
+
+            ArenaCameraPose leftCorner = ArenaCameraMath.ComputePose(-7.5f, 0f, -6.5f, 0f, edge, fov, aspect);
+            Assert.That(Vector3.Distance(leftCorner.Position, new Vector3(-5.5791f, 1.18f, -7.8113f)), Is.LessThanOrEqualTo(0.01f));
+            Assert.That(Vector3.Distance(leftCorner.LookAt, new Vector3(-5.5791f, 1.48f, 0f)), Is.LessThanOrEqualTo(0.01f));
+
+            ArenaCameraPose maxWide = ArenaCameraMath.ComputePose(-3.5f, 0f, 3.5f, 0f, edge, fov, aspect);
+            Assert.That(Vector3.Distance(maxWide.Position, new Vector3(0f, 1.18f, -9.3418f)), Is.LessThanOrEqualTo(0.01f));
+            Assert.That(Vector3.Distance(maxWide.LookAt, new Vector3(0f, 1.48f, 0f)), Is.LessThanOrEqualTo(0.01f));
         }
     }
 }

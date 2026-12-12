@@ -50,8 +50,39 @@ namespace GamePK.Runtime
             _p2ProjectileQuad = CreateQuad("P2_ProjectileHitbox", _hitboxMat);
         }
 
+        private bool _warmingUp;
+
+        public void Warmup()
+        {
+            _warmingUp = true;
+            Vector3 tinyPos = new Vector3(0f, 1.2f, 2.0f);
+            Vector3 tinyScale = Vector3.one * 0.002f;
+            _p1HitboxQuad.transform.position = tinyPos;
+            _p1HitboxQuad.transform.localScale = tinyScale;
+            _p1HitboxQuad.SetActive(true);
+            _p1HurtboxQuad.transform.position = tinyPos;
+            _p1HurtboxQuad.transform.localScale = tinyScale;
+            _p1HurtboxQuad.SetActive(true);
+            _p1PushboxQuad.transform.position = tinyPos;
+            _p1PushboxQuad.transform.localScale = tinyScale;
+            _p1PushboxQuad.SetActive(true);
+            _p1ThrowRangeRing.transform.position = tinyPos;
+            _p1ThrowRangeRing.transform.localScale = tinyScale;
+            _p1ThrowRangeRing.SetActive(true);
+        }
+
         public void UpdateOverlay(MatchState state, bool showDebugBoxes)
         {
+            if (_warmingUp)
+            {
+                _warmingUp = false;
+                _p1ThrowRangeRing.transform.localScale = Vector3.one;
+                if (!showDebugBoxes)
+                {
+                    return;
+                }
+            }
+
             if (!showDebugBoxes)
             {
                 _p1HitboxQuad.SetActive(false);

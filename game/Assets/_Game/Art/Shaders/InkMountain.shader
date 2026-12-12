@@ -11,7 +11,9 @@ Shader "GamePK/InkMountain"
 
     SubShader
     {
-        Tags { "RenderType"="Opaque" "Queue"="Geometry" "RenderPipeline"="UniversalPipeline" }
+        Tags { "RenderType"="Transparent" "Queue"="Transparent-60" "RenderPipeline"="UniversalPipeline" }
+        Blend SrcAlpha OneMinusSrcAlpha
+        ZWrite Off
         Cull Off
 
         Pass
@@ -56,17 +58,23 @@ Shader "GamePK/InkMountain"
             {
                 float heightT = saturate((IN.posWS.y - _BaseY) / max(0.01, _MistHeight));
 
-                // Vết vách đá dựng đứng kiểu thủy mặc Hoàng Sơn / Trương Gia Giới.
-                float cliffRibs = sin(IN.posWS.x * 1.15 + sin(IN.posWS.x * 0.27) * 2.4) * 0.5 + 0.5;
-                float strata = sin(IN.posWS.y * 1.9 + cliffRibs * 1.4) * 0.5 + 0.5;
-                half3 rockShade = _BaseColor.rgb * lerp(0.84, 1.14, cliffRibs * 0.72 + strata * 0.28);
+                // Nếp vách đá dựng đứng và bóng khối hai mặt cột đá (mặt phải bắt ánh nắng hoàng hôn).
+                float fissures = sin(IN.uv.x * 20.0 + sin(IN.posWS.y * 0.85 + IN.posWS.x * 0.4) * 1.4) * 0.5 + 0.5;
+                float strata = sin(IN.posWS.y * 2.4 + fissures * 1.1) * 0.5 + 0.5;
+                float sunFace = smoothstep(0.28, 0.92, IN.uv.x);
+                half3 rockShade = _BaseColor.rgb * lerp(0.84, 1.12, sunFace * 0.52 + fissures * 0.30 + strata * 0.18);
 
-                half3 col = lerp(_MistColor.rgb, rockShade, smoothstep(0.04, 0.78, heightT));
+                // Chân cột đá hòa tan hoàn toàn vào sương biển mây (không lộ đường cắt Z-buffer), phần thân trên nhô lên rõ nét.
+                float mistFactor = smoothstep(0.0, 0.90, heightT);
+                float footAlpha = smoothstep(0.0, 0.62, heightT);
+                half3 col = lerp(_MistColor.rgb, rockShade, mistFactor);
 
-                // Viền sáng mảnh ở sống đỉnh núi bắt nắng hoàng hôn.
-                float ridge = smoothstep(0.88, 1.0, IN.uv.y);
-                col = lerp(col, _RimColor.rgb, ridge * 0.34);
-                return half4(col, 1.0);
+                // Viền nắng mảnh ở sống đỉnh và cạnh phải vách đá bắt ánh chiều tà.
+                float topRim = smoothstep(0.90, 1.0, IN.uv.y);
+                float sideRim = smoothstep(0.88, 1.0, IN.uv.x) * smoothstep(0.28, 0.90, IN.uv.y);
+                float rim = max(topRim * 0.34, sideRim * 0.24) * mistFactor;
+                col = lerp(col, _RimColor.rgb, rim);
+                return half4(col, footAlpha);
             }
             ENDHLSL
         }

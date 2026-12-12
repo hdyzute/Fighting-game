@@ -97,6 +97,12 @@ namespace GamePK.Runtime
             settings.Clamp();
             AudioListener.volume = settings.MasterVolume / (float)GameSettingsData.MaxVolume;
 
+            // Khóa trần 120 FPS khi tắt VSync để GPU không bão hòa hàng đợi D3D12/DWM gây giật khung cục bộ.
+            if (QualitySettings.vSyncCount == 0 && Application.targetFrameRate != 120)
+            {
+                Application.targetFrameRate = 120;
+            }
+
             if (Screen.fullScreen != settings.Fullscreen)
             {
                 Screen.fullScreen = settings.Fullscreen;

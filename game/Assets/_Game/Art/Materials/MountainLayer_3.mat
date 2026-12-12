@@ -16,7 +16,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 2930
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -25,11 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _BaseY: -9.5
-    - _MistHeight: 20.664001
+    - _BaseY: 2.1
+    - _MistHeight: 6.8
     m_Colors:
-    - _BaseColor: {r: 0.76, g: 0.61, b: 0.63, a: 1}
-    - _MistColor: {r: 0.96, g: 0.85, b: 0.64, a: 1}
+    - _BaseColor: {r: 0.82, g: 0.67, b: 0.64, a: 1}
+    - _MistColor: {r: 0.96, g: 0.86, b: 0.66, a: 1}
     - _RimColor: {r: 1, g: 0.8, b: 0.56, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

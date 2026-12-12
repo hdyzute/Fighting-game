@@ -38,6 +38,17 @@ namespace GamePK.Runtime
         private float _p2TrailRatio = 1f;
         private float _p1TrailHold;
         private float _p2TrailHold;
+        private float _appliedP1Hp = -1f;
+        private float _appliedP2Hp = -1f;
+        private float _appliedP1Trail = -1f;
+        private float _appliedP2Trail = -1f;
+        private int _appliedP1Wins = -1;
+        private int _appliedP2Wins = -1;
+        private int _appliedTimerSec = int.MinValue;
+        private string _appliedCpuLabel;
+        private bool _appliedShowTraining;
+        private bool _appliedTrainingInit;
+        private int _appliedLowPulseStep = -1;
         private bool _hideTrainingForCapture;
         private bool _bound;
 
@@ -142,8 +153,21 @@ namespace GamePK.Runtime
         private void UpdateTrainingOverlay(MatchRules rules, TrainingSession training)
         {
             bool showTraining = rules != null && rules.IsTraining && !_hideTrainingForCapture;
-            _hudRoot?.EnableInClassList("hud-root--training", showTraining);
-            _trainingHud.Update(showTraining ? rules : MatchRules.Versus, showTraining ? training : null);
+            if (!_appliedTrainingInit || showTraining != _appliedShowTraining)
+            {
+                _appliedTrainingInit = true;
+                _appliedShowTraining = showTraining;
+                _hudRoot?.EnableInClassList("hud-root--training", showTraining);
+                if (!showTraining)
+                {
+                    _trainingHud.Update(MatchRules.Versus, null);
+                }
+            }
+
+            if (showTraining)
+            {
+                _trainingHud.Update(rules, training);
+            }
         }
 
         private bool TryBindVisualTree()
@@ -172,6 +196,16 @@ namespace GamePK.Runtime
             _meterHud.Bind(root);
 
             _bound = _p1HealthFill != null && _timerLabel != null && announcementBound;
+            _appliedP1Hp = -1f;
+            _appliedP2Hp = -1f;
+            _appliedP1Trail = -1f;
+            _appliedP2Trail = -1f;
+            _appliedP1Wins = -1;
+            _appliedP2Wins = -1;
+            _appliedTimerSec = int.MinValue;
+            _appliedCpuLabel = null;
+            _appliedTrainingInit = false;
+            _appliedLowPulseStep = -1;
             return _bound;
         }
 
@@ -181,41 +215,83 @@ namespace GamePK.Runtime
 
             float p1Ratio = GetHealthRatio(state.P1.Health);
             float p2Ratio = GetHealthRatio(state.P2.Health);
-            _p1HealthFill.style.width = Length.Percent(p1Ratio * 100f);
-            _p1DamageFill.style.width = Length.Percent(_p1TrailRatio * 100f);
-            _p2HealthFill.style.width = Length.Percent(p2Ratio * 100f);
-            _p2DamageFill.style.width = Length.Percent(_p2TrailRatio * 100f);
+            if (!Mathf.Approximately(p1Ratio, _appliedP1Hp))
+            {
+                _appliedP1Hp = p1Ratio;
+                _p1HealthFill.style.width = Length.Percent(p1Ratio * 100f);
+            }
 
-            float flashT = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 16f);
-            Color lowColor = Color.Lerp(LowHealthDarkRed, LowHealthBrightRed, flashT);
+            if (!Mathf.Approximately(_p1TrailRatio, _appliedP1Trail))
+            {
+                _appliedP1Trail = _p1TrailRatio;
+                _p1DamageFill.style.width = Length.Percent(_p1TrailRatio * 100f);
+            }
+
+            if (!Mathf.Approximately(p2Ratio, _appliedP2Hp))
+            {
+                _appliedP2Hp = p2Ratio;
+                _p2HealthFill.style.width = Length.Percent(p2Ratio * 100f);
+            }
+
+            if (!Mathf.Approximately(_p2TrailRatio, _appliedP2Trail))
+            {
+                _appliedP2Trail = _p2TrailRatio;
+                _p2DamageFill.style.width = Length.Percent(_p2TrailRatio * 100f);
+            }
+
             bool p1Low = state.P1.Health > 0 && state.P1.Health * 4 < CombatConfig.MaxHealth;
             bool p2Low = state.P2.Health > 0 && state.P2.Health * 4 < CombatConfig.MaxHealth;
-            _p1HealthFill.style.backgroundColor = p1Low ? lowColor : HealthyBarColor;
-            _p2HealthFill.style.backgroundColor = p2Low ? lowColor : HealthyBarColor;
-
-            _p1Round1.EnableInClassList("round-dot--won", state.P1RoundWins >= 1);
-            _p1Round2.EnableInClassList("round-dot--won", state.P1RoundWins >= 2);
-            _p2Round1.EnableInClassList("round-dot--won", state.P2RoundWins >= 1);
-            _p2Round2.EnableInClassList("round-dot--won", state.P2RoundWins >= 2);
-
-            if (rules == null || rules.RoundTimeTicks <= 0)
+            int pulseStep = (p1Low || p2Low) ? Mathf.FloorToInt(Time.unscaledTime * 20f) : -1;
+            if (pulseStep != _appliedLowPulseStep)
             {
-                _timerLabel.text = "\u221E";
-                _timerLabel.RemoveFromClassList("timer-low");
+                _appliedLowPulseStep = pulseStep;
+                float flashT = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 16f);
+                Color lowColor = Color.Lerp(LowHealthDarkRed, LowHealthBrightRed, flashT);
+                _p1HealthFill.style.backgroundColor = p1Low ? lowColor : HealthyBarColor;
+                _p2HealthFill.style.backgroundColor = p2Low ? lowColor : HealthyBarColor;
             }
-            else
+
+            if (state.P1RoundWins != _appliedP1Wins)
             {
-                int seconds = (state.TimerTicks + TickClock.TicksPerSecond - 1) / TickClock.TicksPerSecond;
-                _timerLabel.text = seconds.ToString("00");
-                _timerLabel.EnableInClassList("timer-low", seconds < 10);
+                _appliedP1Wins = state.P1RoundWins;
+                _p1Round1.EnableInClassList("round-dot--won", state.P1RoundWins >= 1);
+                _p1Round2.EnableInClassList("round-dot--won", state.P1RoundWins >= 2);
+            }
+
+            if (state.P2RoundWins != _appliedP2Wins)
+            {
+                _appliedP2Wins = state.P2RoundWins;
+                _p2Round1.EnableInClassList("round-dot--won", state.P2RoundWins >= 1);
+                _p2Round2.EnableInClassList("round-dot--won", state.P2RoundWins >= 2);
+            }
+
+            int timerSec = (rules == null || rules.RoundTimeTicks <= 0)
+                ? -1
+                : (state.TimerTicks + TickClock.TicksPerSecond - 1) / TickClock.TicksPerSecond;
+            if (timerSec != _appliedTimerSec)
+            {
+                _appliedTimerSec = timerSec;
+                if (timerSec < 0)
+                {
+                    _timerLabel.text = "\u221E";
+                    _timerLabel.RemoveFromClassList("timer-low");
+                }
+                else
+                {
+                    _timerLabel.text = timerSec.ToString("00");
+                    _timerLabel.EnableInClassList("timer-low", timerSec < 10);
+                }
             }
         }
 
         private void ApplyCpuLabel(string labelText)
         {
             if (_p2CpuLabel == null) return;
-            bool hasLabel = !string.IsNullOrEmpty(labelText);
-            _p2CpuLabel.text = hasLabel ? labelText : string.Empty;
+            string normalized = labelText ?? string.Empty;
+            if (normalized == _appliedCpuLabel) return;
+            _appliedCpuLabel = normalized;
+            bool hasLabel = normalized.Length > 0;
+            _p2CpuLabel.text = normalized;
             _p2CpuLabel.style.display = hasLabel ? DisplayStyle.Flex : DisplayStyle.None;
         }
 

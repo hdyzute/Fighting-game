@@ -64,6 +64,13 @@ namespace GamePK.Runtime
             PreloadClips(knockdownClips);
             PreloadClips(specialCastClips);
             PreloadClips(superChargeClips);
+            PreloadClip(round1Clip);
+            PreloadClip(round2Clip);
+            PreloadClip(finalRoundClip);
+            PreloadClip(fightClip);
+            PreloadClip(timeOverClip);
+            PreloadClip(winnerClip);
+            PreloadClip(tieClip);
         }
 
         private static void PreloadClips(AudioClip[] clips)
@@ -71,10 +78,15 @@ namespace GamePK.Runtime
             if (clips == null) return;
             for (int i = 0; i < clips.Length; i++)
             {
-                if (clips[i] != null && clips[i].loadState == AudioDataLoadState.Unloaded)
-                {
-                    clips[i].LoadAudioData();
-                }
+                PreloadClip(clips[i]);
+            }
+        }
+
+        private static void PreloadClip(AudioClip clip)
+        {
+            if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+            {
+                clip.LoadAudioData();
             }
         }
 

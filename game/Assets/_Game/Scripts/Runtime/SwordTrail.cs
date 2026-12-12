@@ -24,6 +24,7 @@ namespace GamePK.Runtime
         private readonly Color[] _colors = new Color[MaxSamples * 2];
         private readonly Vector2[] _uvs = new Vector2[MaxSamples * 2];
         private readonly int[] _triangles = new int[(MaxSamples - 1) * 6];
+        private bool _buffersInitialized;
 
         public void Configure(Color color, Material sharedMaterial)
         {
@@ -50,11 +51,6 @@ namespace GamePK.Runtime
         public void Clear()
         {
             _sampleCount = 0;
-            if (_mesh != null)
-            {
-                _mesh.Clear();
-            }
-
             if (_meshRenderer != null)
             {
                 _meshRenderer.enabled = false;
@@ -100,8 +96,6 @@ namespace GamePK.Runtime
         private void RebuildMesh(float fadeMultiplier)
         {
             int count = _sampleCount;
-            int vertCount = count * 2;
-            int quadCount = count - 1;
 
             for (int i = 0; i < count; i++)
             {
@@ -126,25 +120,49 @@ namespace GamePK.Runtime
                 _colors[i * 2 + 1] = tipCol;
             }
 
-            int triIdx = 0;
-            for (int i = 0; i < quadCount; i++)
+            int maxVerts = MaxSamples * 2;
+            int maxTriCount = (MaxSamples - 1) * 6;
+            Vector3 lastBase = _baseSamples[count - 1];
+            Vector3 lastTip = _tipSamples[count - 1];
+            for (int i = count; i < MaxSamples; i++)
             {
-                int v = i * 2;
-                _triangles[triIdx++] = v;
-                _triangles[triIdx++] = v + 1;
-                _triangles[triIdx++] = v + 2;
-
-                _triangles[triIdx++] = v + 2;
-                _triangles[triIdx++] = v + 1;
-                _triangles[triIdx++] = v + 3;
+                _vertices[i * 2] = lastBase;
+                _vertices[i * 2 + 1] = lastTip;
+                _colors[i * 2] = Color.clear;
+                _colors[i * 2 + 1] = Color.clear;
+                _uvs[i * 2] = new Vector2(1f, 0f);
+                _uvs[i * 2 + 1] = new Vector2(1f, 1f);
             }
 
-            _mesh.Clear();
-            _mesh.SetVertices(_vertices, 0, vertCount);
-            _mesh.SetColors(_colors, 0, vertCount);
-            _mesh.SetUVs(0, _uvs, 0, vertCount);
-            _mesh.SetTriangles(_triangles, 0, quadCount * 6, 0);
-            _mesh.RecalculateBounds();
+            if (!_buffersInitialized)
+            {
+                int triIdx = 0;
+                for (int i = 0; i < MaxSamples - 1; i++)
+                {
+                    int v = i * 2;
+                    _triangles[triIdx++] = v;
+                    _triangles[triIdx++] = v + 1;
+                    _triangles[triIdx++] = v + 2;
+
+                    _triangles[triIdx++] = v + 2;
+                    _triangles[triIdx++] = v + 1;
+                    _triangles[triIdx++] = v + 3;
+                }
+
+                _mesh.SetVertices(_vertices, 0, maxVerts);
+                _mesh.SetColors(_colors, 0, maxVerts);
+                _mesh.SetUVs(0, _uvs, 0, maxVerts);
+                _mesh.SetTriangles(_triangles, 0, maxTriCount, 0, false);
+                _mesh.bounds = new Bounds(Vector3.zero, new Vector3(30f, 16f, 10f));
+                _buffersInitialized = true;
+            }
+            else
+            {
+                // Cập nhật tại chỗ trên buffer kích thước cố định, tránh gọi Mesh.Clear() cấp phát lại mỗi khung.
+                _mesh.SetVertices(_vertices, 0, maxVerts);
+                _mesh.SetColors(_colors, 0, maxVerts);
+                _mesh.SetUVs(0, _uvs, 0, maxVerts);
+            }
 
             _meshRenderer.enabled = true;
         }
