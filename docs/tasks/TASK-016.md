@@ -148,15 +148,15 @@ Model Lăng Sương, tô màu kiểu anime, tóc và vải bay, đổi hiệu �
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 4 test ở mục 6
-- [ ] `GamePK.Combat` không đổi
-- [ ] File `.fbx` và `.vrm` đi qua Git LFS
-- [ ] Màn Tiêu đề hiện `PHÁ CẢNH` đủ dấu; font có giấy phép OFL và ghi nguồn
-- [ ] Cài đặt nhập do `AssetPostprocessor` đặt, không chỉnh tay
-- [ ] `FighterView.cs` và các file Runtime mới mỗi file ≤ 400 dòng; `MatchRunner.cs` ≤ 250; không viết dồn nhiều lệnh lên một dòng
-- [ ] Báo cáo có bảng `ImpactTime` 13 đòn và danh sách clip thay thế
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 4 test ở mục 6
+- [x] `GamePK.Combat` không đổi
+- [x] File `.fbx` và `.vrm` đi qua Git LFS
+- [x] Màn Tiêu đề hiện `PHÁ CẢNH` đủ dấu; font có giấy phép OFL và ghi nguồn
+- [x] Cài đặt nhập do `AssetPostprocessor` đặt, không chỉnh tay
+- [x] `FighterView.cs` và các file Runtime mới mỗi file ≤ 400 dòng; `MatchRunner.cs` ≤ 250; không viết dồn nhiều lệnh lên một dòng
+- [x] Báo cáo có bảng `ImpactTime` 13 đòn và danh sách clip thay thế
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Hai hình nộm 3D đứng thủ, đi, nhảy, ngồi, đánh, bị đánh, ngã, thắng; không trượt chân khi đứng yên
 - [ ] **(chủ dự án)** Bật F1 + F3: lúc hitbox hiện ra, kiếm ở đúng chỗ hitbox
 - [ ] **(chủ dự án)** Bấm đòn thấy phản hồi tức thì như với con nhộng, không bị "trễ" vì animation
@@ -166,17 +166,63 @@ Model Lăng Sương, tô màu kiểu anime, tóc và vải bay, đổi hiệu �
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng tài liệu (`49e8498`), thêm `*.vrm` vào `.gitattributes` (`ba796ed`), đổi tên `Y Bot.fbx` → `Y_Bot.fbx` và commit 21 file `.fbx` Mixamo qua Git LFS (`4818fda`).
+- Đổi tên game sang **Phá Cảnh** ở commit riêng (`89be3c3`): `BrandingBuilder.cs` đặt `PlayerSettings.productName = "Phá Cảnh"` và tạo `PhaCanhTitleFont.asset` từ font SIL OFL **Cormorant SC Bold** (`Art/Fonts/CormorantSC-Bold.ttf` qua Git LFS, kèm `OFL.txt` và `Art/Fonts/CREDITS.md`); cập nhật `MenuUi.uxml`/`.uss` với `PHÁ CẢNH` / `BREAKTHROUGH`, chỉ dùng font mới cho tiêu đề tên game và chừa `padding-top` đủ cao để không cắt dấu `Á`, `Ả`.
+- Viết `MixamoImportPostprocessor.cs` tự cấu hình Humanoid cho `Y_Bot.fbx` (tạo Avatar) và 20 clip (dùng Avatar của `Y_Bot`, xoay gốc theo `Body Orientation`, không bake XZ, Y theo `Feet` / `Original` cho `KnockDown` & `GetUp` / không bake Y cho `Jump`, `AirAttack`, `Land`; `Loop Time` bật đúng 6 clip lặp).
+- Xây đường ống animation ở `GamePK.Runtime`: `AnimationSlot.cs`, `AnimationBinding.cs`, `AnimationTimeMapper.cs`, `AnimationStateResolver.cs`, `FighterAnimationSet.cs`, `CharacterAnimatorDriver.cs` (`PlayableGraph` chế độ `DirectorUpdateMode.Manual`, trộn 4 tick cho chuyển trạng thái di chuyển/thủ, cắt tức thì cho tấn công/trúng/đỡ/ném), `CapsuleVisualHelper.cs`.
+- Cập nhật `SwordVisual.cs` (gắn kiếm vào xương `RightHand` sau `Evaluate`, `SwordTrail` lấy vị trí mũi/chuôi thật chỉ trong tick active), `FighterView.cs` (mặc định model 3D `Y_Bot`, người 2 phủ vật liệu cam `Fighter2YBotOrange.mat`, quay mặt ±105° về phía đối thủ + 15° hướng camera, `F10` bật/tắt model 3D ↔ con nhộng), `MatchRunner.cs` thêm phím `F10`, `ArenaSceneBuilder.cs` đặt hai `Y_Bot` vào `Arena.unity`.
+- Viết `AnimationBindingBuilder.cs` (tạo 28 `Data/Animation/*.asset` + `YBotAnimationSet.asset`, không ghi đè file đã có) và `ImpactTimeCalibrator.cs` đo trực tiếp khoảng cách kiếm gắn tay tới hitbox thật của cả 13 đòn để tinh chỉnh `StartTime`/`ImpactTime`/`EndTime`.
+- Thêm tham chiếu `GamePK.Runtime` vào `GamePK.Tests.EditMode.asmdef` và viết đủ 4 test ở `AnimationPipelineTests.cs` (`3509e5f`).
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** (exit code `0`, `188/188` đạt, có đủ 4 test ở `AnimationPipelineTests.cs`).
+- `GamePK.Combat` không đổi: **Đạt** (`git diff game/Assets/_Game/Scripts/Combat/` trống, `0` dòng thay đổi).
+- File `.fbx` và `.vrm` đi qua Git LFS: **Đạt** (`.gitattributes` có `*.fbx` và `*.vrm`; `git lfs ls-files` xác nhận đủ 21 `.fbx` Mixamo và `CormorantSC-Bold.ttf`).
+- Màn Tiêu đề `PHÁ CẢNH` & font OFL: **Đạt** (`ProductName = "Phá Cảnh"`, `CormorantSC-Bold.ttf` SIL OFL 1.1 kèm `OFL.txt` & `CREDITS.md`, pre-populate đủ glyph `PHÁ CẢNH` không thiếu ký tự nào trong `BrandingBuilder`).
+- Cài đặt nhập do `AssetPostprocessor`: **Đạt** (đã kiểm tra `.fbx.meta`: `Y_Bot` Humanoid `animationType: 3`; `WalkForward` `loopTime: 1`, `heightFromFeet: 1`, `keepOriginalPositionXZ: 0`; `Jump` `loopTime: 0`, không bake Y; `KnockDown` `keepOriginalPositionY: 1`).
+- Giới hạn dòng và định dạng: **Đạt** (`FighterView.cs`: 336, `CharacterAnimatorDriver.cs`: 314, `AnimationStateResolver.cs`: 202, `CapsuleVisualHelper.cs`: 164, `AnimationTimeMapper.cs`: 161, `FighterAnimationSet.cs`: 35, `AnimationSlot.cs`: 32, `AnimationBinding.cs`: 28 — tất cả ≤ 400; `MatchRunner.cs`: 245 ≤ 250; không có dòng dồn nhiều lệnh).
+- Bảng `ImpactTime` 13 đòn & clip thay thế: **Đạt** (ghi đầy đủ bên dưới).
+- Build `BuildScript.BuildWindows`: **Đạt** (exit code `0`).
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (`nothing to commit, working tree clean` tại commit `3509e5f`).
 
-**Exit code và số test:**
+**Exit code và số test:** Exit code `0` — `188/188` test EditMode đạt (`0` lỗi; gồm `184` test cũ + `4` test mới trong `AnimationPipelineTests.cs`).
 
 **Bảng `ImpactTime` 13 đòn:**
 
-**Clip thiếu và clip thay thế:**
+| Đòn | Clip sử dụng | Thay thế? | `StartTime` (s) | `ImpactTime` (s) | `EndTime` (s) | Khoảng cách kiếm → hitbox | Ghi chú |
+|---|---|---|---|---|---|---|---|
+| Nhẹ (`Light`) | `AttackLight` | Không | `0.000` | `0.510` | `1.360` | `0.10 m` | Khớp sát hitbox |
+| Vừa (`Medium`) | `AttackMedium` | Không | `0.017` | `0.567` | `1.417` | `0.00 m` | Kiếm nằm trong hitbox |
+| Mạnh (`Heavy`) | `AttackHeavy` | Không | `0.094` | `0.644` | `1.494` | `0.00 m` | Kiếm nằm trong hitbox |
+| Ngồi Nhẹ (`CrouchLight`) | `AttackLight` | **Có** | `0.000` | `0.510` | `1.360` | `0.43 m` | Chém đứng trong khi hitbox thấp (Y 0.10–0.40 m) |
+| Ngồi Vừa (`CrouchMedium`) | `AttackMedium` | **Có** | `0.017` | `0.567` | `1.417` | `0.70 m` | Chém đứng trong khi hitbox thấp (Y 0.05–0.30 m) |
+| Ngồi Mạnh (`CrouchHeavy`) | `CrouchHeavy` | Không | `1.183` | `1.683` | `2.383` | `0.00 m` | Cắt lấy đoạn quét thấp, khớp hitbox |
+| Không Nhẹ (`AirLight`) | `AirAttack` | Không | `1.143` | `1.643` | `2.343` | `1.15 m` | `Jump Attack` Mixamo vung xa về trước (tip X=1.56 m) |
+| Không Vừa (`AirMedium`) | `AirAttack` | Không | `1.143` | `1.643` | `2.343` | `1.12 m` | Dùng chung đoạn chém trên không của `AirAttack` |
+| Không Mạnh (`AirHeavy`) | `AirAttack` | Không | `1.143` | `1.643` | `2.343` | `0.82 m` | Dùng chung đoạn chém trên không của `AirAttack` |
+| Phi Kiếm (`Projectile`) | `Projectile` | Không | `0.417` | `0.917` | `1.617` | `0.00 m` | Cắt lấy đoạn vung phóng chưởng |
+| Lao Tới (`Rush`) | `Rush` | Không | `0.277` | `0.827` | `1.677` | `0.00 m` | Kiếm nằm trong hitbox |
+| Chống Nhảy (`AntiAir`) | `AttackHeavy` | **Có** | `0.094` | `0.644` | `1.494` | `0.03 m` | Tạm dùng chém xuống thay vì chém vút lên cao |
+| Tuyệt Kỹ (`Super`) | `Projectile` | **Có** | `0.417` | `0.917` | `1.617` | `0.00 m` | Tạm dùng động tác phóng chưởng |
 
-**Exit code build:**
+**Clip thiếu và clip thay thế:**
+- `CrouchLight.fbx` → thay bằng `AttackLight` (`Sword And Shield Slash`)
+- `CrouchMedium.fbx` → thay bằng `AttackMedium` (`Stable Sword Inward Slash`)
+- `AntiAir.fbx` → thay bằng `AttackHeavy` (`Great Sword Slash`)
+- `Super.fbx` → thay bằng `Projectile` (`Magic Spell Casting`)
+- `Throw.fbx` → thay bằng `AttackMedium` (`Stable Sword Inward Slash`)
+- `Thrown.fbx` → thay bằng `HitHeavy` (`Big Stomach Hit`)
+
+**Exit code build:** `0` (`GamePK.EditorTools.BuildScript.BuildWindows`, `[BuildScript] Built Windows player successfully at C:\Dev\GamePK\game\Builds/GamePK.exe (109136508 bytes)`).
 
 **Kết quả `git status` lúc viết báo cáo:**
+`On branch master`
+`nothing to commit, working tree clean` (tại commit `3509e5f`).
 
 **Vấn đề hoặc đề xuất:**
+- File nhân vật chủ dự án chép vào tên là `Y Bot.fbx` (có dấu cách), đã đổi tên sang `Y_Bot.fbx` đúng theo `TAI_ANIMATION.md` và `TASK-016.md`.
+- Lưu ý về độ khớp hitbox cho chủ dự án cân nhắc khi bổ sung clip sau:
+  - `CrouchLight` và `CrouchMedium` đang phải dùng clip chém đứng (`AttackLight`/`AttackMedium`) nên cao hơn hitbox thấp `0.43–0.70 m`.
+  - `AirAttack` (Mixamo `Jump Attack`) có biên độ vung kiếm rất xa về trước (`X = 1.56 m`) so với hitbox trên không (`-0.20..0.80 m`); khi thay bằng clip chém không trung gọn hơn (hoặc tách clip riêng) sẽ khớp hơn nữa.
+  - `AntiAir` đang tạm dùng `AttackHeavy` (chém bổ xuống) trong khi hitbox vươn cao lên `Y = 2.00 m` (có hỗ trợ nhấc nhẹ thân nhân vật `0.75 m`); bổ sung `AntiAir.fbx` chém ngược lên sẽ khớp hoàn toàn.
+- Còn 3 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe`.
