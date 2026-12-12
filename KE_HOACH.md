@@ -1,6 +1,6 @@
-# Kế hoạch game đối kháng (tên tạm: GamePK)
+# Kế hoạch game đối kháng Phá Cảnh
 
-Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). **Giai đoạn 2 xong về code** (TASK-004 đến 010 đạt, hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). TASK-011 phòng tập, 012 chiêu đặc biệt và thanh nộ, 013 đấu với máy, 014 đòn hở phạt được và máy đỡ chờ đạt. Việc hiện tại: [TASK-015](docs/tasks/TASK-015.md) màn hình tiêu đề, menu, tạm dừng, kết quả. Song song: chủ dự án chơi thử theo [docs/CHOI_THU_GD2.md](docs/CHOI_THU_GD2.md) và chốt mục 7 trước khi làm hình nhân vật. Bản chơi thử: `game/Builds/GamePK.exe`.
+Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). **Giai đoạn 2 xong về code** (TASK-004 đến 010 đạt, hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). TASK-011 phòng tập, 012 chiêu đặc biệt và thanh nộ, 013 đấu với máy, 014 đòn hở phạt được và máy đỡ chờ đạt. TASK-015 menu anti đã làm, chờ Claude nghiệm thu. **Đã chốt chủ đề tu tiên** (mục 7). Việc hiện tại: chủ dự án tạo ảnh và tải animation theo [docs/nhan_vat/](docs/nhan_vat/KIEM_TU.md), rồi anti làm [TASK-016](docs/tasks/TASK-016.md) đường ống nhân vật 3D. Bản chơi thử: `game/Builds/GamePK.exe`.
 
 ## 1. Game sẽ làm gì
 
@@ -99,7 +99,8 @@ Vòng làm việc:
 
 Mỗi lần chỉ giao **một phiếu nhỏ**. Giao cả giai đoạn một lúc thì AI hay làm ẩu và khó kiểm tra.
 
-## 7. Còn cần chốt (trước giai đoạn 3)
+## 7. Đã chốt (11/12/2026)
 
-1. Chủ đề nhân vật: võ đài đường phố, hay tu tiên / ngự thú theo thế giới "Kỷ Nguyên Cự Thú"?
-2. Tên game.
+1. **Chủ đề: tu tiên.** Nhân vật A: **kiếm tu** (Lăng Sương, băng hệ, cân bằng), hồ sơ ở [docs/nhan_vat/KIEM_TU.md](docs/nhan_vat/KIEM_TU.md). Nhân vật B: **thể tu** (áp sát, tay không, đỏ cam), hồ sơ viết sau. Về sau có thể thêm phù tu, trận pháp sư.
+2. **Phong cách hình:** anime tô màu phẳng (cel-shaded). Nhân vật dựng bằng VRoid Studio, animation từ Mixamo.
+3. **Tên game: Phá Cảnh** (chốt 12/12/2026). Nghĩa đôi: tu tiên "phá cảnh giới" (đột phá), đối kháng "phá thế đỡ". Tên tiếng Anh: *Breakthrough*. Tên file chạy vẫn là `GamePK.exe`, thư mục dự án vẫn là `GamePK`.
