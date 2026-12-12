@@ -25,6 +25,7 @@ namespace GamePK.EditorTools
         private const string FloorMaterialPath = MaterialsFolder + "/ArenaFloor.mat";
         private const string Fighter1MaterialPath = MaterialsFolder + "/Fighter1Blue.mat";
         private const string Fighter2MaterialPath = MaterialsFolder + "/Fighter2Red.mat";
+        private const string Fighter2ModelMaterialPath = MaterialsFolder + "/Fighter2YBotOrange.mat";
         private const string SparkMaterialPath = MaterialsFolder + "/SparkAdditive.mat";
         private const string FlashRingMaterialPath = MaterialsFolder + "/FlashRingAdditive.mat";
         private const string DustMaterialPath = MaterialsFolder + "/DustPuff.mat";
@@ -37,6 +38,7 @@ namespace GamePK.EditorTools
             MoveAssetBuilder.Build();
             FeelSettingsBuilder.Build();
             CpuProfileBuilder.Build();
+            AnimationBindingBuilder.Build();
 
             EnsureFolderExists("Assets/_Game/Scenes");
             EnsureFolderExists(MaterialsFolder);
@@ -46,10 +48,12 @@ namespace GamePK.EditorTools
             PanelSettings overlayPanelSettings = MenuSceneBuilder.CreateOrUpdatePanelSettings(OverlayPanelSettingsPath, sortingOrder: 20);
             VisualTreeAsset hudUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(HudUxmlPath);
             VisualTreeAsset overlayUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(OverlayUxmlPath);
+            FighterAnimationSet animationSet = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(AnimationBindingBuilder.AnimationSetAssetPath);
 
             Material floorMat = CreateOrUpdateLitMaterial(FloorMaterialPath, new Color(0.28f, 0.30f, 0.34f));
             Material fighter1Mat = CreateOrUpdateLitMaterial(Fighter1MaterialPath, new Color(0.15f, 0.45f, 0.95f));
             Material fighter2Mat = CreateOrUpdateLitMaterial(Fighter2MaterialPath, new Color(0.92f, 0.22f, 0.22f));
+            Material fighter2ModelMat = CreateOrUpdateLitMaterial(Fighter2ModelMaterialPath, new Color(0.95f, 0.48f, 0.14f));
 
             Material sparkMat = CreateOrUpdateAdditiveMaterial(SparkMaterialPath);
             Material flashRingMat = CreateOrUpdateAdditiveMaterial(FlashRingMaterialPath);
@@ -68,12 +72,16 @@ namespace GamePK.EditorTools
 
             GameObject fighter1 = CreateFighterCapsule("Fighter1", new Vector3(p1X, 0.9f, 0f), fighter1Mat);
             GameObject fighter2 = CreateFighterCapsule("Fighter2", new Vector3(p2X, 0.9f, 0f), fighter2Mat);
+            CharacterAnimatorDriver fighter1Model = CreateFighterModel("Fighter1Model", new Vector3(p1X, 0f, 0f), 105f, animationSet, null);
+            CharacterAnimatorDriver fighter2Model = CreateFighterModel("Fighter2Model", new Vector3(p2X, 0f, 0f), -105f, animationSet, fighter2ModelMat);
             MatchHud matchHud = CreateMatchHud(panelSettings, hudUxml);
             ArenaMenuOverlay menuOverlay = CreateArenaOverlay(overlayPanelSettings, overlayUxml);
 
             CreateMatchRunner(
                 fighter1.transform,
                 fighter2.transform,
+                fighter1Model,
+                fighter2Model,
                 cameraTransform,
                 matchHud,
                 menuOverlay,
@@ -162,6 +170,41 @@ namespace GamePK.EditorTools
             return capsule;
         }
 
+        private static CharacterAnimatorDriver CreateFighterModel(
+            string name,
+            Vector3 position,
+            float yawDeg,
+            FighterAnimationSet animationSet,
+            Material overrideTint)
+        {
+            GameObject yBotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MixamoImportPostprocessor.YBotAssetPath);
+            if (yBotPrefab == null)
+            {
+                Debug.LogWarning($"[ArenaSceneBuilder] Missing {MixamoImportPostprocessor.YBotAssetPath}; skipping 3D model {name}.");
+                return null;
+            }
+
+            GameObject modelGo = (GameObject)PrefabUtility.InstantiatePrefab(yBotPrefab);
+            modelGo.name = name;
+            modelGo.transform.position = position;
+            modelGo.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+
+            Animator animator = modelGo.GetComponentInChildren<Animator>();
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+
+            CharacterAnimatorDriver driver = modelGo.AddComponent<CharacterAnimatorDriver>();
+            SerializedObject so = new SerializedObject(driver);
+            so.FindProperty("animationSet").objectReferenceValue = animationSet;
+            so.FindProperty("targetAnimator").objectReferenceValue = animator;
+            so.FindProperty("overrideTintMaterial").objectReferenceValue = overrideTint;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return driver;
+        }
+
         private static MatchHud CreateMatchHud(PanelSettings panelSettings, VisualTreeAsset hudUxml)
         {
             GameObject hudGo = new GameObject("MatchHud");
@@ -222,6 +265,8 @@ namespace GamePK.EditorTools
         private static void CreateMatchRunner(
             Transform fighter1,
             Transform fighter2,
+            CharacterAnimatorDriver fighter1Model,
+            CharacterAnimatorDriver fighter2Model,
             Transform cameraTransform,
             MatchHud matchHud,
             ArenaMenuOverlay menuOverlay,
@@ -243,6 +288,8 @@ namespace GamePK.EditorTools
             SerializedObject serializedView = new SerializedObject(fighterView);
             serializedView.FindProperty("fighter1Visual").objectReferenceValue = fighter1;
             serializedView.FindProperty("fighter2Visual").objectReferenceValue = fighter2;
+            serializedView.FindProperty("fighter1Model").objectReferenceValue = fighter1Model;
+            serializedView.FindProperty("fighter2Model").objectReferenceValue = fighter2Model;
             serializedView.FindProperty("cameraTransform").objectReferenceValue = cameraTransform;
             serializedView.FindProperty("swordTrailMaterial").objectReferenceValue = swordTrailMat;
             serializedView.FindProperty("blockShieldMaterial").objectReferenceValue = blockShieldMat;

@@ -7,13 +7,12 @@ namespace GamePK.Runtime
     {
         private const float CameraMinX = -2.5f;
         private const float CameraMaxX = 2.5f;
-        private const float BaseCapsuleWidth = 0.75f;
-        private const float StandingCapsuleScaleY = 0.9f;  // Chiều cao 1,8 m
-        private const float CrouchingCapsuleScaleY = 0.55f; // Chiều cao 1,1 m
         private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
 
         [SerializeField] private Transform fighter1Visual;
         [SerializeField] private Transform fighter2Visual;
+        [SerializeField] private CharacterAnimatorDriver fighter1Model;
+        [SerializeField] private CharacterAnimatorDriver fighter2Model;
         [SerializeField] private Transform cameraTransform;
         [SerializeField] private float cameraFollowSpeed = 10f;
         [SerializeField] private Material swordTrailMaterial;
@@ -33,9 +32,17 @@ namespace GamePK.Runtime
 
         private float _p1Squash;
         private float _p2Squash;
+        private AttackStrength _p1LastHitStrength = AttackStrength.Light;
+        private AttackStrength _p2LastHitStrength = AttackStrength.Light;
+        private int _p1ExpectedHitstun = 14;
+        private int _p2ExpectedHitstun = 14;
+        private bool _use3DModels = true;
+
         private Vector3 _cameraDefaultPosition;
         private Vector3 _cameraCurrentPosition;
         private bool _initialized;
+
+        public bool Use3DModels => _use3DModels && HasBoth3DModels();
 
         public void EnsureInitialized()
         {
@@ -70,6 +77,10 @@ namespace GamePK.Runtime
                 if (_fighter2Renderer != null) _fighter2BaseMat = _fighter2Renderer.sharedMaterial;
             }
 
+            fighter1Model?.EnsureInitialized();
+            fighter2Model?.EnsureInitialized();
+            ApplyVisualModeActiveState();
+
             if (cameraTransform == null && Camera.main != null)
             {
                 cameraTransform = Camera.main.transform;
@@ -91,6 +102,37 @@ namespace GamePK.Runtime
             if (_runtimeShieldMat != null) Destroy(_runtimeShieldMat);
         }
 
+        public void ToggleModelMode()
+        {
+            if (!HasBoth3DModels())
+            {
+                return;
+            }
+
+            _use3DModels = !_use3DModels;
+            ApplyVisualModeActiveState();
+            _p1Sword?.ResetVisual();
+            _p2Sword?.ResetVisual();
+        }
+
+        public void NotifyHitReceived(int targetPlayer, AttackStrength strength)
+        {
+            int expectedTicks = strength == AttackStrength.Heavy ? 25
+                : strength == AttackStrength.Medium ? 18
+                : 13;
+
+            if (targetPlayer == 1)
+            {
+                _p1LastHitStrength = strength;
+                _p1ExpectedHitstun = expectedTicks;
+            }
+            else if (targetPlayer == 2)
+            {
+                _p2LastHitStrength = strength;
+                _p2ExpectedHitstun = expectedTicks;
+            }
+        }
+
         public void ApplySquash(int targetPlayer, float squashAmount)
         {
             if (targetPlayer == 1)
@@ -108,11 +150,18 @@ namespace GamePK.Runtime
             EnsureInitialized();
             _p1Squash = 0f;
             _p2Squash = 0f;
+            _p1LastHitStrength = AttackStrength.Light;
+            _p2LastHitStrength = AttackStrength.Light;
+            _p1ExpectedHitstun = 14;
+            _p2ExpectedHitstun = 14;
             _p1Sword?.ResetVisual();
             _p2Sword?.ResetVisual();
+            fighter1Model?.ResetDriver();
+            fighter2Model?.ResetDriver();
             _specialEffects?.ResetAll();
 
-            SyncVisuals(state, default, default, settings, showDebugBoxes);
+            ApplyVisualModeActiveState();
+            SyncVisuals(state, default, default, settings, showDebugBoxes, 0f);
             SnapCamera(state);
         }
 
@@ -127,9 +176,23 @@ namespace GamePK.Runtime
         {
             EnsureInitialized();
             UpdateSquashRecovery(state, settings, rawDeltaTime);
-            SyncVisuals(state, p1Input, p2Input, settings, showDebugBoxes);
+            SyncVisuals(state, p1Input, p2Input, settings, showDebugBoxes, rawDeltaTime);
             UpdateCamera(state, cameraShake, rawDeltaTime);
             _specialEffects?.UpdateEffects(state, cameraTransform, rawDeltaTime);
+        }
+
+        private bool HasBoth3DModels()
+        {
+            return fighter1Model != null && fighter2Model != null;
+        }
+
+        private void ApplyVisualModeActiveState()
+        {
+            bool modelsActive = Use3DModels;
+            if (fighter1Visual != null) fighter1Visual.gameObject.SetActive(!modelsActive);
+            if (fighter2Visual != null) fighter2Visual.gameObject.SetActive(!modelsActive);
+            if (fighter1Model != null) fighter1Model.gameObject.SetActive(modelsActive);
+            if (fighter2Model != null) fighter2Model.gameObject.SetActive(modelsActive);
         }
 
         private void UpdateSquashRecovery(MatchState state, FeelSettings settings, float deltaTime)
@@ -153,149 +216,49 @@ namespace GamePK.Runtime
             FrameInput p1Input,
             FrameInput p2Input,
             FeelSettings settings,
-            bool showDebugBoxes)
+            bool showDebugBoxes,
+            float rawDeltaTime)
         {
             bool inHitstop = state.HitstopTicks > 0;
+            bool inSuperFreeze = state.SuperFreezeTicks > 0;
+            Material flashMat = _overlay != null ? _overlay.HitFlashMaterial : null;
 
-            ApplyFighterVisual(fighter1Visual, _fighter1Renderer, _fighter1BaseMat, _p1BlockShield, state.P1, _p1Squash, settings, inHitstop);
-            ApplyFighterVisual(fighter2Visual, _fighter2Renderer, _fighter2BaseMat, _p2BlockShield, state.P2, _p2Squash, settings, inHitstop);
+            CapsuleVisualHelper.UpdateBlockShield(_p1BlockShield, state.P1, settings, inHitstop);
+            CapsuleVisualHelper.UpdateBlockShield(_p2BlockShield, state.P2, settings, inHitstop);
 
-            BlockStance p1Guard = HitResolver.GetGuardStance(state.P1, p1Input, state.P2.X);
-            BlockStance p2Guard = HitResolver.GetGuardStance(state.P2, p2Input, state.P1.X);
-
-            _p1Sword?.UpdateFromState(state.P1, p1Guard, settings, inHitstop);
-            _p2Sword?.UpdateFromState(state.P2, p2Guard, settings, inHitstop);
-            _overlay?.UpdateOverlay(state, showDebugBoxes);
-        }
-
-        private void ApplyFighterVisual(
-            Transform target,
-            MeshRenderer renderer,
-            Material baseMaterial,
-            GameObject blockShield,
-            FighterState fighter,
-            float squash,
-            FeelSettings settings,
-            bool inHitstop)
-        {
-            if (target == null)
+            if (Use3DModels)
             {
-                return;
-            }
+                bool roundFinished = state.Phase == MatchPhase.RoundEnd || state.Phase == MatchPhase.MatchEnd;
+                bool p1Won = roundFinished &&
+                             state.RoundWinner == MatchWinner.Player1 &&
+                             state.P2.Action != FighterAction.KoLaunched;
+                bool p2Won = roundFinished &&
+                             state.RoundWinner == MatchWinner.Player2 &&
+                             state.P1.Action != FighterAction.KoLaunched;
 
-            float xMeters = fighter.X * UnitsToMeters;
-            float yMeters = fighter.Y * UnitsToMeters;
-            float facingSign = fighter.FacingRight ? 1f : -1f;
-            bool isLow = fighter.Action == FighterAction.Crouching ||
-                         fighter.Action == FighterAction.JumpSquat ||
-                         (fighter.Action == FighterAction.Attacking && fighter.CurrentAttackStance == AttackStance.Crouching) ||
-                         (fighter.Action == FighterAction.Blockstun && fighter.IsCrouchBlocking);
+                fighter1Model.UpdateFromState(state.P1, _p1LastHitStrength, _p1ExpectedHitstun, p1Won, inHitstop, inSuperFreeze, rawDeltaTime);
+                fighter2Model.UpdateFromState(state.P2, _p2LastHitStrength, _p2ExpectedHitstun, p2Won, inHitstop, inSuperFreeze, rawDeltaTime);
 
-            if (fighter.Action == FighterAction.KnockedDown)
-            {
-                target.localScale = new Vector3(BaseCapsuleWidth, StandingCapsuleScaleY, BaseCapsuleWidth);
-                target.rotation = Quaternion.Euler(0f, 0f, fighter.FacingRight ? 90f : -90f);
-                target.position = new Vector3(xMeters, BaseCapsuleWidth * 0.5f, 0f);
-            }
-            else if (fighter.Action == FighterAction.Thrown)
-            {
-                // Nội suy vòng cung nhấc lên rồi rơi xuống đúng chỗ rơi ở tick cuối hoạt cảnh ném.
-                float t = Mathf.Clamp01(fighter.ActionTick / (float)CombatConfig.ThrowAnimTicks);
-                float arcX = Mathf.Lerp(fighter.ThrowStartX * UnitsToMeters, fighter.ThrowTargetX * UnitsToMeters, t);
-                float arcY = Mathf.Sin(t * Mathf.PI) * 1.45f;
-                float spinDir = fighter.ThrowBackward ? -facingSign : facingSign;
-                target.localScale = new Vector3(BaseCapsuleWidth, StandingCapsuleScaleY, BaseCapsuleWidth);
-                target.rotation = Quaternion.Euler(0f, 0f, -spinDir * Mathf.Lerp(0f, 90f, t));
-                target.position = new Vector3(arcX, arcY + Mathf.Lerp(StandingCapsuleScaleY, BaseCapsuleWidth * 0.5f, t), 0f);
+                bool p1Flash = (inHitstop && state.P1.WasHitInCurrentHitstop) || SpecialSystem.IsInvulnerable(state.P1);
+                bool p2Flash = (inHitstop && state.P2.WasHitInCurrentHitstop) || SpecialSystem.IsInvulnerable(state.P2);
+                fighter1Model.SetHitFlash(p1Flash, flashMat);
+                fighter2Model.SetHitFlash(p2Flash, flashMat);
+
+                _p1Sword?.UpdateAttachedToHand(fighter1Model.RightHandBone, state.P1, settings, inHitstop);
+                _p2Sword?.UpdateAttachedToHand(fighter2Model.RightHandBone, state.P2, settings, inHitstop);
             }
             else
             {
-                float baseScaleY = isLow ? CrouchingCapsuleScaleY : StandingCapsuleScaleY;
+                CapsuleVisualHelper.ApplyCapsule(fighter1Visual, _fighter1Renderer, _fighter1BaseMat, flashMat, state.P1, _p1Squash, settings, inHitstop);
+                CapsuleVisualHelper.ApplyCapsule(fighter2Visual, _fighter2Renderer, _fighter2BaseMat, flashMat, state.P2, _p2Squash, settings, inHitstop);
 
-                float scaleX = BaseCapsuleWidth;
-                float scaleY = baseScaleY;
-                float scaleZ = BaseCapsuleWidth;
-                float forwardLeanOffset = 0f;
-
-                if (squash > 0.001f)
-                {
-                    scaleX = BaseCapsuleWidth * (1f - squash);
-                    scaleY = baseScaleY * (1f + squash * 0.5f);
-                    scaleZ = BaseCapsuleWidth * (1f + squash * 0.35f);
-                }
-                else if (AttackSystem.GetPhase(fighter) == AttackPhase.Active)
-                {
-                    float stretch = settings.ActiveStretchPercent;
-                    scaleX = BaseCapsuleWidth * (1f + stretch);
-                    scaleY = baseScaleY * (1f - stretch * 0.25f);
-                    forwardLeanOffset = facingSign * 0.06f;
-                }
-                else if (fighter.Action == FighterAction.ThrowAttempt &&
-                         fighter.ActionTick >= CombatConfig.ThrowStartup &&
-                         fighter.ActionTick <= CombatConfig.ThrowStartup + CombatConfig.ThrowActive - 1)
-                {
-                    forwardLeanOffset = facingSign * 0.14f;
-                }
-                else if (fighter.Action == FighterAction.Throwing)
-                {
-                    float t = Mathf.Clamp01(fighter.ActionTick / (float)CombatConfig.ThrowAnimTicks);
-                    float dir = fighter.ThrowBackward ? -facingSign : facingSign;
-                    forwardLeanOffset = dir * Mathf.Sin(t * Mathf.PI) * 0.18f;
-                }
-
-                target.localScale = new Vector3(scaleX, scaleY, scaleZ);
-
-                float visualOffsetY = 0f;
-                if (fighter.Action == FighterAction.KoLaunched)
-                {
-                    float tumbleDeg = Mathf.Clamp(fighter.ActionTick * 4.5f, 0f, 85f);
-                    target.rotation = Quaternion.Euler(0f, 0f, fighter.FacingRight ? tumbleDeg : -tumbleDeg);
-                }
-                else if (fighter.Action == FighterAction.Attacking &&
-                         fighter.CurrentMoveKind == MoveKind.SpecialRush &&
-                         fighter.CurrentMove != null &&
-                         fighter.ActionTick >= fighter.CurrentMove.ForwardStartTick &&
-                         fighter.ActionTick <= fighter.CurrentMove.ForwardEndTick)
-                {
-                    target.rotation = Quaternion.Euler(0f, 0f, -facingSign * 24f);
-                }
-                else if (fighter.Action == FighterAction.Attacking &&
-                         fighter.CurrentMoveKind == MoveKind.SpecialAntiAir &&
-                         fighter.CurrentMove != null)
-                {
-                    float riseT = Mathf.Clamp01(fighter.ActionTick / (float)(fighter.CurrentMove.ActiveEndTick + 6));
-                    visualOffsetY = Mathf.Sin(riseT * Mathf.PI) * 0.85f;
-                    target.rotation = Quaternion.Euler(0f, 0f, -facingSign * 10f);
-                }
-                else
-                {
-                    target.rotation = Quaternion.identity;
-                }
-
-                target.position = new Vector3(xMeters + forwardLeanOffset, yMeters + visualOffsetY + scaleY, 0f);
+                BlockStance p1Guard = HitResolver.GetGuardStance(state.P1, p1Input, state.P2.X);
+                BlockStance p2Guard = HitResolver.GetGuardStance(state.P2, p2Input, state.P1.X);
+                _p1Sword?.UpdateFromState(state.P1, p1Guard, settings, inHitstop);
+                _p2Sword?.UpdateFromState(state.P2, p2Guard, settings, inHitstop);
             }
 
-            if (renderer != null && _overlay != null)
-            {
-                bool flashWhite = (inHitstop && fighter.WasHitInCurrentHitstop) || SpecialSystem.IsInvulnerable(fighter);
-                renderer.sharedMaterial = flashWhite ? _overlay.HitFlashMaterial : baseMaterial;
-            }
-
-            if (blockShield != null)
-            {
-                bool showShield = inHitstop && fighter.WasBlockedInCurrentHitstop;
-                blockShield.SetActive(showShield);
-                if (showShield)
-                {
-                    float shieldW = settings.BlockShieldWidth > 0f ? settings.BlockShieldWidth : 0.25f;
-                    float shieldH = settings.BlockShieldHeight > 0f ? settings.BlockShieldHeight : 1.25f;
-                    if (isLow) shieldH *= 0.72f;
-                    float shieldCenterY = yMeters + (isLow ? 0.58f : 0.95f);
-
-                    blockShield.transform.position = new Vector3(xMeters + facingSign * 0.52f, shieldCenterY, -0.30f);
-                    blockShield.transform.localScale = new Vector3(shieldW, shieldH, 1f);
-                }
-            }
+            _overlay?.UpdateOverlay(state, showDebugBoxes);
         }
 
         private Material ResolveShieldMaterial()

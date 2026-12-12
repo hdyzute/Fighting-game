@@ -22,6 +22,7 @@ namespace GamePK.Runtime
             switch (ev.Type)
             {
                 case CombatEventType.Hit:
+                    fighterView.NotifyHitReceived(ev.Target, ev.Strength);
                     if (!koThisTick)
                     {
                         StrengthFeelProfile profile = feel.GetProfile(ev.Strength, false);

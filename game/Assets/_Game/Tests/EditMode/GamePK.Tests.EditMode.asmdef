@@ -4,6 +4,7 @@
     "references": [
         "GamePK.Combat",
         "GamePK.Flow",
+        "GamePK.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

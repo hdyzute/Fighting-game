@@ -10,6 +10,8 @@ namespace GamePK.Runtime
         private const float GuardAngleDeg = 22f;
         private const float MaxTrailAngleStepDeg = 8f;
         private const int PostActiveTrailTicks = 4;
+        private static readonly Vector3 HandLocalOffset = new Vector3(0.02f, 0.04f, 0.02f);
+        private static readonly Quaternion HandLocalRotation = Quaternion.Euler(0f, 0f, -90f);
 
         private Transform _pivot;
         private Transform _blade;
@@ -72,6 +74,76 @@ namespace GamePK.Runtime
             _wasTrailing = false;
             _lastAttackTick = -1;
             _trail?.Clear();
+        }
+
+        public void UpdateAttachedToHand(Transform rightHand, FighterState fighter, FeelSettings settings, bool inHitstop)
+        {
+            if (_pivot == null || rightHand == null)
+            {
+                return;
+            }
+
+            if (fighter.Action == FighterAction.Thrown)
+            {
+                _pivot.gameObject.SetActive(false);
+                ClearTrailIfActive();
+                _lastAttackTick = -1;
+                return;
+            }
+
+            _pivot.gameObject.SetActive(true);
+            _pivot.position = rightHand.TransformPoint(HandLocalOffset);
+            _pivot.rotation = rightHand.rotation * HandLocalRotation;
+
+            UpdateAttachedTrail(fighter, settings, inHitstop);
+        }
+
+        private void UpdateAttachedTrail(FighterState fighter, FeelSettings settings, bool inHitstop)
+        {
+            if (_trail == null)
+            {
+                return;
+            }
+
+            if (fighter.Action != FighterAction.Attacking || fighter.CurrentMove == null)
+            {
+                ClearTrailIfActive();
+                _lastAttackTick = -1;
+                return;
+            }
+
+            MoveData move = fighter.CurrentMove;
+            int tick = fighter.ActionTick;
+            bool inActiveTicks = tick >= move.ActiveStartTick && tick <= move.ActiveEndTick;
+            if (!inActiveTicks)
+            {
+                ClearTrailIfActive();
+                _lastAttackTick = tick;
+                return;
+            }
+
+            bool startingTrail = !_wasTrailing || tick < _lastAttackTick;
+            if (startingTrail)
+            {
+                _trail.Clear();
+                _wasTrailing = true;
+            }
+
+            if (inHitstop && _lastAttackTick == tick)
+            {
+                return;
+            }
+
+            _lastAttackTick = tick;
+
+            StrengthFeelProfile profile = settings.GetProfile(fighter.CurrentMoveStrength);
+            float widthScale = Mathf.Max(0.5f, profile.TrailWidthScale);
+            float outerDist = BladeLength * (TrailInnerFraction + (1f - TrailInnerFraction) * widthScale);
+
+            Vector3 basePos = _pivot.TransformPoint(new Vector3(0f, BladeLength * TrailInnerFraction, 0f));
+            Vector3 tipPos = _pivot.TransformPoint(new Vector3(0f, outerDist, 0f));
+            _trail.PushSample(tipPos, basePos);
+            _trail.Rebuild(1f);
         }
 
         public void UpdateFromState(FighterState fighter, BlockStance guardStance, FeelSettings settings, bool inHitstop)

@@ -136,6 +136,7 @@ namespace GamePK.Runtime
             if (kb.f2Key.wasPressedThisFrame) cameraShake.ToggleEnabled();
             if (kb.f3Key.wasPressedThisFrame) _debugSlowMo = !_debugSlowMo;
             if (kb.f4Key.wasPressedThisFrame) debugHud.ToggleVisible();
+            if (kb.f10Key.wasPressedThisFrame) fighterView.ToggleModelMode();
             if (kb.f5Key.wasPressedThisFrame)
             {
                 ResetMatch();
