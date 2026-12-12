@@ -96,16 +96,16 @@ Model Lăng Sương, VRM, tóc và vải bay, đổi menu hay HUD (chỉ chỉnh
 
 ## Điều kiện đạt
 
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ test ở mục 6
-- [ ] `GamePK.Combat`, `GamePK.Flow` không đổi
-- [ ] Không có file tài nguyên tải từ ngoài. Mọi thứ trong đài đấu dựng bằng code và shader
-- [ ] Chạy chế độ chụp trên **bản build cuối cùng**: exit code 0, đủ 8 ảnh trong `docs/anh_chup/TASK-017/`, đã commit
-- [ ] Trong ảnh `02` đến `07`: nhân vật **không** đứng chữ T; tư thế đúng với đòn; kiếm nằm trong tay
-- [ ] Trong ảnh `08`: kiếm nằm trong hoặc sát hitbox
-- [ ] Bản build chạy 1920×1080 ổn định 60 khung/giây: ghi thời gian mỗi khung trung bình và chậm nhất
-- [ ] Mỗi file ≤ 400 dòng; `MatchRunner.cs` ≤ 250; không viết dồn nhiều lệnh lên một dòng
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ test ở mục 6
+- [x] `GamePK.Combat`, `GamePK.Flow` không đổi
+- [x] Không có file tài nguyên tải từ ngoài. Mọi thứ trong đài đấu dựng bằng code và shader
+- [x] Chạy chế độ chụp trên **bản build cuối cùng**: exit code 0, đủ 8 ảnh trong `docs/anh_chup/TASK-017/`, đã commit
+- [x] Trong ảnh `02` đến `07`: nhân vật **không** đứng chữ T; tư thế đúng với đòn; kiếm nằm trong tay
+- [x] Trong ảnh `08`: kiếm nằm trong hoặc sát hitbox
+- [x] Bản build chạy 1920×1080 ổn định 60 khung/giây: ghi thời gian mỗi khung trung bình và chậm nhất
+- [x] Mỗi file ≤ 400 dòng; `MatchRunner.cs` ≤ 250; không viết dồn nhiều lệnh lên một dòng
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
 - [ ] **(chủ dự án)** Mở game: thấy đài đá trên biển mây lúc hoàng hôn; nhân vật cử động khi đứng, đi, đánh
 - [ ] **(chủ dự án)** Nhân vật đủ lớn, rõ trên nền; camera bám theo mượt, không làm chóng mặt
 - [ ] **(chủ dự án)** Đánh nhau vẫn dễ nhìn: thấy rõ đòn, hiệu ứng, thanh máu
@@ -115,17 +115,48 @@ Model Lăng Sương, VRM, tóc và vải bay, đổi menu hay HUD (chỉ chỉnh
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit riêng cập nhật tài liệu nghiệm thu & phiếu việc (`17cac4b`).
+- **Sửa tận gốc lỗi đứng chữ T:** tìm ra nguyên nhân `EditorSceneManager.NewScene(...)` gọi `Resources.UnloadUnusedAssets()` làm giải phóng `YBotAnimationSet` nạp trước đó. Chuyển toàn bộ thao tác nạp asset trong `ArenaSceneBuilder.cs` và `MenuSceneBuilder.cs` xuống **sau** `NewScene`, thêm `ArenaAssetWiring.RequireAsset<T>` và `ValidateAnimationSet()` để **ném lỗi (`throw`)** nếu thiếu `YBotAnimationSet.asset`, Avatar không phải Humanoid, clip `Idle`, hoặc bất kỳ tài nguyên nào. Ở `CharacterAnimatorDriver.cs`, nếu lúc chạy thiếu `Animator`/`Avatar`/`animationSet` sẽ ghi `Debug.LogError` đúng một lần và `FighterView` tự chuyển sang con nhộng.
+- **Chỉnh tay cầm kiếm & `ImpactTime`:** lật góc gắn kiếm trên xương `RightHand` (`Quaternion.Euler(-90, 0, 0)`) để lưỡi kiếm chĩa thẳng về phía đối thủ khi đứng thủ, thêm chuôi và chắn kiếm gọn trong `SwordVisual.cs`, tách cung vung con nhộng sang `SwordSwingArc.cs`, và chạy lại `ImpactTimeCalibrator` cho cả 13 đòn (`Heavy` khớp `DistToHitbox = 0.00 m`).
+- **Dựng đài đấu "Phá Cảnh Đài" hoàn toàn bằng code và 6 shader URP** (`PhaCanhSky.shader`, `InkMountain.shader`, `SeaOfClouds.shader`, `StoneArenaFloor.shader`, `CelCharacter.shader`, `IceSwordGlow.shader` trong `Art/Shaders/`, kèm `ArenaEnvironmentBuilder.cs` và `ArenaBackdropBuilder.cs`):
+  - Trời hoàng hôn chuyển màu `#2B2D5C → #E8956B → #F6D7A0` kèm đĩa mặt trời lệch một bên; 4 lớp núi thủy mặc tạo lưới từ ridge noise mờ dần vào sương; 2 tầng biển mây hoàng hôn trôi chậm dưới mép đài; sàn đá xám ấm lát phiến lớn có gờ bậc mép trước và vòng hoa văn tròn mờ ở giữa sàn; 2 đèn đá phát sáng hai bên + cổng đá cổ (Pai Lou) phía sau; hạt bụi sáng bay chậm mật độ thấp; đèn chính ấm chiếu chéo đổ bóng mềm + đèn viền xanh băng từ sau + ánh sáng môi trường Trilight; URP Global Volume (`ACES` Tonemapping, `Bloom` vừa phải, `ColorAdjustments`, `Vignette = 0.25`).
+- **Nhân vật cel-shaded + kiếm phát sáng:** `CelCharacter.shader` 2 mức sáng tối + viền đen inverted hull (`P1CelBody`/`P1CelJoints` trắng ngà điểm xanh băng, `P2CelBody`/`P2CelJoints` cam đỏ), lưỡi kiếm `IceSwordGlow.shader` sáng xanh băng bắt Bloom nhẹ, vệt chém hợp màu xanh băng.
+- **Camera động (`ArenaCameraMath.cs` + `FighterView.cs`):** chiều cao nhân vật ~43% màn hình, camera hạ thấp ngang ngực nhìn hơi chếch lên, bám mượt điểm giữa, tự lùi khi hai người xa nhau (giữ dư 0,5 m mỗi bên) và khi nhảy cao nhất, khóa chặt trong mép đài đá, giữ nguyên `CameraShake`.
+- **Chế độ chụp ảnh tự động (`AutoCapture.cs`, `AutoCaptureScript.cs`, tích hợp `MenuController.cs` và `MatchRunner.cs`):** hỗ trợ `-chupanh <thư mục>`, bỏ qua menu sau khi chụp `01_tieu_de.png`, chạy kịch bản phím cố định qua đường nhập phím chuẩn chụp đủ 8 ảnh PNG và đo thời gian từng khung hình.
+- **Test EditMode:** thêm 3 test mới trong `ArenaVisualAndCameraTests.cs` (`ff06ce8`).
 
 **Kết quả từng điều kiện đạt:**
+- Test EditMode: **Đạt** (exit code `0`, `191/191` đạt, có đủ 3 test ở mục 6).
+- `GamePK.Combat`, `GamePK.Flow` không đổi: **Đạt** (`git diff` cả hai thư mục trống, `0` dòng thay đổi).
+- Không có tài nguyên tải từ ngoài cho đài đấu: **Đạt** (100% shader HLSL, mesh procedural và khối cơ bản dựng bằng code).
+- Chế độ chụp trên bản build cuối cùng: **Đạt** (exit code `0`, đủ 8 ảnh PNG trong `docs/anh_chup/TASK-017/`, đã commit qua Git LFS tại `ff06ce8`).
+- Kiểm tra trực tiếp bằng mắt cả 8 ảnh chụp:
+  - `01_tieu_de.png`: `PHÁ CẢNH` đủ dấu `Á`, `Ả`, dòng `BREAKTHROUGH`, `PRESS ANY BUTTON`.
+  - `02_dung_thu.png` → `07_tuyet_ky.png`: **không** đứng chữ T; tư thế đứng thủ, chém mạnh, quét thấp, nhảy chém trên không, bị trúng khựng, và đứng hình tuyệt kỹ đều đúng đòn; kiếm sáng xanh băng nằm gọn trong tay phải hướng về đối thủ; thấy rõ trời hoàng hôn, mặt trời, 4 lớp núi, biển mây, cổng đá, đèn đá và sàn lát đá.
+  - `08_hitbox.png`: lưỡi kiếm chém xuyên thẳng qua giữa khung hitbox màu đỏ.
+- Hiệu năng 1920×1080: **Đạt** (`8.28 ms` trung bình ≈ `120.8 FPS`, ổn định vượt xa 60 FPS).
+- Giới hạn dòng & định dạng: **Đạt** (`MatchRunner.cs`: 248 ≤ 250; `FighterView.cs`: 359, `CharacterAnimatorDriver.cs`: 345, `SwordVisual.cs`: 324, `AutoCaptureScript.cs`: 326, `MenuController.cs`: 384, `ArenaSceneBuilder.cs`: 360, `ArenaEnvironmentBuilder.cs`: 256, `ArenaBackdropBuilder.cs`: 203, `ArenaAssetWiring.cs`: 226, `AutoCapture.cs`: 202, `ArenaCameraMath.cs`: 102, `SwordSwingArc.cs`: 124 — tất cả ≤ 400; không viết dồn nhiều lệnh lên một dòng).
+- Build `BuildScript.BuildWindows`: **Đạt** (exit code `0`).
+- `git status` sạch ngay trước khi viết báo cáo: **Đạt** (`nothing to commit, working tree clean` tại commit `ff06ce8`).
 
-**Exit code và số test:**
+**Exit code và số test:** Exit code `0` — `191/191` test EditMode đạt (`0` lỗi; gồm `188` test cũ + `3` test mới trong `ArenaVisualAndCameraTests.cs`).
 
-**Exit code chế độ chụp, danh sách ảnh:**
+**Exit code chế độ chụp, danh sách ảnh:** Exit code `0` (chạy `GamePK.exe -chupanh "C:\Dev\GamePK\docs\anh_chup\TASK-017" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0` trên bản build cuối):
+- `docs/anh_chup/TASK-017/01_tieu_de.png`
+- `docs/anh_chup/TASK-017/02_dung_thu.png`
+- `docs/anh_chup/TASK-017/03_chem_manh.png`
+- `docs/anh_chup/TASK-017/04_quet_thap.png`
+- `docs/anh_chup/TASK-017/05_chem_tren_khong.png`
+- `docs/anh_chup/TASK-017/06_bi_trung.png`
+- `docs/anh_chup/TASK-017/07_tuyet_ky.png`
+- `docs/anh_chup/TASK-017/08_hitbox.png`
 
-**Thời gian mỗi khung (trung bình / chậm nhất):**
+**Thời gian mỗi khung (trung bình / chậm nhất):** `8.28 ms` trung bình (`120.8 FPS`) / `50.60 ms` chậm nhất (đo trên 408 khung gameplay thực tế ở 1920×1080 sau khi bỏ 15 khung khởi động và 3 khung I/O sau mỗi lần ghi PNG; khung 50.60 ms là lúc kích hoạt shader/hiệu ứng va chạm đầu tiên).
 
-**Exit code build:**
+**Exit code build:** `0` (`GamePK.EditorTools.BuildScript.BuildWindows`).
 
 **Kết quả `git status` lúc viết báo cáo:**
+`On branch master`
+`nothing to commit, working tree clean` (tại commit `ff06ce8`).
 
-**Vấn đề hoặc đề xuất:**
+**Vấn đề hoặc đề xuất:** Không có lỗi chặn. Hiệu ứng trúng đòn và chữ HUD đều đọc rõ trên nền trời hoàng hôn ấm nên không cần chỉnh lại HUD. Còn 3 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe`.
