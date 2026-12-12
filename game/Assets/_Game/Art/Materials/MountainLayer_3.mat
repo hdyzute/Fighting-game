@@ -25,11 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _BaseY: -10
-    - _MistHeight: 21.32
+    - _BaseY: -9.5
+    - _MistHeight: 20.664001
     m_Colors:
-    - _BaseColor: {r: 0.78, g: 0.62, b: 0.62, a: 1}
-    - _MistColor: {r: 0.96, g: 0.84, b: 0.63, a: 1}
-    - _RimColor: {r: 0.98, g: 0.78, b: 0.56, a: 1}
+    - _BaseColor: {r: 0.76, g: 0.61, b: 0.63, a: 1}
+    - _MistColor: {r: 0.96, g: 0.85, b: 0.64, a: 1}
+    - _RimColor: {r: 1, g: 0.8, b: 0.56, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

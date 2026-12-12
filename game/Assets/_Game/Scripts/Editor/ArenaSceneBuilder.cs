@@ -233,12 +233,12 @@ namespace GamePK.EditorTools
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
+            AssignCelMaterialsToModel(modelGo, bodyMaterial, jointsMaterial);
+
             CharacterAnimatorDriver driver = modelGo.AddComponent<CharacterAnimatorDriver>();
             SerializedObject so = new SerializedObject(driver);
             so.FindProperty("animationSet").objectReferenceValue = animationSet;
             so.FindProperty("targetAnimator").objectReferenceValue = animator;
-            so.FindProperty("overrideTintMaterial").objectReferenceValue = bodyMaterial;
-            so.FindProperty("overrideSecondaryMaterial").objectReferenceValue = jointsMaterial;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             if (so.FindProperty("animationSet").objectReferenceValue == null)
@@ -247,6 +247,35 @@ namespace GamePK.EditorTools
             }
 
             return driver;
+        }
+
+        private static void AssignCelMaterialsToModel(GameObject modelGo, Material bodyMaterial, Material jointsMaterial)
+        {
+            Renderer[] renderers = modelGo.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null)
+                {
+                    continue;
+                }
+
+                bool isJoints = r.name.IndexOf("Joints", StringComparison.OrdinalIgnoreCase) >= 0;
+                Material targetMat = isJoints && jointsMaterial != null ? jointsMaterial : bodyMaterial;
+                if (targetMat == null)
+                {
+                    continue;
+                }
+
+                int count = Mathf.Max(1, r.sharedMaterials.Length);
+                Material[] mats = new Material[count];
+                for (int m = 0; m < count; m++)
+                {
+                    mats[m] = targetMat;
+                }
+
+                r.sharedMaterials = mats;
+            }
         }
 
         private static MatchHud CreateMatchHud(PanelSettings panelSettings, VisualTreeAsset hudUxml)

@@ -10,6 +10,8 @@ Shader "GamePK/CelCharacter"
         _OutlineWidth ("Outline Width", Range(0.0, 0.02)) = 0.0055
         _ShadowThreshold ("Cel Threshold", Range(-0.5, 0.5)) = 0.08
         _AccentAmount ("Accent Blend", Range(0.0, 0.6)) = 0.22
+        [HDR] _FlashColor ("Flash Color", Color) = (1.35, 1.25, 1.15, 1)
+        _FlashAmount ("Flash Amount", Range(0.0, 1.0)) = 0.0
     }
 
     SubShader
@@ -54,6 +56,8 @@ Shader "GamePK/CelCharacter"
                 float _OutlineWidth;
                 float _ShadowThreshold;
                 float _AccentAmount;
+                half4 _FlashColor;
+                half _FlashAmount;
             CBUFFER_END
 
             Varyings vert(Attributes IN)
@@ -86,6 +90,11 @@ Shader "GamePK/CelCharacter"
                 float fresnel = pow(1.0 - saturate(dot(normalWS, viewDir)), 3.2);
                 float backMask = saturate(dot(normalWS, normalize(float3(-0.25, 0.35, 0.90))) * 0.5 + 0.65);
                 col += _RimColor.rgb * smoothstep(0.25, 0.65, fresnel * backMask) * 0.55;
+
+                // Nháy sáng cộng hưởng theo mảng sáng-tối (cel-shading) để giữ rõ màu nhân vật, bóng cel và viền đen.
+                float flashAmt = saturate(_FlashAmount);
+                half3 flashBoost = col * (1.0 + flashAmt * 0.45) + _FlashColor.rgb * (flashAmt * lerp(0.24, 0.44, celBand));
+                col = lerp(col, flashBoost, step(0.001, flashAmt));
 
                 return half4(col, 1.0);
             }
@@ -124,6 +133,8 @@ Shader "GamePK/CelCharacter"
                 float _OutlineWidth;
                 float _ShadowThreshold;
                 float _AccentAmount;
+                half4 _FlashColor;
+                half _FlashAmount;
             CBUFFER_END
 
             Varyings vert(Attributes IN)

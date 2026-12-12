@@ -129,5 +129,75 @@ namespace GamePK.Tests.EditMode
             Assert.That(okMissingFlag, Is.False);
             Assert.That(errMissingFlag, Is.Not.Null.And.Not.Empty);
         }
+
+        // Test 4 (TASK-018)
+        [Test]
+        public void ArenaCameraMath_SuperPose_FourPositions_KeepCasterInSafeZoneAndOpponentVisible()
+        {
+            const float fov = ArenaCameraMath.DefaultFovDeg;
+            const float aspect = ArenaCameraMath.DefaultAspect;
+            const float edge = ArenaCameraMath.StageVisualHalfWidth;
+
+            (string label, float cx, float cy, float ox, float oy)[] cases =
+            {
+                ("Center", 0f, 0f, 1.6f, 0f),
+                ("LeftCorner", -7.5f, 0f, -5.8f, 0f),
+                ("RightCorner", 7.5f, 0f, 5.8f, 0f),
+                ("Airborne", -1.0f, 1.68f, 1.2f, 0f)
+            };
+
+            for (int i = 0; i < cases.Length; i++)
+            {
+                var c = cases[i];
+                ArenaCameraPose pose = ArenaCameraMath.ComputeSuperPose(c.cx, c.cy, c.ox, c.oy, edge, fov, aspect);
+                ArenaCameraMath.GetFrustumBoundsAtZ0(pose, fov, aspect, out float minX, out float maxX, out float minY, out float maxY);
+
+                float width = maxX - minX;
+                float height = maxY - minY;
+                float sideMargin = width * ArenaCameraMath.EdgeSafeMarginFraction;
+                float bottomSafe = minY + height * (ArenaCameraMath.BottomHudMarginFraction + ArenaCameraMath.EdgeSafeMarginFraction);
+                float topSafe = maxY - height * (ArenaCameraMath.TopHudMarginFraction + ArenaCameraMath.EdgeSafeMarginFraction);
+
+                Assert.That(minX, Is.GreaterThanOrEqualTo(-edge - 0.01f), $"{c.label}: exposed void on left");
+                Assert.That(maxX, Is.LessThanOrEqualTo(edge + 0.01f), $"{c.label}: exposed void on right");
+
+                Assert.That(c.cx - ArenaCameraMath.SuperCasterHalfWidthMeters, Is.GreaterThanOrEqualTo(minX + sideMargin - 0.01f), $"{c.label}: caster too close to left edge");
+                Assert.That(c.cx + ArenaCameraMath.SuperCasterHalfWidthMeters, Is.LessThanOrEqualTo(maxX - sideMargin + 0.01f), $"{c.label}: caster too close to right edge");
+
+                Assert.That(c.cy, Is.GreaterThanOrEqualTo(bottomSafe - 0.01f), $"{c.label}: caster feet clipped by bottom HUD");
+                Assert.That(c.cy + ArenaCameraMath.SuperCasterHeightMeters, Is.LessThanOrEqualTo(topSafe + 0.01f), $"{c.label}: caster head/sword clipped by top HUD");
+
+                Assert.That(c.ox, Is.InRange(minX, maxX), $"{c.label}: opponent should remain at least partially in frame");
+            }
+        }
+
+        // Test 5 (TASK-018)
+        [Test]
+        public void ArenaCameraMath_AdvanceSuperReturn_ReturnsToNormalPoseWithin15Ticks()
+        {
+            ArenaCameraPose normalPose = ArenaCameraMath.ComputePose(-1.5f, 0f, 1.5f, 0f);
+            ArenaCameraPose superPose = ArenaCameraMath.ComputeSuperPose(-1.5f, 0f, 1.5f, 0f);
+            ArenaCameraPose lastSuper = normalPose;
+            int remaining = 0;
+
+            ArenaCameraPose duringFreeze = ArenaCameraMath.AdvanceSuperReturn(ref lastSuper, normalPose, true, superPose, ref remaining);
+            Assert.That(remaining, Is.EqualTo(ArenaCameraMath.SuperReturnTicks));
+            Assert.That(ArenaCameraMath.SuperReturnTicks, Is.LessThanOrEqualTo(15));
+            Assert.That(Vector3.Distance(duringFreeze.Position, superPose.Position), Is.LessThan(0.001f));
+
+            ArenaCameraPose current = duringFreeze;
+            float prevDist = Vector3.Distance(current.Position, normalPose.Position);
+            for (int tick = 1; tick <= 15; tick++)
+            {
+                current = ArenaCameraMath.AdvanceSuperReturn(ref lastSuper, normalPose, false, superPose, ref remaining);
+                float dist = Vector3.Distance(current.Position, normalPose.Position);
+                Assert.That(dist, Is.LessThanOrEqualTo(prevDist + 0.0001f), $"Tick {tick}: camera should move smoothly toward normal pose");
+                prevDist = dist;
+            }
+
+            Assert.That(remaining, Is.EqualTo(0));
+            Assert.That(Vector3.Distance(current.Position, normalPose.Position), Is.LessThan(0.001f));
+            Assert.That(Vector3.Distance(current.LookAt, normalPose.LookAt), Is.LessThan(0.001f));
+        }
     }
 }

@@ -25,11 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Alpha: 0.9
-    - _NoiseScale: 0.065
+    - _Alpha: 0.94
+    - _NoiseScale: 0.068
     m_Colors:
-    - _HighlightColor: {r: 0.98, g: 0.82, b: 0.64, a: 1}
-    - _ScrollSpeed: {r: 0.015, g: 0.004, b: 0, a: 0}
-    - _ShadowColor: {r: 0.46, g: 0.39, b: 0.54, a: 1}
+    - _HighlightColor: {r: 1, g: 0.9, b: 0.74, a: 1}
+    - _ScrollSpeed: {r: 0.014, g: 0.004, b: 0, a: 0}
+    - _ShadowColor: {r: 0.5, g: 0.42, b: 0.58, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

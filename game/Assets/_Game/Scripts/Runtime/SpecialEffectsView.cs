@@ -46,6 +46,7 @@ namespace GamePK.Runtime
         private int _afterimageCursor;
         private float _p1GhostCooldown;
         private float _p2GhostCooldown;
+        private int _warmupFramesRemaining;
 
         public SpecialEffectsView()
         {
@@ -83,14 +84,36 @@ namespace GamePK.Runtime
             }
         }
 
+        public void Warmup()
+        {
+            // Render một lượt siêu nhỏ trong khung nhìn ở đầu trận để GPU biên dịch trước shader hiệu ứng.
+            _warmupFramesRemaining = 2;
+            Vector3 p = new Vector3(0f, 1.2f, 2.0f);
+            Vector3 tiny = Vector3.one * 0.002f;
+            _p1Proj.Core.transform.position = p;
+            _p1Proj.Core.transform.localScale = tiny;
+            _p1Proj.Core.SetActive(true);
+            _p1BeamOuter.transform.position = p;
+            _p1BeamOuter.transform.localScale = tiny;
+            _p1BeamOuter.SetActive(true);
+            _superBackdrop.transform.position = p;
+            _superBackdrop.transform.localScale = tiny;
+            _superBackdrop.SetActive(true);
+            _afterimages[0].Obj.transform.position = p;
+            _afterimages[0].Obj.transform.localScale = tiny;
+            _afterimages[0].Obj.SetActive(true);
+        }
+
         public void ResetAll()
         {
+            _warmupFramesRemaining = 0;
             HideProjectile(ref _p1Proj);
             HideProjectile(ref _p2Proj);
             _p1BeamOuter.SetActive(false);
             _p1BeamCore.SetActive(false);
             _p2BeamOuter.SetActive(false);
             _p2BeamCore.SetActive(false);
+            _superBackdrop.transform.localScale = new Vector3(40f, 22f, 1f);
             _superBackdrop.SetActive(false);
             _p1GhostCooldown = 0f;
             _p2GhostCooldown = 0f;
@@ -103,6 +126,16 @@ namespace GamePK.Runtime
 
         public void UpdateEffects(MatchState state, Transform cameraTransform, float deltaTime)
         {
+            if (_warmupFramesRemaining > 0)
+            {
+                _warmupFramesRemaining--;
+                if (_warmupFramesRemaining == 0)
+                {
+                    ResetAll();
+                }
+                return;
+            }
+
             bool frozen = state.SuperFreezeTicks > 0;
             UpdateProjectile(ref _p1Proj, state.P1Projectile, frozen);
             UpdateProjectile(ref _p2Proj, state.P2Projectile, frozen);
@@ -110,22 +143,6 @@ namespace GamePK.Runtime
             UpdateSuperBeam(_p2BeamOuter, _p2BeamCore, state.P2);
             UpdateSuperBackdrop(state, cameraTransform);
             UpdateRushAfterimages(state, deltaTime);
-        }
-
-        public bool TryGetSuperCameraTarget(MatchState state, Vector3 baseCamPos, out Vector3 targetPos)
-        {
-            if (state.SuperFreezeTicks <= 0 || state.SuperFreezeCaster == 0)
-            {
-                targetPos = baseCamPos;
-                return false;
-            }
-
-            FighterState caster = state.SuperFreezeCaster == 1 ? state.P1 : state.P2;
-            float cx = Mathf.Clamp(caster.X * UnitsToMeters, -4.5f, 4.5f);
-            float cy = caster.Y * UnitsToMeters + 1.25f;
-            float zoomZ = Mathf.Min(baseCamPos.z + 3.2f, -4.8f);
-            targetPos = new Vector3(cx, cy, zoomZ);
-            return true;
         }
 
         public void Dispose()
@@ -223,6 +240,7 @@ namespace GamePK.Runtime
             _superBackdrop.SetActive(show);
             if (show && cameraTransform != null)
             {
+                _superBackdrop.transform.localScale = new Vector3(40f, 22f, 1f);
                 _superBackdrop.transform.position = new Vector3(cameraTransform.position.x, cameraTransform.position.y, 1.8f);
             }
         }

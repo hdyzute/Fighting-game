@@ -11,10 +11,11 @@ namespace GamePK.Runtime
         private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
         private const float CameraTurnOffsetDeg = 15f;
 
+        private static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
+        private static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");
+
         [SerializeField] private FighterAnimationSet animationSet;
         [SerializeField] private Animator targetAnimator;
-        [SerializeField] private Material overrideTintMaterial;
-        [SerializeField] private Material overrideSecondaryMaterial;
 
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
@@ -31,8 +32,9 @@ namespace GamePK.Runtime
         private float _loopSeconds;
 
         private Renderer[] _renderers;
-        private Material[][] _baseMaterials;
-        private bool _isFlashing;
+        private MaterialPropertyBlock _flashBlock;
+        private float _lastFlashAmount = -1f;
+        private Color _lastFlashColor;
         private bool _failed;
         private bool _errorLogged;
 
@@ -74,7 +76,9 @@ namespace GamePK.Runtime
             targetAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             RightHandBone = targetAnimator.GetBoneTransform(HumanBodyBones.RightHand);
 
-            CacheRenderersAndApplyTint();
+            _renderers = GetComponentsInChildren<Renderer>(true);
+            _flashBlock = new MaterialPropertyBlock();
+            SetHitFlash(0f, Color.white);
 
             _graph = PlayableGraph.Create(name + "_AnimGraph");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
@@ -110,7 +114,7 @@ namespace GamePK.Runtime
             _lastActionTick = -1;
             _blendTicksRemaining = 0;
             _loopSeconds = 0f;
-            SetHitFlash(false, null);
+            SetHitFlash(0f, Color.white);
         }
 
         public void UpdateFromState(
@@ -178,40 +182,30 @@ namespace GamePK.Runtime
             _lastActionTick = fighter.ActionTick;
         }
 
-        public void SetHitFlash(bool flash, Material flashMaterial)
+        public void SetHitFlash(float amount, Color flashColor)
         {
-            if (_renderers == null || _baseMaterials == null)
+            if (_renderers == null || _flashBlock == null)
             {
                 return;
             }
 
-            if (flash == _isFlashing)
+            float clamped = Mathf.Clamp01(amount);
+            if (Mathf.Approximately(clamped, _lastFlashAmount) && flashColor == _lastFlashColor)
             {
                 return;
             }
 
-            _isFlashing = flash;
+            _lastFlashAmount = clamped;
+            _lastFlashColor = flashColor;
+            _flashBlock.SetFloat(FlashAmountId, clamped);
+            _flashBlock.SetColor(FlashColorId, flashColor);
+
             for (int r = 0; r < _renderers.Length; r++)
             {
                 Renderer renderer = _renderers[r];
-                if (renderer == null)
+                if (renderer != null)
                 {
-                    continue;
-                }
-
-                if (flash && flashMaterial != null)
-                {
-                    Material[] mats = new Material[_baseMaterials[r].Length];
-                    for (int m = 0; m < mats.Length; m++)
-                    {
-                        mats[m] = flashMaterial;
-                    }
-
-                    renderer.sharedMaterials = mats;
-                }
-                else
-                {
-                    renderer.sharedMaterials = _baseMaterials[r];
+                    renderer.SetPropertyBlock(_flashBlock);
                 }
             }
         }
@@ -309,36 +303,6 @@ namespace GamePK.Runtime
             {
                 _errorLogged = true;
                 Debug.LogError(message, this);
-            }
-        }
-
-        private void CacheRenderersAndApplyTint()
-        {
-            _renderers = GetComponentsInChildren<Renderer>(true);
-            _baseMaterials = new Material[_renderers.Length][];
-            for (int r = 0; r < _renderers.Length; r++)
-            {
-                Renderer renderer = _renderers[r];
-                Material[] mats = renderer.sharedMaterials;
-                bool isJointRenderer = renderer.name.IndexOf("Joint", System.StringComparison.OrdinalIgnoreCase) >= 0;
-                Material chosenMat = (isJointRenderer && overrideSecondaryMaterial != null)
-                    ? overrideSecondaryMaterial
-                    : overrideTintMaterial;
-                if (chosenMat != null && mats.Length > 0)
-                {
-                    Material[] tinted = new Material[mats.Length];
-                    for (int m = 0; m < tinted.Length; m++)
-                    {
-                        tinted[m] = chosenMat;
-                    }
-
-                    renderer.sharedMaterials = tinted;
-                    _baseMaterials[r] = tinted;
-                }
-                else
-                {
-                    _baseMaterials[r] = mats;
-                }
             }
         }
     }

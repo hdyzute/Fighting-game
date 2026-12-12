@@ -26,16 +26,11 @@ namespace GamePK.Runtime
         private readonly Material _hurtboxMat;
         private readonly Material _pushboxMat;
         private readonly Material _throwRangeMat;
-        private readonly Material _hitFlashMat;
         private readonly Mesh _throwRangeMesh;
-
-        public Material HitFlashMaterial => _hitFlashMat;
 
         public CombatVisualOverlay()
         {
             _root = new GameObject("CombatVisualOverlay");
-
-            _hitFlashMat = CreateLitMaterial(Color.white);
 
             _hitboxMat = CreateTransparentUnlitMaterial(new Color(1f, 0.12f, 0.12f, 0.45f));
             _hurtboxMat = CreateTransparentUnlitMaterial(new Color(0.12f, 0.92f, 0.25f, 0.30f));
@@ -91,7 +86,6 @@ namespace GamePK.Runtime
         public void Dispose()
         {
             DestroyObject(_root);
-            DestroyObject(_hitFlashMat);
             DestroyObject(_hitboxMat);
             DestroyObject(_hurtboxMat);
             DestroyObject(_pushboxMat);
@@ -197,20 +191,6 @@ namespace GamePK.Runtime
 
             go.SetActive(false);
             return go;
-        }
-
-        private static Material CreateLitMaterial(Color color)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null)
-            {
-                shader = Shader.Find("Standard");
-            }
-
-            Material mat = new Material(shader);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
-            return mat;
         }
 
         private static Material CreateTransparentUnlitMaterial(Color color)

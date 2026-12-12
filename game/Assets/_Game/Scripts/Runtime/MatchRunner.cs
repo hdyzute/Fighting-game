@@ -72,19 +72,25 @@ namespace GamePK.Runtime
 
             GameSession.InitializeArenaMatch(out _trainingMode, _opponent, _training, combatAudio, cameraShake);
             _autoCapture = AutoCaptureSession.AttachIfEnabled(this);
+            matchHud?.SetHideTrainingForCapture(_autoCapture != null);
             fighterView.EnsureInitialized();
             menuOverlay?.Bind(this);
             ResetMatch();
+            hitEffects.Warmup();
+            fighterView.WarmupEffects();
         }
 
-        private void OnDestroy()
-        {
-            if (_fallbackFeel != null) Destroy(_fallbackFeel);
-        }
+        private void OnDestroy() => Destroy(_fallbackFeel);
 
         public void RestartFromOverlay() => ResetMatch();
         public void ResetForAutoCapture() => ResetMatch();
-        public void SetDebugBoxesForAutoCapture(bool enabled) => _showDebugBoxes = enabled;
+
+        public void SetDebugBoxesForAutoCapture(bool enabled)
+        {
+            _showDebugBoxes = enabled;
+            matchHud?.SetHideTrainingForCapture(_autoCapture != null && !enabled);
+            if (_match != null) matchHud?.UpdateHud(_match.State, _match.Rules, 0f, _training, _opponent.GetHudLabel(_match.Rules));
+        }
 
         private void Update()
         {
@@ -141,7 +147,6 @@ namespace GamePK.Runtime
         {
             Keyboard kb = Keyboard.current;
             if (kb == null) return false;
-
             if (kb.f1Key.wasPressedThisFrame) _showDebugBoxes = !_showDebugBoxes;
             if (kb.f2Key.wasPressedThisFrame) cameraShake.ToggleEnabled();
             if (kb.f3Key.wasPressedThisFrame) _debugSlowMo = !_debugSlowMo;
@@ -152,7 +157,6 @@ namespace GamePK.Runtime
                 ResetMatch();
                 return true;
             }
-
             if (kb.f6Key.wasPressedThisFrame)
             {
                 _trainingMode = !_trainingMode;
@@ -161,7 +165,6 @@ namespace GamePK.Runtime
                 ResetMatch();
                 return true;
             }
-
             if (_trainingMode && kb.f7Key.wasPressedThisFrame) _training.CycleDummyMode();
             if (_trainingMode && kb.f8Key.wasPressedThisFrame) _training.ToggleDummyTech();
             if (!_trainingMode && kb.f9Key.wasPressedThisFrame)
@@ -171,7 +174,6 @@ namespace GamePK.Runtime
                 ResetMatch();
                 return true;
             }
-
             return false;
         }
 
@@ -182,14 +184,12 @@ namespace GamePK.Runtime
                 _koSlowMoPending = false;
                 _koSlowMoRemaining = _activeFeel.KoSlowMoDuration;
             }
-
             float timeScale = 1f;
             if (_koSlowMoRemaining > 0f)
             {
                 _koSlowMoRemaining = Mathf.Max(0f, _koSlowMoRemaining - rawDt);
                 timeScale *= _activeFeel.KoSlowMoScale;
             }
-
             if (_debugSlowMo) timeScale *= _activeFeel.DebugSlowMoScale;
             return rawDt * timeScale;
         }
@@ -223,7 +223,6 @@ namespace GamePK.Runtime
             _clock.Reset();
             _lastP1Input = default;
             _lastP2Input = default;
-
             ResetRoundVisuals(_match.State);
             _training.OnResetMatch();
             _opponent.OnResetMatch();

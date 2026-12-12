@@ -25,13 +25,13 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _SunRadius: 0.056
+    - _SunRadius: 0.052
     m_Colors:
-    - _GroundColor: {r: 0.28, g: 0.23, b: 0.36, a: 1}
+    - _GroundColor: {r: 0.26, g: 0.21, b: 0.34, a: 1}
     - _HorizonColor: {r: 0.965, g: 0.843, b: 0.627, a: 1}
     - _MidColor: {r: 0.91, g: 0.584, b: 0.42, a: 1}
     - _SunColor: {r: 1.65, g: 1.38, b: 0.96, a: 1}
-    - _SunDirection: {r: 0.3, g: 0.17, b: 0.94, a: 0}
+    - _SunDirection: {r: 0.34, g: 0.13, b: 0.93, a: 0}
     - _SunHaloColor: {r: 1, g: 0.72, b: 0.44, a: 1}
     - _ZenithColor: {r: 0.169, g: 0.176, b: 0.361, a: 1}
   m_BuildTextureStacks: []

@@ -97,6 +97,16 @@ namespace GamePK.Runtime
             if (_trail != null) Destroy(_trail.gameObject);
         }
 
+        public void WarmupTrail()
+        {
+            if (_trail == null) return;
+            Vector3 p = new Vector3(0f, 1.2f, 2.0f);
+            _trail.Clear();
+            _trail.PushSample(p, p + Vector3.up * 0.002f);
+            _trail.PushSample(p + Vector3.right * 0.002f, p + new Vector3(0.002f, 0.002f, 0f));
+            _trail.Rebuild(0.01f);
+        }
+
         public void ResetVisual()
         {
             _wasTrailing = false;

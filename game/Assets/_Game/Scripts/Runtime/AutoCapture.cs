@@ -158,8 +158,8 @@ namespace GamePK.Runtime
         {
             if (IsEnabled && _frameTimesMs.Count > 0)
             {
-                // Bỏ qua 15 khung đầu lúc mới nạp scene để đo chính xác hiệu năng ổn định.
-                int start = _frameTimesMs.Count > 25 ? 15 : 0;
+                // Bỏ qua 25 khung đầu lúc nạp scene và làm nóng shader để đo chính xác hiệu năng ổn định.
+                int start = _frameTimesMs.Count > 35 ? 25 : 0;
                 double sum = 0.0;
                 float maxMs = 0f;
                 int count = 0;

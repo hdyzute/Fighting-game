@@ -25,11 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _TileSize: 1.55
+    - _TileSize: 1.65
     m_Colors:
-    - _GroutColor: {r: 0.22, g: 0.2, b: 0.22, a: 1}
-    - _RingColor: {r: 0.8, g: 0.71, b: 0.56, a: 1}
-    - _StoneDark: {r: 0.39, g: 0.36, b: 0.35, a: 1}
-    - _StoneLight: {r: 0.58, g: 0.54, b: 0.5, a: 1}
+    - _GroutColor: {r: 0.29, g: 0.26, b: 0.26, a: 1}
+    - _RingColor: {r: 0.82, g: 0.73, b: 0.58, a: 1}
+    - _StoneDark: {r: 0.42, g: 0.39, b: 0.37, a: 1}
+    - _StoneLight: {r: 0.59, g: 0.55, b: 0.5, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

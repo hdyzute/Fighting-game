@@ -13,13 +13,15 @@ namespace GamePK.Runtime
             WalkToHeavyShowcaseRange,
             ExecuteHeavyShot03And08,
             WalkToHeavyHitRange,
-            ExecuteHeavyForHitShot06,
+            ExecuteHeavyForFlashAndHit,
             WaitHitstunShot06,
             WalkToSweepRange,
             ExecuteSweepShot04,
             WalkToAirRange,
             JumpAndAirHeavyShot05,
             WaitMeterAndSuperShot07,
+            WalkBackForPanoramaShot09,
+            SettlePanoramaShot09,
             Done
         }
 
@@ -29,6 +31,7 @@ namespace GamePK.Runtime
         private bool _attackPressed;
         private bool _jumpPressed;
         private bool _shot03Captured;
+        private bool _shot10Captured;
         private int _stageTicks;
 
         public bool IsCapturingFrame => _captureBusy;
@@ -41,6 +44,7 @@ namespace GamePK.Runtime
             _attackPressed = false;
             _jumpPressed = false;
             _shot03Captured = false;
+            _shot10Captured = false;
             _stageTicks = 0;
         }
 
@@ -73,7 +77,7 @@ namespace GamePK.Runtime
                 case Stage.WalkToHeavyHitRange:
                     return dist > 860 ? new FrameInput(InputButtons.Right) : default;
 
-                case Stage.ExecuteHeavyForHitShot06:
+                case Stage.ExecuteHeavyForFlashAndHit:
                     if (!_attackPressed)
                     {
                         _attackPressed = true;
@@ -127,6 +131,13 @@ namespace GamePK.Runtime
 
                     return default;
 
+                case Stage.WalkBackForPanoramaShot09:
+                    // Lùi rộng để camera kéo lùi toàn cảnh, hiện trọn Phá Cảnh Đài và kiến trúc Trung Hoa.
+                    return dist < 6200 ? new FrameInput(InputButtons.Left) : default;
+
+                case Stage.SettlePanoramaShot09:
+                    return default;
+
                 default:
                     return default;
             }
@@ -171,12 +182,20 @@ namespace GamePK.Runtime
                 case Stage.WalkToHeavyHitRange:
                     if (dist <= 860 && state.P1.Action == FighterAction.Standing)
                     {
-                        AdvanceTo(Stage.ExecuteHeavyForHitShot06);
+                        AdvanceTo(Stage.ExecuteHeavyForFlashAndHit);
                     }
                     break;
 
-                case Stage.ExecuteHeavyForHitShot06:
-                    if (state.P2.Action == FighterAction.Hitstun)
+                case Stage.ExecuteHeavyForFlashAndHit:
+                    // Chụp 10_nhay_sang.png ngay đúng khoảnh khắc trúng đòn đang nháy sáng trong hitstop.
+                    if (!_shot10Captured && state.HitstopTicks > 0 && state.P2.WasHitInCurrentHitstop)
+                    {
+                        _shot10Captured = true;
+                        StartCapture("10_nhay_sang.png", showHitboxes: false, () => AdvanceTo(Stage.WaitHitstunShot06));
+                        return true;
+                    }
+
+                    if (state.P2.Action == FighterAction.Hitstun && state.HitstopTicks == 0)
                     {
                         AdvanceTo(Stage.WaitHitstunShot06);
                     }
@@ -233,9 +252,28 @@ namespace GamePK.Runtime
                     break;
 
                 case Stage.WaitMeterAndSuperShot07:
-                    if (state.SuperFreezeTicks > 0 && state.SuperFreezeTicks <= 22)
+                    if (state.SuperFreezeTicks > 0 && state.SuperFreezeTicks <= 14)
                     {
                         StartCapture("07_tuyet_ky.png", showHitboxes: false, () =>
+                        {
+                            _runner.ResetForAutoCapture();
+                            AdvanceTo(Stage.WalkBackForPanoramaShot09);
+                        });
+                        return true;
+                    }
+                    break;
+
+                case Stage.WalkBackForPanoramaShot09:
+                    if (dist >= 6200 && state.P1.Action == FighterAction.Standing)
+                    {
+                        AdvanceTo(Stage.SettlePanoramaShot09);
+                    }
+                    break;
+
+                case Stage.SettlePanoramaShot09:
+                    if (_stageTicks >= 36)
+                    {
+                        StartCapture("09_toan_canh.png", showHitboxes: false, () =>
                         {
                             _stage = Stage.Done;
                             AutoCaptureSession.WriteFrameStatsAndQuit(0);

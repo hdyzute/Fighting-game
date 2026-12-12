@@ -9,12 +9,14 @@ namespace GamePK.Runtime
         private const float StandingCapsuleScaleY = 0.9f;
         private const float CrouchingCapsuleScaleY = 0.55f;
         private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         public static void ApplyCapsule(
             Transform target,
             MeshRenderer renderer,
-            Material baseMaterial,
-            Material hitFlashMaterial,
+            MaterialPropertyBlock propBlock,
+            Color baseColor,
             FighterState fighter,
             float squash,
             FeelSettings settings,
@@ -112,10 +114,13 @@ namespace GamePK.Runtime
                 target.position = new Vector3(xMeters + forwardLeanOffset, yMeters + visualOffsetY + scaleY, 0f);
             }
 
-            if (renderer != null && hitFlashMaterial != null)
+            if (renderer != null && propBlock != null)
             {
                 bool flashWhite = (inHitstop && fighter.WasHitInCurrentHitstop) || SpecialSystem.IsInvulnerable(fighter);
-                renderer.sharedMaterial = flashWhite ? hitFlashMaterial : baseMaterial;
+                Color tint = flashWhite ? Color.Lerp(baseColor, Color.white, 0.72f) : baseColor;
+                propBlock.SetColor(BaseColorId, tint);
+                propBlock.SetColor(ColorId, tint);
+                renderer.SetPropertyBlock(propBlock);
             }
         }
 

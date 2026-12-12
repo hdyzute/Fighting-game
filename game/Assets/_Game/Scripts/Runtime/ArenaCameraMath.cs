@@ -27,6 +27,15 @@ namespace GamePK.Runtime
         public const float LookAtBaseY = 1.48f;
         public const float StageVisualHalfWidth = 9.30f;
 
+        // Vùng an toàn HUD cho camera tuyệt kỹ (đủ chừa thanh máu trên, thanh nộ dưới và 5% mép).
+        public const float TopHudMarginFraction = 0.13f;
+        public const float BottomHudMarginFraction = 0.11f;
+        public const float EdgeSafeMarginFraction = 0.05f;
+        public const float SuperCasterHalfWidthMeters = 0.55f;
+        public const float SuperCasterHeightMeters = 2.25f;
+        public const float SuperPitchRad = 0.025f;
+        public const int SuperReturnTicks = 12;
+
         public static ArenaCameraPose ComputePose(
             float p1X,
             float p1Y,
@@ -77,6 +86,110 @@ namespace GamePK.Runtime
             Vector3 pos = new Vector3(camX, camY, -dist);
             Vector3 target = new Vector3(camX, lookY, 0f);
             return new ArenaCameraPose(pos, target);
+        }
+
+        public static ArenaCameraPose ComputeSuperPose(
+            float casterX,
+            float casterY,
+            float opponentX,
+            float opponentY,
+            float stageEdgeHalfWidth = StageVisualHalfWidth,
+            float verticalFovDeg = DefaultFovDeg,
+            float aspect = DefaultAspect)
+        {
+            float safeAspect = Mathf.Max(0.5f, aspect);
+            float halfFovRad = Mathf.Clamp(verticalFovDeg, 10f, 80f) * 0.5f * Mathf.Deg2Rad;
+            float tanHalfFov = Mathf.Tan(halfFovRad);
+            float pitchRad = SuperPitchRad;
+            float tanDown = Mathf.Tan(halfFovRad - pitchRad);
+            float tanUp = Mathf.Tan(halfFovRad + pitchRad);
+            float verticalFactor = tanDown + tanUp;
+
+            float bottomSafe = BottomHudMarginFraction + EdgeSafeMarginFraction;
+            float topSafe = TopHudMarginFraction + EdgeSafeMarginFraction;
+            float usableVerticalFraction = Mathf.Max(0.25f, 1f - bottomSafe - topSafe);
+
+            // Cự ly zoom đủ gần để tạo kịch tính nhưng vẫn giữ trọn người tung chiêu + kiếm trong vùng an toàn.
+            float requiredVisibleHeight = (SuperCasterHeightMeters / usableVerticalFraction) * 1.03f;
+            float vertDist = requiredVisibleHeight / Mathf.Max(0.1f, verticalFactor);
+
+            // Đồng thời giữ đối thủ ít nhất một phần trong khung hình và chừa 5% mép hai bên.
+            float leftMost = Mathf.Min(casterX - SuperCasterHalfWidthMeters, opponentX - 0.15f);
+            float rightMost = Mathf.Max(casterX + SuperCasterHalfWidthMeters, opponentX + 0.15f);
+            float horizontalSpan = rightMost - leftMost;
+            float usableWidthFraction = 1f - 2f * EdgeSafeMarginFraction;
+            float horizDist = (horizontalSpan / usableWidthFraction) / (2f * tanHalfFov * safeAspect);
+
+            float maxStageDist = (stageEdgeHalfWidth / (tanHalfFov * safeAspect)) * 0.99f;
+            float dist = Mathf.Clamp(Mathf.Max(vertDist, horizDist), vertDist, Mathf.Max(vertDist, maxStageDist));
+
+            float visibleHalfWidth = dist * tanHalfFov * safeAspect;
+            float visibleWidth = visibleHalfWidth * 2f;
+            float sidePad = visibleWidth * EdgeSafeMarginFraction;
+
+            // Đặt trọng tâm nghiêng về người tung tuyệt kỹ (65% caster, 35% đối thủ), rồi kẹp trong giới hạn an toàn.
+            float desiredCamX = Mathf.Lerp(casterX, opponentX, 0.35f);
+
+            float casterMinCamX = (casterX + SuperCasterHalfWidthMeters) - (visibleHalfWidth - sidePad);
+            float casterMaxCamX = (casterX - SuperCasterHalfWidthMeters) + (visibleHalfWidth - sidePad);
+            if (casterMinCamX <= casterMaxCamX)
+            {
+                desiredCamX = Mathf.Clamp(desiredCamX, casterMinCamX, casterMaxCamX);
+            }
+
+            // Bảo đảm đối thủ nằm ít nhất một phần trong khung hình.
+            float oppMinCamX = opponentX - (visibleHalfWidth - 0.15f);
+            float oppMaxCamX = opponentX + (visibleHalfWidth - 0.15f);
+            float combinedMin = Mathf.Max(casterMinCamX, oppMinCamX);
+            float combinedMax = Mathf.Min(casterMaxCamX, oppMaxCamX);
+            if (combinedMin <= combinedMax)
+            {
+                desiredCamX = Mathf.Clamp(desiredCamX, combinedMin, combinedMax);
+            }
+
+            float maxCamX = Mathf.Max(0f, stageEdgeHalfWidth - visibleHalfWidth);
+            float camX = Mathf.Clamp(desiredCamX, -maxCamX, maxCamX);
+
+            // Căn giữa dọc người tung chiêu vào đúng giữa vùng an toàn (trên thanh nộ, dưới thanh máu).
+            float downSpan = dist * tanDown;
+            float upSpan = dist * tanUp;
+            float visibleHeight = downSpan + upSpan;
+            float casterBottom = Mathf.Max(0f, casterY);
+            float casterTop = casterBottom + SuperCasterHeightMeters;
+
+            float camYLow = casterTop - upSpan + topSafe * visibleHeight;
+            float camYHigh = casterBottom + downSpan - bottomSafe * visibleHeight;
+            float camY = (camYLow + camYHigh) * 0.5f;
+            float lookY = camY + dist * Mathf.Tan(pitchRad);
+
+            return new ArenaCameraPose(new Vector3(camX, camY, -dist), new Vector3(camX, lookY, 0f));
+        }
+
+        public static ArenaCameraPose AdvanceSuperReturn(
+            ref ArenaCameraPose lastSuperPose,
+            ArenaCameraPose normalPose,
+            bool inSuperFreeze,
+            ArenaCameraPose currentSuperPose,
+            ref int returnTicksRemaining)
+        {
+            if (inSuperFreeze)
+            {
+                lastSuperPose = currentSuperPose;
+                returnTicksRemaining = SuperReturnTicks;
+                return currentSuperPose;
+            }
+
+            if (returnTicksRemaining <= 0)
+            {
+                return normalPose;
+            }
+
+            returnTicksRemaining--;
+            float linearT = 1f - (returnTicksRemaining / (float)SuperReturnTicks);
+            float smoothT = linearT * linearT * (3f - 2f * linearT);
+            Vector3 pos = Vector3.Lerp(lastSuperPose.Position, normalPose.Position, smoothT);
+            Vector3 look = Vector3.Lerp(lastSuperPose.LookAt, normalPose.LookAt, smoothT);
+            return new ArenaCameraPose(pos, look);
         }
 
         public static void GetFrustumBoundsAtZ0(

@@ -5,7 +5,10 @@ namespace GamePK.Runtime
 {
     public sealed class FighterView : MonoBehaviour
     {
-        private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
+        private static readonly Color P1CapsuleBaseColor = new Color(0.15f, 0.45f, 0.95f, 1f);
+        private static readonly Color P2CapsuleBaseColor = new Color(0.92f, 0.22f, 0.22f, 1f);
+        private static readonly Color HitFlashTint = new Color(1.0f, 0.86f, 0.68f, 1f);
+        private static readonly Color SuperFlashTint = new Color(0.38f, 0.96f, 1.35f, 1f);
 
         [SerializeField] private Transform fighter1Visual;
         [SerializeField] private Transform fighter2Visual;
@@ -18,6 +21,7 @@ namespace GamePK.Runtime
         [SerializeField] private Material p2SwordBladeMaterial;
         [SerializeField] private Material blockShieldMaterial;
 
+        private readonly ArenaCameraRig _cameraRig = new ArenaCameraRig();
         private CombatVisualOverlay _overlay;
         private SpecialEffectsView _specialEffects;
         private SwordVisual _p1Sword;
@@ -27,8 +31,8 @@ namespace GamePK.Runtime
         private Material _runtimeShieldMat;
         private MeshRenderer _fighter1Renderer;
         private MeshRenderer _fighter2Renderer;
-        private Material _fighter1BaseMat;
-        private Material _fighter2BaseMat;
+        private MaterialPropertyBlock _p1CapsuleBlock;
+        private MaterialPropertyBlock _p2CapsuleBlock;
 
         private float _p1Squash;
         private float _p2Squash;
@@ -37,10 +41,6 @@ namespace GamePK.Runtime
         private int _p1ExpectedHitstun = 14;
         private int _p2ExpectedHitstun = 14;
         private bool _use3DModels = true;
-
-        private Vector3 _cameraCurrentPosition;
-        private Vector3 _cameraCurrentLookAt;
-        private Camera _mainCamera;
         private bool _initialized;
 
         public bool Use3DModels => _use3DModels && HasBoth3DModels();
@@ -55,6 +55,8 @@ namespace GamePK.Runtime
             _initialized = true;
             _overlay = new CombatVisualOverlay();
             _specialEffects = new SpecialEffectsView();
+            _p1CapsuleBlock = new MaterialPropertyBlock();
+            _p2CapsuleBlock = new MaterialPropertyBlock();
 
             _p1Sword = gameObject.AddComponent<SwordVisual>();
             _p1Sword.Initialize("P1", new Color(0.32f, 0.84f, 1.0f, 1f), swordTrailMaterial, p1SwordBladeMaterial);
@@ -69,30 +71,26 @@ namespace GamePK.Runtime
             if (fighter1Visual != null)
             {
                 _fighter1Renderer = fighter1Visual.GetComponent<MeshRenderer>();
-                if (_fighter1Renderer != null) _fighter1BaseMat = _fighter1Renderer.sharedMaterial;
             }
 
             if (fighter2Visual != null)
             {
                 _fighter2Renderer = fighter2Visual.GetComponent<MeshRenderer>();
-                if (_fighter2Renderer != null) _fighter2BaseMat = _fighter2Renderer.sharedMaterial;
             }
 
             fighter1Model?.EnsureInitialized();
             fighter2Model?.EnsureInitialized();
             ApplyVisualModeActiveState();
 
-            if (cameraTransform == null && Camera.main != null)
-            {
-                cameraTransform = Camera.main.transform;
-            }
+            _cameraRig.Initialize(cameraTransform);
+            cameraTransform = _cameraRig.CameraTransform;
+        }
 
-            if (cameraTransform != null)
-            {
-                _mainCamera = cameraTransform.GetComponent<Camera>();
-                _cameraCurrentPosition = cameraTransform.position;
-                _cameraCurrentLookAt = new Vector3(0f, ArenaCameraMath.LookAtBaseY, 0f);
-            }
+        public void WarmupEffects()
+        {
+            EnsureInitialized();
+            _specialEffects?.Warmup();
+            _p1Sword?.WarmupTrail();
         }
 
         private void OnDestroy()
@@ -164,7 +162,7 @@ namespace GamePK.Runtime
 
             ApplyVisualModeActiveState();
             SyncVisuals(state, default, default, settings, showDebugBoxes, 0f);
-            SnapCamera(state);
+            _cameraRig.Reset(state);
         }
 
         public void UpdateView(
@@ -179,8 +177,8 @@ namespace GamePK.Runtime
             EnsureInitialized();
             UpdateSquashRecovery(state, settings, rawDeltaTime);
             SyncVisuals(state, p1Input, p2Input, settings, showDebugBoxes, rawDeltaTime);
-            UpdateCamera(state, cameraShake, rawDeltaTime);
-            _specialEffects?.UpdateEffects(state, cameraTransform, rawDeltaTime);
+            _cameraRig.UpdateCamera(state, cameraShake, cameraFollowSpeed, rawDeltaTime);
+            _specialEffects?.UpdateEffects(state, _cameraRig.CameraTransform, rawDeltaTime);
         }
 
         private bool HasBoth3DModels()
@@ -226,7 +224,6 @@ namespace GamePK.Runtime
         {
             bool inHitstop = state.HitstopTicks > 0;
             bool inSuperFreeze = state.SuperFreezeTicks > 0;
-            Material flashMat = _overlay != null ? _overlay.HitFlashMaterial : null;
 
             CapsuleVisualHelper.UpdateBlockShield(_p1BlockShield, state.P1, settings, inHitstop);
             CapsuleVisualHelper.UpdateBlockShield(_p2BlockShield, state.P2, settings, inHitstop);
@@ -244,18 +241,16 @@ namespace GamePK.Runtime
                 fighter1Model.UpdateFromState(state.P1, _p1LastHitStrength, _p1ExpectedHitstun, p1Won, inHitstop, inSuperFreeze, rawDeltaTime);
                 fighter2Model.UpdateFromState(state.P2, _p2LastHitStrength, _p2ExpectedHitstun, p2Won, inHitstop, inSuperFreeze, rawDeltaTime);
 
-                bool p1Flash = (inHitstop && state.P1.WasHitInCurrentHitstop) || SpecialSystem.IsInvulnerable(state.P1);
-                bool p2Flash = (inHitstop && state.P2.WasHitInCurrentHitstop) || SpecialSystem.IsInvulnerable(state.P2);
-                fighter1Model.SetHitFlash(p1Flash, flashMat);
-                fighter2Model.SetHitFlash(p2Flash, flashMat);
+                ApplyModelFlash(fighter1Model, state.P1, inHitstop);
+                ApplyModelFlash(fighter2Model, state.P2, inHitstop);
 
                 _p1Sword?.UpdateAttachedToHand(fighter1Model.RightHandBone, state.P1, settings, inHitstop);
                 _p2Sword?.UpdateAttachedToHand(fighter2Model.RightHandBone, state.P2, settings, inHitstop);
             }
             else
             {
-                CapsuleVisualHelper.ApplyCapsule(fighter1Visual, _fighter1Renderer, _fighter1BaseMat, flashMat, state.P1, _p1Squash, settings, inHitstop);
-                CapsuleVisualHelper.ApplyCapsule(fighter2Visual, _fighter2Renderer, _fighter2BaseMat, flashMat, state.P2, _p2Squash, settings, inHitstop);
+                CapsuleVisualHelper.ApplyCapsule(fighter1Visual, _fighter1Renderer, _p1CapsuleBlock, P1CapsuleBaseColor, state.P1, _p1Squash, settings, inHitstop);
+                CapsuleVisualHelper.ApplyCapsule(fighter2Visual, _fighter2Renderer, _p2CapsuleBlock, P2CapsuleBaseColor, state.P2, _p2Squash, settings, inHitstop);
 
                 BlockStance p1Guard = HitResolver.GetGuardStance(state.P1, p1Input, state.P2.X);
                 BlockStance p2Guard = HitResolver.GetGuardStance(state.P2, p2Input, state.P1.X);
@@ -264,6 +259,22 @@ namespace GamePK.Runtime
             }
 
             _overlay?.UpdateOverlay(state, showDebugBoxes);
+        }
+
+        private static void ApplyModelFlash(CharacterAnimatorDriver model, FighterState fighter, bool inHitstop)
+        {
+            if (inHitstop && fighter.WasHitInCurrentHitstop)
+            {
+                model.SetHitFlash(0.62f, HitFlashTint);
+            }
+            else if (SpecialSystem.IsInvulnerable(fighter))
+            {
+                model.SetHitFlash(0.50f, SuperFlashTint);
+            }
+            else
+            {
+                model.SetHitFlash(0f, Color.white);
+            }
         }
 
         private Material ResolveShieldMaterial()
@@ -298,62 +309,6 @@ namespace GamePK.Runtime
 
             go.SetActive(false);
             return go;
-        }
-
-        private void SnapCamera(MatchState state)
-        {
-            if (cameraTransform == null)
-            {
-                return;
-            }
-
-            ArenaCameraPose pose = ComputeTargetCameraPose(state);
-            _cameraCurrentPosition = pose.Position;
-            _cameraCurrentLookAt = pose.LookAt;
-            cameraTransform.position = _cameraCurrentPosition;
-            cameraTransform.LookAt(_cameraCurrentLookAt);
-        }
-
-        private void UpdateCamera(MatchState state, CameraShake cameraShake, float deltaTime)
-        {
-            if (cameraTransform == null)
-            {
-                return;
-            }
-
-            ArenaCameraPose pose = ComputeTargetCameraPose(state);
-            Vector3 targetPos = pose.Position;
-            Vector3 targetLook = pose.LookAt;
-
-            if (_specialEffects != null && _specialEffects.TryGetSuperCameraTarget(state, targetPos, out Vector3 zoomTarget))
-            {
-                targetPos = zoomTarget;
-            }
-
-            float t = 1f - Mathf.Exp(-cameraFollowSpeed * deltaTime);
-            _cameraCurrentPosition = Vector3.Lerp(_cameraCurrentPosition, targetPos, t);
-            _cameraCurrentLookAt = Vector3.Lerp(_cameraCurrentLookAt, targetLook, t);
-
-            Vector3 shakeOffset = cameraShake != null ? cameraShake.SampleOffset(deltaTime) : Vector3.zero;
-            cameraTransform.position = _cameraCurrentPosition + shakeOffset;
-            cameraTransform.LookAt(_cameraCurrentLookAt + shakeOffset);
-        }
-
-        private ArenaCameraPose ComputeTargetCameraPose(MatchState state)
-        {
-            float fov = _mainCamera != null ? _mainCamera.fieldOfView : ArenaCameraMath.DefaultFovDeg;
-            float aspect = _mainCamera != null && _mainCamera.aspect > 0.1f
-                ? _mainCamera.aspect
-                : ArenaCameraMath.DefaultAspect;
-
-            return ArenaCameraMath.ComputePose(
-                state.P1.X * UnitsToMeters,
-                state.P1.Y * UnitsToMeters,
-                state.P2.X * UnitsToMeters,
-                state.P2.Y * UnitsToMeters,
-                ArenaCameraMath.StageVisualHalfWidth,
-                fov,
-                aspect);
         }
     }
 }

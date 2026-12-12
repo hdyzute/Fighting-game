@@ -2,11 +2,11 @@ Shader "GamePK/InkMountain"
 {
     Properties
     {
-        _BaseColor ("Peak Ink Color", Color) = (0.34, 0.31, 0.46, 1)
-        _MistColor ("Horizon Mist Color", Color) = (0.94, 0.76, 0.59, 1)
-        _RimColor ("Sunset Ridge Glow", Color) = (0.98, 0.76, 0.56, 1)
-        _MistHeight ("Mist Blend Height", Float) = 14.0
-        _BaseY ("Base Y", Float) = -8.0
+        _BaseColor ("Peak Ink Color", Color) = (0.24, 0.25, 0.41, 1)
+        _MistColor ("Horizon Mist Color", Color) = (0.96, 0.82, 0.64, 1)
+        _RimColor ("Sunset Ridge Glow", Color) = (1.0, 0.80, 0.56, 1)
+        _MistHeight ("Mist Blend Height", Float) = 12.0
+        _BaseY ("Base Y", Float) = -5.0
     }
 
     SubShader
@@ -55,10 +55,17 @@ Shader "GamePK/InkMountain"
             half4 frag(Varyings IN) : SV_Target
             {
                 float heightT = saturate((IN.posWS.y - _BaseY) / max(0.01, _MistHeight));
-                half3 col = lerp(_MistColor.rgb, _BaseColor.rgb, smoothstep(0.0, 0.85, heightT));
-                // Viền sáng mảnh ở sống đỉnh núi bắt nắng chiều.
-                float ridge = smoothstep(0.86, 1.0, IN.uv.y);
-                col = lerp(col, _RimColor.rgb, ridge * 0.28);
+
+                // Vết vách đá dựng đứng kiểu thủy mặc Hoàng Sơn / Trương Gia Giới.
+                float cliffRibs = sin(IN.posWS.x * 1.15 + sin(IN.posWS.x * 0.27) * 2.4) * 0.5 + 0.5;
+                float strata = sin(IN.posWS.y * 1.9 + cliffRibs * 1.4) * 0.5 + 0.5;
+                half3 rockShade = _BaseColor.rgb * lerp(0.84, 1.14, cliffRibs * 0.72 + strata * 0.28);
+
+                half3 col = lerp(_MistColor.rgb, rockShade, smoothstep(0.04, 0.78, heightT));
+
+                // Viền sáng mảnh ở sống đỉnh núi bắt nắng hoàng hôn.
+                float ridge = smoothstep(0.88, 1.0, IN.uv.y);
+                col = lerp(col, _RimColor.rgb, ridge * 0.34);
                 return half4(col, 1.0);
             }
             ENDHLSL

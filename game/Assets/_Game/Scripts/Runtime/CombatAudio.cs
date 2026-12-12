@@ -50,6 +50,32 @@ namespace GamePK.Runtime
 
             ConfigureSource(_sfxSource);
             ConfigureSource(_voiceSource);
+            PreloadAllClips();
+        }
+
+        private void PreloadAllClips()
+        {
+            PreloadClips(swingClips);
+            PreloadClips(lightHitClips);
+            PreloadClips(mediumHitClips);
+            PreloadClips(heavyHitClips);
+            PreloadClips(blockClips);
+            PreloadClips(koClips);
+            PreloadClips(knockdownClips);
+            PreloadClips(specialCastClips);
+            PreloadClips(superChargeClips);
+        }
+
+        private static void PreloadClips(AudioClip[] clips)
+        {
+            if (clips == null) return;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (clips[i] != null && clips[i].loadState == AudioDataLoadState.Unloaded)
+                {
+                    clips[i].LoadAudioData();
+                }
+            }
         }
 
         private static void ConfigureSource(AudioSource source)
