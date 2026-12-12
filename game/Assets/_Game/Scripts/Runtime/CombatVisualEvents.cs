@@ -7,6 +7,19 @@ namespace GamePK.Runtime
     {
         private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
 
+        public static bool HasKoEvent(System.Collections.Generic.IReadOnlyList<CombatEvent> events)
+        {
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (events[i].Type == CombatEventType.KO)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static void Handle(
             CombatEvent ev,
             MatchState state,

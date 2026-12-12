@@ -4,7 +4,9 @@
     "references": [
         "GamePK.Runtime",
         "GamePK.Combat",
-        "GamePK.Flow"
+        "GamePK.Flow",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

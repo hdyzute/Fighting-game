@@ -5,8 +5,6 @@ namespace GamePK.Runtime
 {
     public sealed class FighterView : MonoBehaviour
     {
-        private const float CameraMinX = -2.5f;
-        private const float CameraMaxX = 2.5f;
         private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
 
         [SerializeField] private Transform fighter1Visual;
@@ -16,6 +14,8 @@ namespace GamePK.Runtime
         [SerializeField] private Transform cameraTransform;
         [SerializeField] private float cameraFollowSpeed = 10f;
         [SerializeField] private Material swordTrailMaterial;
+        [SerializeField] private Material p1SwordBladeMaterial;
+        [SerializeField] private Material p2SwordBladeMaterial;
         [SerializeField] private Material blockShieldMaterial;
 
         private CombatVisualOverlay _overlay;
@@ -38,8 +38,9 @@ namespace GamePK.Runtime
         private int _p2ExpectedHitstun = 14;
         private bool _use3DModels = true;
 
-        private Vector3 _cameraDefaultPosition;
         private Vector3 _cameraCurrentPosition;
+        private Vector3 _cameraCurrentLookAt;
+        private Camera _mainCamera;
         private bool _initialized;
 
         public bool Use3DModels => _use3DModels && HasBoth3DModels();
@@ -56,10 +57,10 @@ namespace GamePK.Runtime
             _specialEffects = new SpecialEffectsView();
 
             _p1Sword = gameObject.AddComponent<SwordVisual>();
-            _p1Sword.Initialize("P1", new Color(0.20f, 0.65f, 1.0f, 1f), swordTrailMaterial);
+            _p1Sword.Initialize("P1", new Color(0.32f, 0.84f, 1.0f, 1f), swordTrailMaterial, p1SwordBladeMaterial);
 
             _p2Sword = gameObject.AddComponent<SwordVisual>();
-            _p2Sword.Initialize("P2", new Color(1.0f, 0.25f, 0.22f, 1f), swordTrailMaterial);
+            _p2Sword.Initialize("P2", new Color(1.0f, 0.42f, 0.22f, 1f), swordTrailMaterial, p2SwordBladeMaterial);
 
             Material shieldMat = ResolveShieldMaterial();
             _p1BlockShield = CreateShieldQuad("P1_BlockShield", shieldMat);
@@ -88,8 +89,9 @@ namespace GamePK.Runtime
 
             if (cameraTransform != null)
             {
-                _cameraDefaultPosition = cameraTransform.position;
+                _mainCamera = cameraTransform.GetComponent<Camera>();
                 _cameraCurrentPosition = cameraTransform.position;
+                _cameraCurrentLookAt = new Vector3(0f, ArenaCameraMath.LookAtBaseY, 0f);
             }
         }
 
@@ -183,7 +185,10 @@ namespace GamePK.Runtime
 
         private bool HasBoth3DModels()
         {
-            return fighter1Model != null && fighter2Model != null;
+            return fighter1Model != null &&
+                   fighter2Model != null &&
+                   fighter1Model.IsOperational &&
+                   fighter2Model.IsOperational;
         }
 
         private void ApplyVisualModeActiveState()
@@ -302,8 +307,11 @@ namespace GamePK.Runtime
                 return;
             }
 
-            _cameraCurrentPosition = new Vector3(ComputeTargetCameraX(state), _cameraDefaultPosition.y, _cameraDefaultPosition.z);
+            ArenaCameraPose pose = ComputeTargetCameraPose(state);
+            _cameraCurrentPosition = pose.Position;
+            _cameraCurrentLookAt = pose.LookAt;
             cameraTransform.position = _cameraCurrentPosition;
+            cameraTransform.LookAt(_cameraCurrentLookAt);
         }
 
         private void UpdateCamera(MatchState state, CameraShake cameraShake, float deltaTime)
@@ -313,24 +321,39 @@ namespace GamePK.Runtime
                 return;
             }
 
-            Vector3 normalTarget = new Vector3(ComputeTargetCameraX(state), _cameraDefaultPosition.y, _cameraDefaultPosition.z);
-            Vector3 targetPos = normalTarget;
-            if (_specialEffects != null && _specialEffects.TryGetSuperCameraTarget(state, normalTarget, out Vector3 zoomTarget))
+            ArenaCameraPose pose = ComputeTargetCameraPose(state);
+            Vector3 targetPos = pose.Position;
+            Vector3 targetLook = pose.LookAt;
+
+            if (_specialEffects != null && _specialEffects.TryGetSuperCameraTarget(state, targetPos, out Vector3 zoomTarget))
             {
                 targetPos = zoomTarget;
             }
 
             float t = 1f - Mathf.Exp(-cameraFollowSpeed * deltaTime);
             _cameraCurrentPosition = Vector3.Lerp(_cameraCurrentPosition, targetPos, t);
+            _cameraCurrentLookAt = Vector3.Lerp(_cameraCurrentLookAt, targetLook, t);
 
             Vector3 shakeOffset = cameraShake != null ? cameraShake.SampleOffset(deltaTime) : Vector3.zero;
             cameraTransform.position = _cameraCurrentPosition + shakeOffset;
+            cameraTransform.LookAt(_cameraCurrentLookAt + shakeOffset);
         }
 
-        private static float ComputeTargetCameraX(MatchState state)
+        private ArenaCameraPose ComputeTargetCameraPose(MatchState state)
         {
-            float midpointMeters = ((state.P1.X + state.P2.X) * 0.5f) * UnitsToMeters;
-            return Mathf.Clamp(midpointMeters, CameraMinX, CameraMaxX);
+            float fov = _mainCamera != null ? _mainCamera.fieldOfView : ArenaCameraMath.DefaultFovDeg;
+            float aspect = _mainCamera != null && _mainCamera.aspect > 0.1f
+                ? _mainCamera.aspect
+                : ArenaCameraMath.DefaultAspect;
+
+            return ArenaCameraMath.ComputePose(
+                state.P1.X * UnitsToMeters,
+                state.P1.Y * UnitsToMeters,
+                state.P2.X * UnitsToMeters,
+                state.P2.Y * UnitsToMeters,
+                ArenaCameraMath.StageVisualHalfWidth,
+                fov,
+                aspect);
         }
     }
 }

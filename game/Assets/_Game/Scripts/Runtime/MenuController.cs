@@ -1,3 +1,4 @@
+using System.Collections;
 using GamePK.Flow;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -68,6 +69,39 @@ namespace GamePK.Runtime
             _input.Reset();
             TryBind();
             RefreshView(forceFade: false);
+            if (AutoCaptureSession.IsEnabled && !AutoCaptureSession.TitleCaptured)
+            {
+                StartCoroutine(CaptureTitleAndLaunchArena());
+            }
+        }
+
+        private IEnumerator CaptureTitleAndLaunchArena()
+        {
+            // Chờ màn Tiêu đề hiện rõ hoàn toàn (qua 0,2s fade-in) rồi chụp 01_tieu_de.png.
+            for (int i = 0; i < 16; i++)
+            {
+                yield return null;
+            }
+
+            if (_titlePrompt != null)
+            {
+                _titlePrompt.style.opacity = 1f;
+            }
+
+            yield return new WaitForEndOfFrame();
+            Texture2D tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                AutoCaptureSession.SavePng("01_tieu_de.png", tex);
+            }
+            finally
+            {
+                Destroy(tex);
+            }
+
+            AutoCaptureSession.TitleCaptured = true;
+            GameSession.Flow.EnterPlayingDirectly(new FlowMatchConfig(true, FlowOpponentKind.Dummy));
+            SceneManager.LoadScene(GameSession.ArenaSceneName);
         }
 
         private void Update()

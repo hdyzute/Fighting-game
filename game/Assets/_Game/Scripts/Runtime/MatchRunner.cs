@@ -40,6 +40,7 @@ namespace GamePK.Runtime
         private PlayerInputReader _inputReader;
         private TrainingSession _training;
         private MatchOpponentManager _opponent;
+        private AutoCaptureScript _autoCapture;
         private FeelSettings _activeFeel;
         private FeelSettings _fallbackFeel;
 
@@ -58,10 +59,7 @@ namespace GamePK.Runtime
             _clock = new TickClock();
             _inputReader = new PlayerInputReader();
             _training = new TrainingSession();
-            _opponent = new MatchOpponentManager(
-                ToProfile(cpuEasyProfile),
-                ToProfile(cpuNormalProfile),
-                ToProfile(cpuHardProfile));
+            _opponent = new MatchOpponentManager(ToProfile(cpuEasyProfile), ToProfile(cpuNormalProfile), ToProfile(cpuHardProfile));
             _activeFeel = feelSettings != null ? feelSettings : (_fallbackFeel = ScriptableObject.CreateInstance<FeelSettings>());
 
             if (fighterView == null) fighterView = GetComponent<FighterView>() ?? gameObject.AddComponent<FighterView>();
@@ -73,6 +71,7 @@ namespace GamePK.Runtime
             if (combatAudio == null) combatAudio = GetComponent<CombatAudio>() ?? gameObject.AddComponent<CombatAudio>();
 
             GameSession.InitializeArenaMatch(out _trainingMode, _opponent, _training, combatAudio, cameraShake);
+            _autoCapture = AutoCaptureSession.AttachIfEnabled(this);
             fighterView.EnsureInitialized();
             menuOverlay?.Bind(this);
             ResetMatch();
@@ -84,23 +83,33 @@ namespace GamePK.Runtime
         }
 
         public void RestartFromOverlay() => ResetMatch();
+        public void ResetForAutoCapture() => ResetMatch();
+        public void SetDebugBoxesForAutoCapture(bool enabled) => _showDebugBoxes = enabled;
 
         private void Update()
         {
             float rawDt = Time.unscaledDeltaTime;
-            if (menuOverlay != null && menuOverlay.TickOverlay(rawDt)) return;
-            if (HandleHotkeys()) return;
+            if (_autoCapture == null && menuOverlay != null && menuOverlay.TickOverlay(rawDt)) return;
+            if (_autoCapture == null && HandleHotkeys()) return;
 
+            if (_autoCapture != null && _autoCapture.IsCapturingFrame)
+            {
+                fighterView.UpdateView(_match.State, _lastP1Input, _lastP2Input, _activeFeel, _showDebugBoxes, cameraShake, 0f);
+                return;
+            }
+
+            AutoCaptureSession.RecordGameplayFrame(rawDt);
             float simDt = ComputeSimulatedDelta(rawDt);
-            _lastP1Input = _inputReader.ReadPlayer1();
+            FrameInput humanP1Input = _inputReader.ReadPlayer1();
             FrameInput humanP2Input = _inputReader.ReadPlayer2();
             bool automatedP2 = _training.Dummy.IsControllingP2(_match.Rules) || _opponent.IsCpuActive(_match.Rules);
             if (!automatedP2) _lastP2Input = humanP2Input;
 
-            int ticks = _clock.Advance(simDt);
+            int ticks = _autoCapture != null ? 1 : _clock.Advance(simDt);
             for (int i = 0; i < ticks; i++)
             {
                 bool wasRoundEnd = _match.State.Phase == MatchPhase.RoundEnd;
+                _lastP1Input = _autoCapture != null ? _autoCapture.NextP1Input(_match.State) : humanP1Input;
                 _lastP2Input = _match.Rules.IsTraining
                     ? _training.ResolveP2Input(_match.State, _match.Rules, humanP2Input)
                     : _opponent.ResolveP2Input(_match.State, _match.Rules, humanP2Input);
@@ -114,6 +123,7 @@ namespace GamePK.Runtime
                 }
 
                 DispatchEvents(_match.Events, _match.State);
+                if (_autoCapture != null && _autoCapture.AfterTick(_match.State)) break;
                 if (_match.State.Phase == MatchPhase.MatchEnd)
                 {
                     menuOverlay?.OnMatchEnded(_match.State);
@@ -188,7 +198,7 @@ namespace GamePK.Runtime
         {
             if (events == null || events.Count == 0) return;
 
-            bool koThisTick = HasKoEvent(events);
+            bool koThisTick = CombatVisualEvents.HasKoEvent(events);
             for (int i = 0; i < events.Count; i++)
             {
                 CombatEvent ev = events[i];
@@ -234,12 +244,5 @@ namespace GamePK.Runtime
 
         private static MoveData ToData(MoveAsset asset) => asset != null ? asset.ToMoveData() : null;
         private static CpuProfile ToProfile(CpuProfileAsset asset) => asset != null ? asset.ToProfileData() : null;
-
-        private static bool HasKoEvent(IReadOnlyList<CombatEvent> events)
-        {
-            for (int i = 0; i < events.Count; i++)
-                if (events[i].Type == CombatEventType.KO) return true;
-            return false;
-        }
     }
 }

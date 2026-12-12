@@ -28,10 +28,9 @@ namespace GamePK.EditorTools
             EnsureFolderExists("Assets/_Game/Scenes");
             EnsureFolderExists(UiFolder);
 
-            PanelSettings panelSettings = CreateOrUpdatePanelSettings(PanelSettingsPath, sortingOrder: 10);
-            VisualTreeAsset menuUxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(MenuUxmlPath);
-
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            PanelSettings panelSettings = CreateOrUpdatePanelSettings(PanelSettingsPath, sortingOrder: 10);
+            VisualTreeAsset menuUxml = ArenaAssetWiring.RequireAsset<VisualTreeAsset>(MenuUxmlPath);
 
             CreateCamera();
             CreateMenuUi(panelSettings, menuUxml);
@@ -125,10 +124,12 @@ namespace GamePK.EditorTools
         private static void AssignAudioClip(SerializedObject so, string propertyName, string assetPath)
         {
             SerializedProperty prop = so.FindProperty(propertyName);
-            if (prop != null)
+            if (prop == null)
             {
-                prop.objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+                throw new System.InvalidOperationException($"Missing property '{propertyName}' on MenuAudioPlayer.");
             }
+
+            prop.objectReferenceValue = ArenaAssetWiring.RequireAsset<AudioClip>(assetPath);
         }
 
         private static void EnsureFolderExists(string assetFolderPath)

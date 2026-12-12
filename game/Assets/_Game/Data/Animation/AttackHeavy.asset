@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GamePK.Runtime::GamePK.Runtime.AnimationBinding
   Slot: 8
   Clip: {fileID: -203655887218126122, guid: e50a4bef17cb98d42a0df6c057190565, type: 3}
-  StartTime: 0.094
-  ImpactTime: 0.644
-  EndTime: 1.494
+  StartTime: 0.127
+  ImpactTime: 0.677
+  EndTime: 1.527
   Loop: 0

@@ -14,6 +14,7 @@ namespace GamePK.Runtime
         [SerializeField] private FighterAnimationSet animationSet;
         [SerializeField] private Animator targetAnimator;
         [SerializeField] private Material overrideTintMaterial;
+        [SerializeField] private Material overrideSecondaryMaterial;
 
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
@@ -32,13 +33,16 @@ namespace GamePK.Runtime
         private Renderer[] _renderers;
         private Material[][] _baseMaterials;
         private bool _isFlashing;
+        private bool _failed;
+        private bool _errorLogged;
 
         public Transform RightHandBone { get; private set; }
         public bool HasValidGraph => _graphInitialized && _graph.IsValid();
+        public bool IsOperational => HasValidGraph && !_failed;
 
         public void EnsureInitialized()
         {
-            if (_graphInitialized)
+            if (_graphInitialized || _failed)
             {
                 return;
             }
@@ -50,6 +54,19 @@ namespace GamePK.Runtime
 
             if (targetAnimator == null)
             {
+                FailOnce($"[CharacterAnimatorDriver] '{name}' missing Animator component; falling back to capsule.");
+                return;
+            }
+
+            if (targetAnimator.avatar == null || !targetAnimator.avatar.isHuman)
+            {
+                FailOnce($"[CharacterAnimatorDriver] '{name}' Animator has missing or non-Humanoid Avatar; falling back to capsule.");
+                return;
+            }
+
+            if (animationSet == null || animationSet.Resolve(AnimationSlot.Idle)?.Clip == null)
+            {
+                FailOnce($"[CharacterAnimatorDriver] '{name}' missing animationSet or Idle clip; falling back to capsule.");
                 return;
             }
 
@@ -285,6 +302,16 @@ namespace GamePK.Runtime
             }
         }
 
+        private void FailOnce(string message)
+        {
+            _failed = true;
+            if (!_errorLogged)
+            {
+                _errorLogged = true;
+                Debug.LogError(message, this);
+            }
+        }
+
         private void CacheRenderersAndApplyTint()
         {
             _renderers = GetComponentsInChildren<Renderer>(true);
@@ -293,12 +320,16 @@ namespace GamePK.Runtime
             {
                 Renderer renderer = _renderers[r];
                 Material[] mats = renderer.sharedMaterials;
-                if (overrideTintMaterial != null && mats.Length > 0)
+                bool isJointRenderer = renderer.name.IndexOf("Joint", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                Material chosenMat = (isJointRenderer && overrideSecondaryMaterial != null)
+                    ? overrideSecondaryMaterial
+                    : overrideTintMaterial;
+                if (chosenMat != null && mats.Length > 0)
                 {
                     Material[] tinted = new Material[mats.Length];
                     for (int m = 0; m < tinted.Length; m++)
                     {
-                        tinted[m] = overrideTintMaterial;
+                        tinted[m] = chosenMat;
                     }
 
                     renderer.sharedMaterials = tinted;

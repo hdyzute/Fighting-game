@@ -9,10 +9,7 @@ namespace GamePK.EditorTools
 {
     public static class ImpactTimeCalibrator
     {
-        private const float BladeLength = 0.9f;
         private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
-        private static readonly Vector3 HandLocalOffset = new Vector3(0.02f, 0.04f, 0.02f);
-        private static readonly Quaternion HandLocalRotation = Quaternion.Euler(0f, 0f, -90f);
 
         private struct MoveEntry
         {
@@ -37,6 +34,13 @@ namespace GamePK.EditorTools
             new MoveEntry { Label = "AntiAir", Slot = AnimationSlot.AntiAir, MovePath = MoveAssetBuilder.AntiAirAssetPath },
             new MoveEntry { Label = "Super", Slot = AnimationSlot.Super, MovePath = MoveAssetBuilder.SuperAssetPath }
         };
+
+        [MenuItem("GamePK/Calibrate & Rebuild Scenes")]
+        public static void CalibrateAndRebuildScenes()
+        {
+            CalibrateAndLog();
+            MenuSceneBuilder.BuildAllScenes();
+        }
 
         [MenuItem("GamePK/Setup 3D Character Pipeline & Calibrate")]
         public static void SetupAndCalibrateAll()
@@ -135,8 +139,9 @@ namespace GamePK.EditorTools
             float searchEnd = 0.90f * len;
             if (slot == AnimationSlot.AirLight || slot == AnimationSlot.AirMedium || slot == AnimationSlot.AirHeavy)
             {
-                searchStart = 0.25f * len;
-                searchEnd = 0.58f * len;
+                // AirAttack (Jump Attack 3.78s): đoạn 0.90s..1.45s là lúc đang vung chém trên không, trước khi đáp đất.
+                searchStart = 0.24f * len;
+                searchEnd = 0.39f * len;
             }
             else if (slot == AnimationSlot.Projectile)
             {
@@ -219,9 +224,9 @@ namespace GamePK.EditorTools
 
         private static void ComputeSwordSegment(Transform rightHand, out Vector3 hilt, out Vector3 tip)
         {
-            hilt = rightHand.TransformPoint(HandLocalOffset);
-            Quaternion rot = rightHand.rotation * HandLocalRotation;
-            tip = hilt + (rot * Vector3.up) * BladeLength;
+            hilt = rightHand.TransformPoint(SwordVisual.HandLocalOffset);
+            Quaternion rot = rightHand.rotation * SwordVisual.HandLocalRotation;
+            tip = hilt + (rot * Vector3.up) * (0.04f + SwordVisual.BladeLength);
         }
 
         private static float DistanceSegmentToRect(Vector3 a, Vector3 b, Rect rect)
