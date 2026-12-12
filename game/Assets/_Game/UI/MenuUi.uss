@@ -25,20 +25,24 @@
 }
 
 .title-logo {
+    -unity-font-definition: url("project://database/Assets/_Game/Art/Fonts/PhaCanhTitleFont.asset");
     color: rgb(255, 224, 92);
-    font-size: 136px;
-    -unity-font-style: bold;
+    font-size: 138px;
+    -unity-font-style: normal;
     -unity-text-align: middle-center;
-    -unity-text-outline-width: 6px;
+    -unity-text-outline-width: 5px;
     -unity-text-outline-color: rgba(0, 0, 0, 0.92);
     letter-spacing: 8px;
-    margin-bottom: 18px;
+    padding-top: 28px;
+    padding-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .title-sub {
     color: rgb(176, 198, 232);
-    font-size: 26px;
+    font-size: 28px;
     -unity-font-style: bold;
+    letter-spacing: 6px;
     -unity-text-align: middle-center;
     margin-bottom: 72px;
 }
@@ -85,6 +89,16 @@
     -unity-text-outline-width: 4px;
     -unity-text-outline-color: rgba(0, 0, 0, 0.9);
     margin-bottom: 32px;
+}
+
+.panel-heading--brand {
+    -unity-font-definition: url("project://database/Assets/_Game/Art/Fonts/PhaCanhTitleFont.asset");
+    font-size: 72px;
+    -unity-font-style: normal;
+    letter-spacing: 4px;
+    padding-top: 18px;
+    padding-bottom: 6px;
+    margin-bottom: 24px;
 }
 
 .panel-heading--small {

@@ -3,15 +3,15 @@
     <ui:VisualElement name="menu-root" class="menu-root" picking-mode="Ignore">
         <!-- Title Screen -->
         <ui:VisualElement name="screen-title" class="screen-panel" picking-mode="Ignore">
-            <ui:Label name="title-logo" text="GAME PK" class="title-logo" picking-mode="Ignore" />
-            <ui:Label name="title-sub" text="2.5D FIGHTING PROTOTYPE" class="title-sub" picking-mode="Ignore" />
+            <ui:Label name="title-logo" text="PHÁ CẢNH" class="title-logo" picking-mode="Ignore" />
+            <ui:Label name="title-sub" text="BREAKTHROUGH" class="title-sub" picking-mode="Ignore" />
             <ui:Label name="title-prompt" text="PRESS ANY BUTTON" class="title-prompt" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- Main Menu -->
         <ui:VisualElement name="screen-main" class="screen-panel" picking-mode="Ignore">
             <ui:VisualElement class="panel-card" picking-mode="Ignore">
-                <ui:Label text="GAME PK" class="panel-heading" picking-mode="Ignore" />
+                <ui:Label text="PHÁ CẢNH" class="panel-heading panel-heading--brand" picking-mode="Ignore" />
                 <ui:VisualElement name="main-menu-list" class="menu-list" picking-mode="Ignore">
                     <ui:Label name="main-item-0" text="VERSUS CPU" class="menu-item" picking-mode="Ignore" />
                     <ui:Label name="main-item-1" text="VERSUS PLAYER" class="menu-item" picking-mode="Ignore" />

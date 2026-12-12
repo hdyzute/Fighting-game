@@ -24,6 +24,7 @@ namespace GamePK.EditorTools
         [MenuItem("GamePK/Build Menu Scene")]
         public static void Build()
         {
+            BrandingBuilder.Apply();
             EnsureFolderExists("Assets/_Game/Scenes");
             EnsureFolderExists(UiFolder);
 
