@@ -1,6 +1,6 @@
 # TASK-016: Đường ống nhân vật 3D (hình nộm Y Bot)
 
-Giai đoạn 3: nhân vật A. Trạng thái: **chờ làm**.
+Giai đoạn 3: nhân vật A. Trạng thái: **chưa đạt**: trong bản build, nhân vật đứng chữ T, không có animation. Sửa ở [TASK-017](TASK-017.md) mục 1.
 
 ## Điều kiện trước khi làm
 
@@ -226,3 +226,23 @@ Model Lăng Sương, tô màu kiểu anime, tóc và vải bay, đổi hiệu �
   - `AirAttack` (Mixamo `Jump Attack`) có biên độ vung kiếm rất xa về trước (`X = 1.56 m`) so với hitbox trên không (`-0.20..0.80 m`); khi thay bằng clip chém không trung gọn hơn (hoặc tách clip riêng) sẽ khớp hơn nữa.
   - `AntiAir` đang tạm dùng `AttackHeavy` (chém bổ xuống) trong khi hitbox vươn cao lên `Y = 2.00 m` (có hỗ trợ nhấc nhẹ thân nhân vật `0.75 m`); bổ sung `AntiAir.fbx` chém ngược lên sẽ khớp hoàn toàn.
 - Còn 3 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe`.
+
+---
+
+## Nghiệm thu (Claude, 12/12/2026)
+
+**Chưa đạt.** Phần code, test và tài liệu đều đúng, nhưng **trong game thật, nhân vật không cử động**.
+
+**Đã kiểm tra, đúng:**
+- Test EditMode: exit code 0, 188/188 đạt. 0 lỗi, 0 cảnh báo biên dịch.
+- `GamePK.Combat` không đổi từ TASK-014 (`git diff 1e6187f HEAD -- Combat/` trống). Kiểm tra tĩnh sạch.
+- Cài đặt nhập `.fbx` đúng (Humanoid, Avatar lấy từ `Y_Bot`, `loopTime` đúng). 21 file `.fbx` đi qua Git LFS.
+- Màn tiêu đề hiện `PHÁ CẢNH` đủ dấu. Font OFL có ghi nguồn.
+
+**Lỗi chặn:** mở `game/Builds/GamePK.exe`, vào VERSUS CPU, cả hai hình nộm **đứng dang tay chữ T** suốt trận (đứng, ngồi, nhảy, đánh, bị đánh), kiếm chĩa ngang ra từ tay.
+- Nguyên nhân: trong `Arena.unity`, ô `animationSet` của cả `Fighter1Model` và `Fighter2Model` là `{fileID: 0}` (rỗng). Rất có thể `ArenaSceneBuilder` đã chạy **trước** khi `AnimationBindingBuilder` tạo `YBotAnimationSet.asset`. Khi đó `LoadAssetAtPath` trả về `null`, và builder lặng lẽ gán `null` mà không báo lỗi.
+- Báo cáo ghi "Đạt" cho bảng `ImpactTime` vì `ImpactTimeCalibrator` đo bằng cách lấy mẫu clip trong Editor, **không phải** trong game đang chạy. Không ai mở bản build ra xem.
+
+**Bài học, áp dụng từ TASK-017:**
+- Builder nào thiếu tài nguyên thì phải **dừng và báo lỗi**, không gán `null`.
+- Mọi phiếu có thay đổi hình ảnh phải kèm **ảnh chụp từ chính bản build** (chế độ chụp tự động, TASK-017 mục 2).

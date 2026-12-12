@@ -91,4 +91,4 @@ Character expression sheet of the same young female sword cultivator, head and s
 | 2 | Chủ dự án | Tải animation theo [TAI_ANIMATION.md](TAI_ANIMATION.md) |
 | 3 | Anti | [TASK-016](../tasks/TASK-016.md): đường ống nhân vật 3D, dùng hình nộm Y Bot để khớp animation với khung đòn |
 | 4 | Chủ dự án | Dựng Lăng Sương trong **VRoid Studio** (miễn phí, chuyên tạo nhân vật anime 3D, có sẵn tóc và vải bay). Claude sẽ viết hướng dẫn từng bước khi tới bước này |
-| 5 | Anti | TASK-017: thay Y Bot bằng Lăng Sương, tô màu kiểu anime, tóc và dải lụa bay, hiệu ứng băng |
+| 5 | Anti | Phiếu sau TASK-017: thay Y Bot bằng Lăng Sương, tô màu kiểu anime, tóc và dải lụa bay, hiệu ứng băng |

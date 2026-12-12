@@ -1,6 +1,6 @@
 # TASK-015: Màn hình tiêu đề, menu, tạm dừng, kết quả
 
-Giai đoạn 4 (thành game), phần không phụ thuộc chủ đề nhân vật. Trạng thái: **chờ làm**.
+Giai đoạn 4 (thành game), phần không phụ thuộc chủ đề nhân vật. Trạng thái: **đạt** (Claude nghiệm thu 12/12/2026).
 
 ## Mục tiêu
 
@@ -125,3 +125,13 @@ Chọn nhân vật (mới có 1 nhân vật), tên game thật, logo, nhạc n�
 `nothing to commit, working tree clean` (tại commit `39208c9`).
 
 **Vấn đề hoặc đề xuất:** Không có lỗi chặn. Còn 2 mục `**(chủ dự án)**` chờ chủ dự án tự kiểm tra trên bản build `C:\Dev\GamePK\game\Builds\GamePK.exe` vừa xuất.
+
+---
+
+## Nghiệm thu (Claude, 12/12/2026)
+
+**Đạt.** Claude nghiệm thu cùng lúc với TASK-016, đo trên commit `a51f854`:
+- Chạy lại toàn bộ test EditMode: exit code 0, 188/188 đạt (trong đó có 11 test `GameFlowTests` của phiếu này), 0 lỗi, 0 cảnh báo biên dịch.
+- `GamePK.Combat` và `GamePK.Flow` không dùng `UnityEngine`, `float`, `double` hay `System.Random`.
+- Mở bản build bằng tay: màn tiêu đề → Enter → menu chính 6 mục → VERSUS CPU → chọn độ khó → vào trận. Esc mở menu tạm dừng. Mọi thứ đúng phiếu.
+- Menu đang dùng chữ trắng trên khung tối, chưa có hình nền. Phần trang trí menu để sau, khi có ảnh nhân vật.

@@ -1,6 +1,6 @@
 # Kế hoạch game đối kháng Phá Cảnh
 
-Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). **Giai đoạn 2 xong về code** (TASK-004 đến 010 đạt, hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). TASK-011 phòng tập, 012 chiêu đặc biệt và thanh nộ, 013 đấu với máy, 014 đòn hở phạt được và máy đỡ chờ đạt. TASK-015 menu anti đã làm, chờ Claude nghiệm thu. **Đã chốt chủ đề tu tiên** (mục 7). Việc hiện tại: chủ dự án tạo ảnh và tải animation theo [docs/nhan_vat/](docs/nhan_vat/KIEM_TU.md), rồi anti làm [TASK-016](docs/tasks/TASK-016.md) đường ống nhân vật 3D. Bản chơi thử: `game/Builds/GamePK.exe`.
+Trạng thái: **đã chốt Unity 2.5D** (11/12/2026). Giai đoạn 1 xong (TASK-001 đến 003 đạt). **Giai đoạn 2 xong về code** (TASK-004 đến 010 đạt, hiệu ứng theo [docs/HIEU_UNG.md](docs/HIEU_UNG.md)). TASK-011 phòng tập, 012 chiêu đặc biệt và thanh nộ, 013 đấu với máy, 014 đòn hở phạt được và máy đỡ chờ đạt. TASK-015 menu đạt. **Đã chốt chủ đề tu tiên và tên game Phá Cảnh** (mục 7). TASK-016 đường ống nhân vật 3D chưa đạt (nhân vật đứng chữ T trong bản build). Việc hiện tại: [TASK-017](docs/tasks/TASK-017.md) sửa lỗi đó, thêm chế độ chụp ảnh tự động, dựng đài đấu trên biển mây và chỉnh camera. Song song: chủ dự án tạo ảnh Lăng Sương theo [docs/nhan_vat/KIEM_TU.md](docs/nhan_vat/KIEM_TU.md). Bản chơi thử: `game/Builds/GamePK.exe`.
 
 ## 1. Game sẽ làm gì
 
