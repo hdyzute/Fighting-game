@@ -10,15 +10,16 @@ namespace GamePK.EditorTools
     public static class ImpactTimeCalibrator
     {
         private const float UnitsToMeters = 1f / MatchState.UnitsPerMeter;
+        internal const float CalibrationYawDeg = 105f;
 
-        private struct MoveEntry
+        internal struct MoveEntry
         {
             public string Label;
             public AnimationSlot Slot;
             public string MovePath;
         }
 
-        private static readonly MoveEntry[] All13Moves =
+        internal static readonly MoveEntry[] All13Moves =
         {
             new MoveEntry { Label = "Light", Slot = AnimationSlot.AttackLight, MovePath = MoveAssetBuilder.LightAssetPath },
             new MoveEntry { Label = "Medium", Slot = AnimationSlot.AttackMedium, MovePath = MoveAssetBuilder.MediumAssetPath },
@@ -63,7 +64,7 @@ namespace GamePK.EditorTools
 
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(yBotPrefab);
             instance.transform.position = Vector3.zero;
-            instance.transform.rotation = Quaternion.Euler(0f, 105f, 0f);
+            instance.transform.rotation = Quaternion.Euler(0f, CalibrationYawDeg, 0f);
 
             Animator animator = instance.GetComponentInChildren<Animator>();
             animator.applyRootMotion = false;
@@ -131,7 +132,34 @@ namespace GamePK.EditorTools
             Rect hitbox,
             AnimationSlot slot)
         {
-            AnimationClip clip = binding.Clip;
+            ComputeSuggestedTimings(
+                instance,
+                rightHand,
+                binding.Clip,
+                binding.ImpactTime,
+                hitbox,
+                slot,
+                out float start,
+                out float impact,
+                out float end);
+
+            binding.StartTime = start;
+            binding.ImpactTime = impact;
+            binding.EndTime = end;
+            EditorUtility.SetDirty(binding);
+        }
+
+        internal static void ComputeSuggestedTimings(
+            GameObject instance,
+            Transform rightHand,
+            AnimationClip clip,
+            float fallbackImpactTime,
+            Rect hitbox,
+            AnimationSlot slot,
+            out float suggestedStart,
+            out float suggestedImpact,
+            out float suggestedEnd)
+        {
             float len = clip.length;
             int steps = Mathf.Max(20, Mathf.CeilToInt(len * 60f));
 
@@ -149,7 +177,7 @@ namespace GamePK.EditorTools
                 searchEnd = 0.80f * len;
             }
 
-            float bestTime = binding.ImpactTime;
+            float bestTime = fallbackImpactTime;
             float bestScore = float.MaxValue;
             Vector3 prevTip = Vector3.zero;
             bool hasPrev = false;
@@ -201,13 +229,12 @@ namespace GamePK.EditorTools
                 end = Mathf.Min(len, bestTime + 0.15f);
             }
 
-            binding.StartTime = Round3(start);
-            binding.ImpactTime = Round3(Mathf.Clamp(bestTime, start + 0.02f, end - 0.02f));
-            binding.EndTime = Round3(end);
-            EditorUtility.SetDirty(binding);
+            suggestedStart = Round3(start);
+            suggestedImpact = Round3(Mathf.Clamp(bestTime, start + 0.02f, end - 0.02f));
+            suggestedEnd = Round3(end);
         }
 
-        private static Rect BuildHitboxRect(MoveAsset move)
+        internal static Rect BuildHitboxRect(MoveAsset move)
         {
             float cx = move.HitboxX * UnitsToMeters;
             float w = move.HitboxWidth * UnitsToMeters;
@@ -222,14 +249,14 @@ namespace GamePK.EditorTools
             return new Rect(cx - w * 0.5f, y, w, h);
         }
 
-        private static void ComputeSwordSegment(Transform rightHand, out Vector3 hilt, out Vector3 tip)
+        internal static void ComputeSwordSegment(Transform rightHand, out Vector3 hilt, out Vector3 tip)
         {
             hilt = rightHand.TransformPoint(SwordVisual.HandLocalOffset);
             Quaternion rot = rightHand.rotation * SwordVisual.HandLocalRotation;
             tip = hilt + (rot * Vector3.up) * (0.04f + SwordVisual.BladeLength);
         }
 
-        private static float DistanceSegmentToRect(Vector3 a, Vector3 b, Rect rect)
+        internal static float DistanceSegmentToRect(Vector3 a, Vector3 b, Rect rect)
         {
             float minDist = float.MaxValue;
             const int samples = 8;
