@@ -5,36 +5,8 @@ using UnityEngine.InputSystem;
 
 namespace GamePK.Runtime
 {
-    public sealed class MatchRunner : MonoBehaviour
+    public sealed partial class MatchRunner : MonoBehaviour
     {
-        [Header("Data Assets")]
-        [SerializeField] private MoveAsset lightMove;
-        [SerializeField] private MoveAsset mediumMove;
-        [SerializeField] private MoveAsset heavyMove;
-        [SerializeField] private MoveAsset crouchLightMove;
-        [SerializeField] private MoveAsset crouchMediumMove;
-        [SerializeField] private MoveAsset crouchHeavyMove;
-        [SerializeField] private MoveAsset airLightMove;
-        [SerializeField] private MoveAsset airMediumMove;
-        [SerializeField] private MoveAsset airHeavyMove;
-        [SerializeField] private MoveAsset projectileMove;
-        [SerializeField] private MoveAsset rushMove;
-        [SerializeField] private MoveAsset antiAirMove;
-        [SerializeField] private MoveAsset superMove;
-        [SerializeField] private FeelSettings feelSettings;
-        [SerializeField] private CpuProfileAsset cpuEasyProfile;
-        [SerializeField] private CpuProfileAsset cpuNormalProfile;
-        [SerializeField] private CpuProfileAsset cpuHardProfile;
-
-        [Header("Components")]
-        [SerializeField] private FighterView fighterView;
-        [SerializeField] private DebugHud debugHud;
-        [SerializeField] private MatchHud matchHud;
-        [SerializeField] private ArenaMenuOverlay menuOverlay;
-        [SerializeField] private HitEffects hitEffects;
-        [SerializeField] private CameraShake cameraShake;
-        [SerializeField] private CombatAudio combatAudio;
-
         private Match _match;
         private MoveSet _cachedMoveSet;
         private TickClock _clock;
@@ -55,35 +27,10 @@ namespace GamePK.Runtime
 
         public Match Match => _match;
 
-        private void Awake()
-        {
-            _clock = new TickClock();
-            _inputReader = new PlayerInputReader();
-            _training = new TrainingSession();
-            _opponent = new MatchOpponentManager(ToProfile(cpuEasyProfile), ToProfile(cpuNormalProfile), ToProfile(cpuHardProfile));
-            _activeFeel = feelSettings != null ? feelSettings : (_fallbackFeel = ScriptableObject.CreateInstance<FeelSettings>());
-
-            if (fighterView == null) fighterView = GetComponent<FighterView>() ?? gameObject.AddComponent<FighterView>();
-            if (debugHud == null) debugHud = GetComponent<DebugHud>() ?? gameObject.AddComponent<DebugHud>();
-            if (matchHud == null) matchHud = FindAnyObjectByType<MatchHud>();
-            if (menuOverlay == null) menuOverlay = FindAnyObjectByType<ArenaMenuOverlay>();
-            if (hitEffects == null) hitEffects = GetComponent<HitEffects>() ?? gameObject.AddComponent<HitEffects>();
-            if (cameraShake == null) cameraShake = GetComponent<CameraShake>() ?? gameObject.AddComponent<CameraShake>();
-            if (combatAudio == null) combatAudio = GetComponent<CombatAudio>() ?? gameObject.AddComponent<CombatAudio>();
-
-            GameSession.InitializeArenaMatch(out _trainingMode, _opponent, _training, combatAudio, cameraShake);
-            _autoCapture = AutoCaptureSession.AttachIfEnabled(this);
-            matchHud?.SetHideTrainingForCapture(_autoCapture != null);
-            fighterView.EnsureInitialized();
-            menuOverlay?.Bind(this);
-            ResetMatch();
-            hitEffects.Warmup();
-            fighterView.WarmupEffects();
-        }
-
         private void OnDestroy() => Destroy(_fallbackFeel);
         public void RestartFromOverlay() => ResetMatch();
         public void ResetForAutoCapture() => ResetMatch();
+
         public void SetDebugBoxesForAutoCapture(bool enabled)
         {
             _showDebugBoxes = enabled;
@@ -212,15 +159,7 @@ namespace GamePK.Runtime
 
         private void ResetMatch()
         {
-            if (_cachedMoveSet == null)
-            {
-                _cachedMoveSet = new MoveSet(
-                    ToData(lightMove), ToData(mediumMove), ToData(heavyMove),
-                    ToData(crouchLightMove), ToData(crouchMediumMove), ToData(crouchHeavyMove),
-                    ToData(airLightMove), ToData(airMediumMove), ToData(airHeavyMove),
-                    ToData(projectileMove), ToData(rushMove), ToData(antiAirMove), ToData(superMove));
-            }
-
+            EnsureMoveSetLoaded();
             _match = new Match(_cachedMoveSet, _cachedMoveSet, _trainingMode ? MatchRules.Training : MatchRules.Versus);
             _clock.Reset();
             _lastP1Input = default;
@@ -242,8 +181,5 @@ namespace GamePK.Runtime
             cameraShake.ResetShake();
             fighterView.ResetView(state, _activeFeel, _showDebugBoxes);
         }
-
-        private static MoveData ToData(MoveAsset asset) => asset != null ? asset.ToMoveData() : null;
-        private static CpuProfile ToProfile(CpuProfileAsset asset) => asset != null ? asset.ToProfileData() : null;
     }
 }
