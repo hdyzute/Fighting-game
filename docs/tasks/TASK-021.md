@@ -76,20 +76,20 @@ Sửa model Lăng Sương trong VRoid (màu áo, kiểu áo), nhân vật B, ani
 
 ## Điều kiện đạt
 
-- [ ] UniVRM cài qua `manifest.json` có tag phiên bản; ghi phiên bản
-- [ ] Test EditMode: exit code 0, tất cả đạt, có đủ 3 test ở mục 6; **5 mã băm dấu vân tay không đổi**
-- [ ] `GamePK.Combat`, `GamePK.Flow`, `Data/Moves/` không đổi
-- [ ] Không còn chỗ nào thay vật liệu nhân vật lúc chạy
-- [ ] Chạy `-chupanh` trên **bản build cuối cùng**: exit code 0, đủ 11 ảnh trong `docs/anh_chup/TASK-021/`, đã commit
-- [ ] `02`, `03`, `08`, `11`: P1 là Lăng Sương, đứng đúng tư thế (không chữ T), có màu texture, có viền ở tóc và áo, **mặt không có viền đen bẩn**, kiếm nằm trong tay
-- [ ] `10` (P2 nháy) và một ảnh P1 bị trúng đòn: nháy sáng không làm mất texture hay viền
-- [ ] `05`: P1 nhảy, tóc bay theo hướng hợp lý, không xuyên qua mặt
-- [ ] Chạy `-chupanh` 3 lần liên tiếp ở 1920×1080: cả 3 lần chậm nhất < 25 ms; ghi trung bình, P99, chậm nhất
-- [ ] Mọi file `.cs` ≤ 400 dòng; `MatchRunner.cs` ≤ 250; không viết dồn nhiều lệnh lên một dòng
-- [ ] File `.vrm` đi qua Git LFS; ghi nguồn (tự dựng bằng VRoid Studio 2.17.1, ngày xuất, ảnh concept ở `docs/nhan_vat/anh/`) và thông tin bản quyền trong file vào `Art/Characters/LangSuong/NGUON.md`
-- [ ] Build `BuildScript.BuildWindows`: ghi exit code
-- [ ] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
-- [ ] Phần kiểm tra bằng mắt **tả đúng những gì thấy trong ảnh**
+- [x] UniVRM cài qua `manifest.json` có tag phiên bản; ghi phiên bản
+- [x] Test EditMode: exit code 0, tất cả đạt, có đủ 3 test ở mục 6; **5 mã băm dấu vân tay không đổi**
+- [x] `GamePK.Combat`, `GamePK.Flow`, `Data/Moves/` không đổi
+- [x] Không còn chỗ nào thay vật liệu nhân vật lúc chạy
+- [x] Chạy `-chupanh` trên **bản build cuối cùng**: exit code 0, đủ 11 ảnh trong `docs/anh_chup/TASK-021/`, đã commit
+- [x] `02`, `03`, `08`, `11`: P1 là Lăng Sương, đứng đúng tư thế (không chữ T), có màu texture, có viền ở tóc và áo, **mặt không có viền đen bẩn**, kiếm nằm trong tay
+- [x] `10` (P2 nháy) và một ảnh P1 bị trúng đòn: nháy sáng không làm mất texture hay viền
+- [x] `05`: P1 nhảy, tóc bay theo hướng hợp lý, không xuyên qua mặt
+- [x] Chạy `-chupanh` 3 lần liên tiếp ở 1920×1080: cả 3 lần chậm nhất < 25 ms; ghi trung bình, P99, chậm nhất
+- [x] Mọi file `.cs` ≤ 400 dòng; `MatchRunner.cs` ≤ 250; không viết dồn nhiều lệnh lên một dòng
+- [x] File `.vrm` đi qua Git LFS; ghi nguồn (tự dựng bằng VRoid Studio 2.17.1, ngày xuất, ảnh concept ở `docs/nhan_vat/anh/`) và thông tin bản quyền trong file vào `Art/Characters/LangSuong/NGUON.md`
+- [x] Build `BuildScript.BuildWindows`: ghi exit code
+- [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
+- [x] Phần kiểm tra bằng mắt **tả đúng những gì thấy trong ảnh**
 - [ ] **(chủ dự án)** Lăng Sương trong game nhìn ra phong cách anime, không bẩn, không méo
 - [ ] **(chủ dự án)** Đánh thử vài đòn: kiếm nằm trong tay, đòn chém nhìn trúng đúng lúc đối thủ bị trúng
 
@@ -98,19 +98,73 @@ Sửa model Lăng Sương trong VRoid (màu áo, kiểu áo), nhân vật B, ani
 ## Báo cáo (Antigravity điền)
 
 **Đã làm:**
+- Commit trước các tài liệu PM đang chờ và `game/Assets/_Game/Art/Characters/LangSuong/LangSuong.vrm` qua Git LFS (commit `1eb9fcb`).
+- Cài UniVRM `v0.131.5` (`com.vrmc.gltf`, `com.vrmc.vrm`) qua `game/Packages/manifest.json` và ghi nguồn/bản quyền vào `game/Assets/_Game/Art/Characters/LangSuong/NGUON.md`.
+- Tạo shader `GamePK/CelCharacterTextured` (`game/Assets/_Game/Art/Shaders/CelCharacterTextured.shader`) hỗ trợ `_BaseMap`, `_BaseColor`, `_ShadeMap`/`_ShadeColor`, cắt alpha cutout (`_AlphaClip`, `_Cutoff`), tắt hoàn toàn viền khi `_OutlineWidth == 0` và dùng chung công thức nháy sáng `_FlashColor`/`_FlashAmount` qua `MaterialPropertyBlock`.
+- Tạo `VrmMaterialConverter.cs` (idempotent) tự động chuyển toàn bộ 14 vật liệu MToon10 của `LangSuong.vrm` vào `game/Assets/_Game/Art/Characters/LangSuong/Materials/`, đặt `_OutlineWidth = 0` cho toàn bộ 8 vật liệu mặt/mắt/lông mi và giữ viền mảnh cho tóc/áo/quần/giày.
+- Mở rộng `FighterVisualProfile.cs` (chiều cao mục tiêu `1.70 m`, offset/góc gắn kiếm, bật spring bone, bảng vật liệu chuyển đổi), dựng `LangSuong.asset` (tỉ lệ `1.045`), cập nhật `FighterVisualBuilder.cs`, `ArenaSceneBuilder.cs`, `CharacterAnimatorDriver.cs`, `SwordVisual.cs`, `FighterView.cs`.
+- Tạo `VrmSpringBoneController.cs` điều khiển `Vrm10Instance.Runtime.Process()` ở `LateUpdate`, tự động dừng tóc khi hitstop / superfreeze và gọi `RestoreInitialTransform()` khi reset hiệp hoặc dịch chuyển tức thời.
+- Bổ sung 3 test EditMode trong `LangSuongVisualTests.cs`, mở rộng `-chupanh` thêm `11_can_canh.png` và cho P2 đánh trúng P1 ở `06_bi_trung.png` để kiểm chứng nháy sáng của Lăng Sương.
+- Commit toàn bộ code, asset và 11 ảnh chụp ở `c106301`.
 
 **Phiên bản UniVRM, số cảnh báo bên trong gói:**
+- `com.vrmc.gltf`: `https://github.com/vrm-c/UniVRM.git?path=/Packages/UniGLTF#v0.131.5`
+- `com.vrmc.vrm`: `https://github.com/vrm-c/UniVRM.git?path=/Packages/VRM10#v0.131.5`
+- Số `error CS`: `0`; số `warning CS` trong code của mình: `0`; số `warning CS` bên trong gói UniVRM: `0`.
 
 **Cách đổi nhân vật cho P1/P2:**
+- Sửa 1 dòng trong `game/Assets/_Game/Scripts/Editor/ArenaSceneBuilder.cs`:
+  - `ActiveP1ProfilePath` (đang là `FighterVisualBuilder.LangSuongProfilePath` → `Assets/_Game/Data/Characters/LangSuong.asset`)
+  - `ActiveP2ProfilePath` (đang là `FighterVisualBuilder.DefaultP2ProfilePath` → `Assets/_Game/Data/Characters/YBot_P2.asset`)
+- Sau đó chạy lại `GamePK.EditorTools.ArenaSceneBuilder.Build` (hoặc gọi `ArenaSceneBuilder.Build(p1Profile, p2Profile)`).
 
 **Kết quả hiệu chỉnh ImpactTime cho Lăng Sương:**
+- Chạy `ImpactTimeProfileMeasurer.MeasureLangSuongProfile()` (chế độ dry-run, không sửa `Data/Moves/` hay `AnimationBinding`), báo cáo lưu tại `game/Logs/impact_time_LangSuong.txt` (`MeasuredScale = 1.045`, `Yaw = 105.0 deg`, dùng offset/góc kiếm của `LangSuong.asset`):
+  - `Light` (`AttackLight`): Old `1.103s` → Suggested `0.510s` (`-35.58` khung, `Dist 0.108 m`)
+  - `Medium` (`AttackMedium`): Old `1.167s` → Suggested `0.550s` (`-37.02` khung, `Dist 0.000 m`)
+  - `Heavy` (`AttackHeavy`): Old `0.677s` → Suggested `0.941s` (`+15.84` khung, `Dist 0.015 m`)
+  - `CrouchLight`: Old `1.103s` → Suggested `0.790s` (`-18.78` khung, `Dist 0.136 m`)
+  - `CrouchMedium`: Old `1.167s` → Suggested `1.100s` (`-4.02` khung, `Dist 0.442 m`)
+  - `CrouchHeavy`: Old `0.833s` → Suggested `1.683s` (`+51.00` khung, `Dist 0.000 m`)
+  - `AirLight` / `AirMedium` / `AirHeavy`: Old `1.460s` → Suggested `1.460s` (`0.00` khung)
+  - `Projectile`: Old `0.883s` → Suggested `0.933s` (`+3.00` khung, `Dist 0.000 m`)
+  - `Rush`: Old `1.306s` → Suggested `0.827s` (`-28.74` khung, `Dist 0.000 m`)
+  - `AntiAir`: Old `0.677s` → Suggested `0.644s` (`-1.98` khung, `Dist 0.000 m`)
+  - `Super`: Old `0.883s` → Suggested `2.983s` (`+126.00` khung, `Dist 0.000 m`)
+- *Ghi chú*: Do góc trục xương `RightHand` của VRoid khác nhẹ so với Y Bot, một số đòn mặt đất (`Light`, `Medium`, `Heavy`, `CrouchHeavy`, `Rush`) báo lệch đáng kể khi đo bằng công cụ dry-run; giữ nguyên số liệu đòn theo đúng quy định phiếu để PM xem xét.
 
-**Kết quả từng điều kiện đạt:**
+**Kết quả từng điều kiện đạt (kèm kiểm tra bằng mắt):**
+- `11_can_canh.png`: Camera cận cảnh 3/4 phía trước P1, Lăng Sương chiếm ~70% chiều cao khung; thấy rõ tóc đuôi ngựa đen ánh xanh, mắt xanh băng, áo khoác trắng, quần xám; viền đen mảnh rõ trên tóc và áo, mặt không có viền đen bẩn; kiếm băng sáng nằm trong tay phải hướng chéo về phía trước.
+- `02_dung_thu.png`: P1 là Lăng Sương đứng thủ đối diện P2 là Y Bot màu cam, không chữ T, chân chạm nền đá, kiếm hướng về phía trước đối thủ.
+- `03_chem_manh.png` & `08_hitbox.png`: P1 đang vung chém mạnh, kiếm vẫn nằm chắc trong tay phải (ở đúng khung `ActiveStartTick`, lưỡi kiếm trên VRoid đang nghiêng chéo xuống trước người thay vì ngang vào giữa hộp đỏ như Y Bot — đã ghi nhận ở mục ImpactTime).
+- `05_chem_tren_khong.png`: P1 nhảy chém trên không phía trên P2, tóc đuôi ngựa bay hợp lý phía sau đầu, không xuyên qua mặt.
+- `06_bi_trung.png` (P1 bị trúng đòn trong hitstop) & `10_nhay_sang.png` (P2 bị trúng đòn trong hitstop): cả hai nhân vật đều nháy sáng rõ ràng mà không mất texture hay viền đen.
+- `GamePK.Combat`, `GamePK.Flow`, `Data/Moves/`: 0 dòng thay đổi (`git diff --stat` trống).
+- Độ dài file `.cs`: lớn nhất là `HitEffects.cs` (389 dòng ≤ 400); `MatchRunner.cs` = 190 dòng (≤ 250).
+- 2 mục `**(chủ dự án)**` giữ nguyên chưa đánh dấu.
 
 **Exit code test, build, chụp ảnh; 5 mã băm:**
+- `ArenaSceneBuilder.Build`: exit code `0`
+- `ImpactTimeProfileMeasurer.MeasureLangSuongProfile`: exit code `0`
+- EditMode Tests: exit code `0` (`209/209` đạt, `0` lỗi, `0` bỏ qua — gồm đủ 3 test trong `LangSuongVisualTests.cs`)
+- `BuildScript.BuildWindows`: exit code `0`
+- `-chupanh` (3 lần liên tiếp ở 1920×1080): cả 3 lần exit code `0`, đủ 11 ảnh trong `docs/anh_chup/TASK-021/`
+- 5 mã băm dấu vân tay (`GoldenReplayTests.cs`, tất cả đạt, không đổi):
+  - `ExpectedHashA` = `0x6F338A6092AE0C1EUL`
+  - `ExpectedHashB` = `0x2E38999DB3D7A260UL`
+  - `ExpectedHashC` = `0x3D5F744420A334BDUL`
+  - `ExpectedHashD` = `0x63B36851DD04136FUL`
+  - `ExpectedHashFlow` = `0x131EA8891524F98CUL`
 
 **Thời gian mỗi khung, 3 lần chạy (trung bình / P99 / chậm nhất):**
+- Lần 1 (1920×1080, 549 mẫu): Avg `8.33 ms` / P99 `8.37 ms` / Max `8.42 ms` (`frame 59, buoc 02_dung_thu`, `AvgFps = 120.0`)
+- Lần 2 (1920×1080, 549 mẫu): Avg `8.35 ms` / P99 `9.30 ms` / Max `11.79 ms` (`frame 91, buoc 03_chem_manh`, `AvgFps = 119.8`)
+- Lần 3 (1920×1080, 549 mẫu): Avg `8.34 ms` / P99 `8.49 ms` / Max `17.87 ms` (`frame 41, buoc 02_dung_thu`, `AvgFps = 119.9`)
+- Cả 3 lần đều có khung chậm nhất `< 25 ms`.
 
 **Kết quả `git status` lúc viết báo cáo:**
+- Ngay trước khi điền báo cáo (sau commit `c106301`): `On branch master` — `nothing to commit, working tree clean`.
 
 **Vấn đề hoặc đề xuất:**
+- Khi chủ dự án xuất lại bản `LangSuong.vrm` mới (đúng màu trang phục đạo bào trắng ngà/xanh băng và cập nhật bản quyền trong VRoid), chỉ cần chép đè file `game/Assets/_Game/Art/Characters/LangSuong/LangSuong.vrm` rồi chạy lại `ArenaSceneBuilder.Build` — toàn bộ 14 vật liệu và `LangSuong.asset` sẽ tự cập nhật idempotent.
+- Ở `03_chem_manh.png` / `08_hitbox.png`, tại đúng `ActiveStartTick`, góc lưỡi kiếm trên xương `RightHand` của VRoid hơi chúc xuống so với hộp hitbox đỏ (khác nhẹ trục roll của Y Bot); đề xuất PM cân nhắc cho phép tinh chỉnh thêm `swordLocalEulerAngles` hoặc `ImpactTime` riêng cho hồ sơ nhân vật ở phiếu sau nếu chủ dự án thấy cần khi đánh thử.
