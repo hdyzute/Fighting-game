@@ -1,6 +1,6 @@
 # TASK-019: Núi đá dựng đứng, khung hình ổn định, chân không bị thanh nộ che
 
-Giai đoạn 3: hình ảnh. Trạng thái: **chờ làm**.
+Giai đoạn 3: hình ảnh. Trạng thái: **đạt** (PM nghiệm thu 12/12/2026, còn 2 mục chủ dự án chơi thử).
 
 ## Vì sao có phiếu này
 
@@ -142,3 +142,23 @@ Model Lăng Sương, nhân vật B, âm thanh, menu, animation, đổi sàn, đ�
 **Vấn đề hoặc đề xuất:**
 - Hai mục kiểm tra thủ công `**(chủ dự án)**` được giữ trống để chủ dự án xem bộ ảnh trong `docs/anh_chup/TASK-019/` và chơi thử trực tiếp bản build `game/Builds/GamePK.exe`.
 - Các file `KE_HOACH.md`, `docs/tasks/TASK-018.md` và `docs/HUONG_DAN_PM.md` có sẵn sửa đổi từ trước trong working tree của PM nên không được đụng tới hay đưa vào commit của TASK-019.
+
+---
+
+## Nghiệm thu (PM, 12/12/2026)
+
+**Đạt.** Đo trên commit `f3ab15c`.
+
+**Đã kiểm tra, đúng:**
+- Chạy lại test EditMode: exit code 0, 195/195 đạt, 0 `error CS`, 0 `warning CS`. Có đủ 2 test mới ở mục 5.
+- `Combat/` và `Flow/` không đổi so với `d73ce95`. Kiểm tra tĩnh sạch. Không còn chỗ nào đổi vật liệu nhân vật.
+- `git status`: chỉ còn các file tài liệu của PM (`KE_HOACH.md`, `TASK-018.md`, `HUONG_DAN_PM.md`), không có file của anti.
+- PM tự chạy `-chupanh` 3 lần liên tiếp trên bản build: exit code 0 cả 3 lần. Trung bình 8,33 / 8,34 / 8,33 ms; P99 8,39 / 8,78 / 8,47 ms; chậm nhất **8,53 / 9,62 / 9,42 ms**. Khung hình rất đều nhờ giới hạn 120 khung/giây.
+- `09`, `02`: núi đã thành cột đá dựng đứng cao, nhô khỏi biển mây, ba lớp nhạt dần. Cây tùng mọc trên đỉnh vách, không còn lơ lửng. Sau hoành phi cổng là trời thoáng. Xà cổng dừng ở cột, hết giống torii.
+- `05`: P1 nhảy, chân P2 nằm trên thanh nộ, còn chừa một khoảng sàn.
+- `07`, `10`: giữ màu cel-shaded và viền đen. `07` vẫn thấy P2 ở mép phải.
+
+**Ghi chú (không chặn):**
+- Các cột núi lớp gần cao gần bằng nhau và cùng dáng, nhìn hơi đều như hàng rào. Nếu chủ dự án muốn đẹp hơn thì sau này cho cao thấp chênh nhau nhiều hơn.
+- `AutoCaptureScript.cs` 399 dòng, `MatchRunner.cs` 249 dòng: sát giới hạn, phiếu nào sửa tiếp hai file này phải tách trước. Đã đưa vào TASK-020.
+- Nợ kỹ thuật có từ trước: các file dài hơn 400 dòng trong `Combat/`, `Flow/`, `Tests/`. Đã đưa vào TASK-020.

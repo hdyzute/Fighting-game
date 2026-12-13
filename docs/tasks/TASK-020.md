@@ -1,6 +1,6 @@
 # TASK-020: Khóa kết quả trận đấu bằng "dấu vân tay", rồi tách các file quá dài
 
-Giai đoạn 3: dọn nền trước khi thay nhân vật. Trạng thái: **chờ làm**.
+Giai đoạn 3: dọn nền trước khi thay nhân vật. Trạng thái: **đạt** (PM nghiệm thu 13/12/2026, còn mục chủ dự án chơi thử).
 
 ## Vì sao có phiếu này
 
@@ -154,3 +154,21 @@ Model Lăng Sương, nhân vật B, âm thanh, animation, đổi đài đấu, �
 **Vấn đề hoặc đề xuất:**
 - Thực tế trong `Tests/EditMode/` có 11 file vượt 400 dòng (không phải 12) và cả 11 file đều đã được tách gọn dưới 375 dòng.
 - Bộ 5 test dấu vân tay trong `GoldenReplayTests.cs` sẽ bảo vệ tự động mọi thay đổi ở các phiếu sau khỏi hồi quy ngoài ý muốn trong `Combat/` và `Flow/`.
+
+---
+
+## Nghiệm thu (PM, 13/12/2026)
+
+**Đạt.** Đo trên commit `9f769c7`.
+
+**Đã kiểm tra, đúng:**
+- Thứ tự commit đúng: `9310466` (chỉ thêm `GoldenReplayTests.cs`, `MatchChecksum.cs` và `.meta`, không động vào code game) đứng trước `f8a8590` (tách file). Vì `9310466` không đổi code game, các mã băm ghi ở đó đúng là của code cũ.
+- `git diff 9310466 HEAD` của `GoldenReplayTests.cs` và `MatchChecksum.cs`: rỗng. Không ai sửa hằng số hay hàm băm sau khi tách.
+- Hàm băm đủ chặt: băm mọi trường của `MatchState`, hai `FighterState` (khoảng 37 trường mỗi người), hai đạn, toàn bộ sự kiện trong tick; dùng FNV-1a tự viết. Trận C và D có kiểm tra thêm là thật sự có ném, thoát ném, đạn, tuyệt kỹ.
+- Chạy lại test EditMode: exit code 0, 200/200 đạt, 0 `error CS`, 0 `warning CS`.
+- So tên test trong mã nguồn giữa `f3ab15c` và `HEAD`: không mất tên nào, chỉ thêm 5 test dấu vân tay.
+- Không còn file `.cs` nào dài hơn 400 dòng trong toàn dự án. `MatchRunner.cs` 185, `AutoCaptureScript.cs` 153. Kiểm tra tĩnh `Combat/`, `Flow/` sạch. Dữ liệu chiêu không đổi.
+- `Combat/` + `Flow/`: thêm 1277, xóa 1211 dòng (kể cả `.meta`), đúng kiểu chỉ di chuyển code.
+- PM tự chạy `-chupanh` 3 lần trên bản build: exit code 0, đủ 10 ảnh, giống TASK-019. Chậm nhất 8,57 / 8,95 / 8,61 ms.
+
+**Ghi chú:** từ nay mọi phiếu đều phải giữ nguyên 5 mã băm. Phiếu nào cố ý đổi luật hoặc số liệu đòn thì phải ghi rõ trong phiếu là được cập nhật mã băm, và giải thích vì sao.

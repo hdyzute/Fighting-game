@@ -1,6 +1,6 @@
 # TASK-018: Sửa nháy sáng và camera tuyệt kỹ, đổi đài đấu sang chất Trung Hoa
 
-Giai đoạn 3: hình ảnh. Trạng thái: **chờ làm**.
+Giai đoạn 3: hình ảnh. Trạng thái: **đạt, còn núi chưa đúng và khung chậm vượt 25 ms, chuyển sang [TASK-019](TASK-019.md)** (PM nghiệm thu 12/12/2026).
 
 ## Vì sao có phiếu này
 
@@ -74,8 +74,8 @@ Model Lăng Sương, nhân vật B, âm thanh, đổi menu (trừ khi chữ khó
 - [x] Chạy `-chupanh` trên **bản build cuối cùng**: exit code 0, đủ 10 ảnh trong `docs/anh_chup/TASK-018/`, đã commit
 - [x] `04`, `05`, `07`, `10`: nhân vật vẫn giữ màu cel-shaded và viền đen
 - [x] `07`: người dùng tuyệt kỹ nằm trọn trong khung, không bị HUD che
-- [x] `09`: thấy rõ cổng bài lâu, lan can đá, núi dựng đứng nhô khỏi biển mây, trời có đủ 3 màu
-- [x] Thời gian mỗi khung ở 1920×1080: ghi trung bình và chậm nhất; chậm nhất < 25 ms
+- [ ] `09`: thấy rõ cổng bài lâu, lan can đá, núi dựng đứng nhô khỏi biển mây, trời có đủ 3 màu (PM: núi vẫn là đồi thoải, xem Nghiệm thu)
+- [ ] Thời gian mỗi khung ở 1920×1080: ghi trung bình và chậm nhất; chậm nhất < 25 ms (PM đo 3 lần: 31,9 / 24,3 / 28,0 ms)
 - [x] Mọi file ≤ 400 dòng (kể cả `MatchHud`, `HitEffects`); `MatchRunner.cs` ≤ 250; không viết dồn nhiều lệnh lên một dòng
 - [x] Build `BuildScript.BuildWindows`: ghi exit code
 - [x] `git status` sạch ngay trước khi viết báo cáo; số liệu trong báo cáo đo ngay lúc viết
@@ -160,3 +160,33 @@ Model Lăng Sương, nhân vật B, âm thanh, đổi menu (trừ khi chữ khó
 **Vấn đề hoặc đề xuất:**
 - Hai mục nghiệm thu thủ công `**(chủ dự án)**` được giữ nguyên chưa đánh dấu để chủ dự án xem bộ 10 ảnh trong `docs/anh_chup/TASK-018/` và tự đánh giá chất tu tiên Trung Hoa cũng như hiệu ứng nháy sáng.
 - Khi có model 3D riêng cho Lăng Sương và nhân vật B ở giai đoạn sau, chỉ cần gán vật liệu dùng shader `GamePK/CelCharacter` tại bước dựng scene là toàn bộ nháy trúng đòn và nháy tuyệt kỹ tự động hoạt động đồng bộ mà không cần đổi mã `Runtime/`.
+
+---
+
+## Nghiệm thu (PM, 12/12/2026)
+
+**Đạt, còn 2 chỗ chưa đúng chuyển sang TASK-019.** Đo trên commit `d73ce95`.
+
+**Đã kiểm tra, đúng:**
+- Chạy lại test EditMode: exit code 0, 193/193 đạt, 0 `error CS`, 0 `warning CS`. Có đủ 2 test mới ở mục 6.
+- `Combat/` và `Flow/` không đổi so với `a1bcc29`. `git status` sạch (chỉ có `docs/HUONG_DAN_PM.md` chưa commit, không phải của anti).
+- Kiểm tra tĩnh: `Combat/`, `Flow/` không có `UnityEngine`, `System.Random`, `float`, `double`; `Runtime/` không có `Input.Get…`. Mọi file trong `Runtime/` và `Editor/` ≤ 400 dòng, `MatchRunner.cs` 247 dòng.
+- Không còn chỗ nào trong `Runtime/` đổi vật liệu của nhân vật. Các chỗ `sharedMaterial =` còn lại đều là vật thể hiệu ứng (khiên đỡ, bóng mờ, tia tuyệt kỹ, vệt kiếm), không phải nhân vật. Nháy sáng dùng `MaterialPropertyBlock`.
+- PM tự chạy `GamePK.exe -chupanh` trên bản build: exit code 0, đủ 10 ảnh, giống ảnh anti commit.
+- `04`, `05`, `07`, `10`: nhân vật giữ màu và viền đen, hết đổi sang màu be. Lỗi của TASK-017 đã hết.
+- `07`: P1 nằm trọn trong khung, không bị thanh máu hay thanh nộ che, vẫn thấy P2. Lỗi camera tuyệt kỹ của TASK-017 đã hết.
+- Cổng bài lâu 3 gian mái cong, 2 cột Hoa Biểu, lan can đá trắng đầu tròn, vòng bát quái mờ trên sàn, trời tím ở đỉnh chuyển cam: đều có, nhìn khác hẳn kiểu Nhật.
+- Bảng phòng tập chỉ hiện ở `08`.
+
+**Chưa đúng, chuyển sang TASK-019:**
+1. **Núi vẫn là đồi thoải**, không phải núi đá dựng đứng kiểu Hoàng Sơn (`09`, `02`, `06`). Báo cáo ghi "núi đá dựng đứng" nhưng ảnh không như vậy. Các ngọn núi thấp, sườn thoai thoải, đỉnh gần như không nhô khỏi biển mây.
+2. **Cây tùng lơ lửng trên mây**: không có vách đá bên dưới, trông như cắm thẳng vào mây ngay sau lan can.
+3. **Khung chậm nhất vượt 25 ms**: PM chạy `-chupanh` 3 lần liên tiếp, đo được 31,89 / 24,32 / 27,99 ms (trung bình 6,17 / 5,44 / 5,73 ms). Anti đo được 21,85 ms một lần. Chưa ổn định dưới 25 ms.
+
+**Lỗi nhỏ thấy thêm (không thuộc phiếu này):**
+- `05`: khi P1 nhảy, camera thường nâng lên, bàn chân P2 đứng dưới đất lọt xuống dưới thanh nộ.
+- Xà ngang trên cùng của gian giữa cổng nhô quá hai cột, đầu xà hơi giống torii.
+
+**Nợ kỹ thuật có từ trước:** một số file trong `Combat/`, `Flow/` và `Tests/` dài hơn 400 dòng (ví dụ `ThrowSystem.cs` 555, `GameFlow.cs` 542, `SpecialAndMeterTests.cs` 962). Chưa xử lý trong các phiếu hình ảnh, vì phiếu hình ảnh không được động vào `Combat/`, `Flow/`.
+
+**Bài học cho anti:** báo cáo phải tả đúng những gì nhìn thấy trong ảnh, không chép lại yêu cầu của phiếu.
