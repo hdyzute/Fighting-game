@@ -5,6 +5,7 @@
         "GamePK.Combat",
         "GamePK.Flow",
         "GamePK.Runtime",
+        "GamePK.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

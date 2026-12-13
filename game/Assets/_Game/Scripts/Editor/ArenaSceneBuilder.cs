@@ -24,10 +24,6 @@ namespace GamePK.EditorTools
 
         private const string Fighter1CapsuleMatPath = MaterialsFolder + "/Fighter1Blue.mat";
         private const string Fighter2CapsuleMatPath = MaterialsFolder + "/Fighter2Red.mat";
-        private const string P1CelBodyMatPath = MaterialsFolder + "/P1CelBody.mat";
-        private const string P1CelJointsMatPath = MaterialsFolder + "/P1CelJoints.mat";
-        private const string P2CelBodyMatPath = MaterialsFolder + "/P2CelBody.mat";
-        private const string P2CelJointsMatPath = MaterialsFolder + "/P2CelJoints.mat";
         private const string P1SwordGlowMatPath = MaterialsFolder + "/P1IceSwordGlow.mat";
         private const string P2SwordGlowMatPath = MaterialsFolder + "/P2IceSwordGlow.mat";
         private const string SparkMaterialPath = MaterialsFolder + "/SparkAdditive.mat";
@@ -44,6 +40,21 @@ namespace GamePK.EditorTools
             CpuProfileBuilder.Build();
             AnimationBindingBuilder.Build();
 
+            FighterVisualBuilder.EnsureDefaultProfiles(
+                out FighterVisualProfile p1Profile,
+                out FighterVisualProfile p2Profile);
+
+            Build(p1Profile, p2Profile);
+        }
+
+        public static void Build(FighterVisualProfile p1Profile, FighterVisualProfile p2Profile)
+        {
+            FighterVisualBuilder.ValidateProfileOrThrow(p1Profile, "P1");
+            FighterVisualBuilder.ValidateProfileOrThrow(p2Profile, "P2");
+
+            string p1AssetPath = AssetDatabase.GetAssetPath(p1Profile);
+            string p2AssetPath = AssetDatabase.GetAssetPath(p2Profile);
+
             ArenaAssetWiring.EnsureFolderExists("Assets/_Game/Scenes");
             ArenaAssetWiring.EnsureFolderExists(MaterialsFolder);
             ArenaAssetWiring.EnsureFolderExists(UiFolder);
@@ -51,48 +62,26 @@ namespace GamePK.EditorTools
             // Tạo scene mới TRƯỚC khi nạp asset để Resources.UnloadUnusedAssets không gỡ mất ScriptableObject.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+            if (!string.IsNullOrEmpty(p1AssetPath))
+            {
+                p1Profile = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(p1AssetPath);
+            }
+
+            if (!string.IsNullOrEmpty(p2AssetPath))
+            {
+                p2Profile = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(p2AssetPath);
+            }
+
+            FighterVisualBuilder.ValidateProfileOrThrow(p1Profile, "P1");
+            FighterVisualBuilder.ValidateProfileOrThrow(p2Profile, "P2");
+
             PanelSettings panelSettings = CreateOrUpdatePanelSettings();
             PanelSettings overlayPanelSettings = MenuSceneBuilder.CreateOrUpdatePanelSettings(OverlayPanelSettingsPath, sortingOrder: 20);
             VisualTreeAsset hudUxml = ArenaAssetWiring.RequireAsset<VisualTreeAsset>(HudUxmlPath);
             VisualTreeAsset overlayUxml = ArenaAssetWiring.RequireAsset<VisualTreeAsset>(OverlayUxmlPath);
-            FighterAnimationSet animationSet = ValidateAnimationSet();
 
             Material fighter1CapsuleMat = ArenaAssetWiring.CreateOrUpdateLitMaterial(Fighter1CapsuleMatPath, new Color(0.15f, 0.45f, 0.95f));
             Material fighter2CapsuleMat = ArenaAssetWiring.CreateOrUpdateLitMaterial(Fighter2CapsuleMatPath, new Color(0.92f, 0.22f, 0.22f));
-
-            // Vật liệu cel-shaded + viền đen: P1 trắng ngà điểm xanh băng, P2 cam đỏ.
-            Material p1CelBody = ArenaEnvironmentBuilder.CreateCelMaterial(
-                P1CelBodyMatPath,
-                baseColor: new Color(0.96f, 0.95f, 0.92f, 1f),
-                shadowColor: new Color(0.54f, 0.62f, 0.76f, 1f),
-                accentColor: new Color(0.38f, 0.80f, 0.98f, 1f),
-                rimColor: new Color(0.62f, 0.90f, 1.0f, 1f),
-                outlineWidth: 0.0055f,
-                accentAmount: 0.20f);
-            Material p1CelJoints = ArenaEnvironmentBuilder.CreateCelMaterial(
-                P1CelJointsMatPath,
-                baseColor: new Color(0.32f, 0.72f, 0.92f, 1f),
-                shadowColor: new Color(0.16f, 0.34f, 0.56f, 1f),
-                accentColor: new Color(0.60f, 0.90f, 1.0f, 1f),
-                rimColor: new Color(0.75f, 0.95f, 1.0f, 1f),
-                outlineWidth: 0.0050f,
-                accentAmount: 0.25f);
-            Material p2CelBody = ArenaEnvironmentBuilder.CreateCelMaterial(
-                P2CelBodyMatPath,
-                baseColor: new Color(0.95f, 0.40f, 0.16f, 1f),
-                shadowColor: new Color(0.56f, 0.18f, 0.12f, 1f),
-                accentColor: new Color(1.0f, 0.66f, 0.24f, 1f),
-                rimColor: new Color(0.98f, 0.78f, 0.55f, 1f),
-                outlineWidth: 0.0055f,
-                accentAmount: 0.22f);
-            Material p2CelJoints = ArenaEnvironmentBuilder.CreateCelMaterial(
-                P2CelJointsMatPath,
-                baseColor: new Color(0.32f, 0.14f, 0.16f, 1f),
-                shadowColor: new Color(0.18f, 0.08f, 0.10f, 1f),
-                accentColor: new Color(0.82f, 0.28f, 0.16f, 1f),
-                rimColor: new Color(0.90f, 0.55f, 0.40f, 1f),
-                outlineWidth: 0.0050f,
-                accentAmount: 0.20f);
 
             Material p1SwordGlow = ArenaEnvironmentBuilder.CreateSwordGlowMaterial(
                 P1SwordGlowMatPath,
@@ -117,8 +106,8 @@ namespace GamePK.EditorTools
 
             GameObject fighter1 = CreateFighterCapsule("Fighter1", new Vector3(p1X, 0.9f, 0f), fighter1CapsuleMat);
             GameObject fighter2 = CreateFighterCapsule("Fighter2", new Vector3(p2X, 0.9f, 0f), fighter2CapsuleMat);
-            CharacterAnimatorDriver fighter1Model = CreateFighterModel("Fighter1Model", new Vector3(p1X, 0f, 0f), 105f, animationSet, p1CelBody, p1CelJoints);
-            CharacterAnimatorDriver fighter2Model = CreateFighterModel("Fighter2Model", new Vector3(p2X, 0f, 0f), -105f, animationSet, p2CelBody, p2CelJoints);
+            CharacterAnimatorDriver fighter1Model = FighterVisualBuilder.CreateFighterModel("Fighter1Model", "P1", new Vector3(p1X, 0f, 0f), 105f, p1Profile);
+            CharacterAnimatorDriver fighter2Model = FighterVisualBuilder.CreateFighterModel("Fighter2Model", "P2", new Vector3(p2X, 0f, 0f), -105f, p2Profile);
             MatchHud matchHud = CreateMatchHud(panelSettings, hudUxml);
             ArenaMenuOverlay menuOverlay = CreateArenaOverlay(overlayPanelSettings, overlayUxml);
 
@@ -147,24 +136,7 @@ namespace GamePK.EditorTools
             BuildScript.SyncEditorBuildSettings();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[ArenaSceneBuilder] Built {ScenePath} successfully.");
-        }
-
-        private static FighterAnimationSet ValidateAnimationSet()
-        {
-            FighterAnimationSet set = ArenaAssetWiring.RequireAsset<FighterAnimationSet>(AnimationBindingBuilder.AnimationSetAssetPath);
-            if (set.Resolve(AnimationSlot.Idle)?.Clip == null)
-            {
-                throw new InvalidOperationException("[ArenaSceneBuilder] YBotAnimationSet.asset is missing Idle clip.");
-            }
-
-            Avatar yBotAvatar = ArenaAssetWiring.RequireAsset<Avatar>(MixamoImportPostprocessor.YBotAssetPath);
-            if (!yBotAvatar.isHuman)
-            {
-                throw new InvalidOperationException("[ArenaSceneBuilder] Y_Bot Avatar is not configured as Humanoid.");
-            }
-
-            return set;
+            Debug.Log($"[ArenaSceneBuilder] Built {ScenePath} successfully (P1={p1Profile.name}, P2={p2Profile.name}).");
         }
 
         private static Camera CreateCamera()
@@ -203,79 +175,6 @@ namespace GamePK.EditorTools
             MeshRenderer renderer = capsule.GetComponent<MeshRenderer>();
             if (renderer != null && material != null) renderer.sharedMaterial = material;
             return capsule;
-        }
-
-        private static CharacterAnimatorDriver CreateFighterModel(
-            string name,
-            Vector3 position,
-            float yawDeg,
-            FighterAnimationSet animationSet,
-            Material bodyMaterial,
-            Material jointsMaterial)
-        {
-            GameObject yBotPrefab = ArenaAssetWiring.RequireAsset<GameObject>(MixamoImportPostprocessor.YBotAssetPath);
-            GameObject modelGo = (GameObject)PrefabUtility.InstantiatePrefab(yBotPrefab);
-            if (modelGo == null)
-            {
-                throw new InvalidOperationException($"[ArenaSceneBuilder] Failed to instantiate {MixamoImportPostprocessor.YBotAssetPath}.");
-            }
-
-            modelGo.name = name;
-            modelGo.transform.position = position;
-            modelGo.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
-
-            Animator animator = modelGo.GetComponentInChildren<Animator>();
-            if (animator == null || animator.avatar == null || !animator.avatar.isHuman)
-            {
-                throw new InvalidOperationException($"[ArenaSceneBuilder] '{name}' has missing Animator or non-Humanoid Avatar.");
-            }
-
-            animator.applyRootMotion = false;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-
-            AssignCelMaterialsToModel(modelGo, bodyMaterial, jointsMaterial);
-
-            CharacterAnimatorDriver driver = modelGo.AddComponent<CharacterAnimatorDriver>();
-            SerializedObject so = new SerializedObject(driver);
-            so.FindProperty("animationSet").objectReferenceValue = animationSet;
-            so.FindProperty("targetAnimator").objectReferenceValue = animator;
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            if (so.FindProperty("animationSet").objectReferenceValue == null)
-            {
-                throw new InvalidOperationException($"[ArenaSceneBuilder] Failed to serialize animationSet on '{name}'.");
-            }
-
-            return driver;
-        }
-
-        private static void AssignCelMaterialsToModel(GameObject modelGo, Material bodyMaterial, Material jointsMaterial)
-        {
-            Renderer[] renderers = modelGo.GetComponentsInChildren<Renderer>(true);
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                Renderer r = renderers[i];
-                if (r == null)
-                {
-                    continue;
-                }
-
-                bool isJoints = r.name.IndexOf("Joints", StringComparison.OrdinalIgnoreCase) >= 0;
-                Material targetMat = isJoints && jointsMaterial != null ? jointsMaterial : bodyMaterial;
-                if (targetMat == null)
-                {
-                    continue;
-                }
-
-                int count = Mathf.Max(1, r.sharedMaterials.Length);
-                Material[] mats = new Material[count];
-                for (int m = 0; m < count; m++)
-                {
-                    mats[m] = targetMat;
-                }
-
-                r.sharedMaterials = mats;
-            }
         }
 
         private static MatchHud CreateMatchHud(PanelSettings panelSettings, VisualTreeAsset hudUxml)
