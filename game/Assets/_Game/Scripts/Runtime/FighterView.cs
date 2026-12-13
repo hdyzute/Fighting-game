@@ -106,6 +106,12 @@ namespace GamePK.Runtime
             if (_runtimeShieldMat != null) Destroy(_runtimeShieldMat);
         }
 
+        public void SetCaptureCameraOverride(Vector3? position, Vector3? lookAt)
+        {
+            EnsureInitialized();
+            _cameraRig.SetCameraOverride(position, lookAt);
+        }
+
         public void ToggleModelMode()
         {
             if (!HasBoth3DModels())
@@ -248,8 +254,20 @@ namespace GamePK.Runtime
                 ApplyModelFlash(fighter1Model, state.P1, inHitstop);
                 ApplyModelFlash(fighter2Model, state.P2, inHitstop);
 
-                _p1Sword?.UpdateAttachedToHand(fighter1Model.RightHandBone, state.P1, settings, inHitstop);
-                _p2Sword?.UpdateAttachedToHand(fighter2Model.RightHandBone, state.P2, settings, inHitstop);
+                _p1Sword?.UpdateAttachedToHand(
+                    fighter1Model.RightHandBone,
+                    state.P1,
+                    settings,
+                    inHitstop,
+                    fighter1Model.SwordLocalOffset,
+                    fighter1Model.SwordLocalRotation);
+                _p2Sword?.UpdateAttachedToHand(
+                    fighter2Model.RightHandBone,
+                    state.P2,
+                    settings,
+                    inHitstop,
+                    fighter2Model.SwordLocalOffset,
+                    fighter2Model.SwordLocalRotation);
             }
             else
             {

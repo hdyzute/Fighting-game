@@ -114,7 +114,13 @@ namespace GamePK.Runtime
             _trail?.Clear();
         }
 
-        public void UpdateAttachedToHand(Transform rightHand, FighterState fighter, FeelSettings settings, bool inHitstop)
+        public void UpdateAttachedToHand(
+            Transform rightHand,
+            FighterState fighter,
+            FeelSettings settings,
+            bool inHitstop,
+            Vector3? localOffset = null,
+            Quaternion? localRotation = null)
         {
             if (_pivot == null || rightHand == null)
             {
@@ -130,8 +136,8 @@ namespace GamePK.Runtime
             }
 
             _pivot.gameObject.SetActive(true);
-            _pivot.position = rightHand.TransformPoint(HandLocalOffset);
-            _pivot.rotation = rightHand.rotation * HandLocalRotation;
+            _pivot.position = rightHand.TransformPoint(localOffset ?? HandLocalOffset);
+            _pivot.rotation = rightHand.rotation * (localRotation ?? HandLocalRotation);
 
             UpdateAttachedTrail(fighter, settings, inHitstop);
         }

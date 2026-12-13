@@ -14,8 +14,26 @@ namespace GamePK.Runtime
         private ArenaCameraPose _lastSuperPose;
         private int _superReturnTicksRemaining;
         private int _lastCameraStateTick = -1;
+        private bool _hasOverride;
+        private Vector3 _overridePos;
+        private Vector3 _overrideLookAt;
 
         public Transform CameraTransform => _cameraTransform;
+
+        public void SetCameraOverride(Vector3? position, Vector3? lookAt)
+        {
+            _hasOverride = position.HasValue && lookAt.HasValue;
+            if (_hasOverride)
+            {
+                _overridePos = position.Value;
+                _overrideLookAt = lookAt.Value;
+                if (_cameraTransform != null)
+                {
+                    _cameraTransform.position = _overridePos;
+                    _cameraTransform.LookAt(_overrideLookAt);
+                }
+            }
+        }
 
         public void Initialize(Transform cameraTransform)
         {
@@ -53,6 +71,13 @@ namespace GamePK.Runtime
         {
             if (_cameraTransform == null)
             {
+                return;
+            }
+
+            if (_hasOverride)
+            {
+                _cameraTransform.position = _overridePos;
+                _cameraTransform.LookAt(_overrideLookAt);
                 return;
             }
 

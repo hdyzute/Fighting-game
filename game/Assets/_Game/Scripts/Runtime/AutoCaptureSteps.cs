@@ -17,6 +17,7 @@ namespace GamePK.Runtime
             switch (_stage)
             {
                 case Stage.WaitIdleShot02:
+                case Stage.CloseUpShot11:
                     return default;
 
                 case Stage.WalkToHeavyShowcaseRange:
@@ -44,7 +45,10 @@ namespace GamePK.Runtime
 
                     return default;
 
-                case Stage.WaitHitstunShot06:
+                case Stage.WalkToP1HitRange:
+                    return dist > 860 ? new FrameInput(InputButtons.Right) : default;
+
+                case Stage.ExecuteP2HeavyForP1FlashShot06:
                     return default;
 
                 case Stage.WalkToSweepRange:
@@ -101,6 +105,22 @@ namespace GamePK.Runtime
             }
         }
 
+        public FrameInput NextP2Input(MatchState state)
+        {
+            if (_captureBusy || state == null || _stage == Stage.Done)
+            {
+                return default;
+            }
+
+            if (_stage == Stage.ExecuteP2HeavyForP1FlashShot06 && !_attackPressed)
+            {
+                _attackPressed = true;
+                return new FrameInput(InputButtons.Heavy);
+            }
+
+            return default;
+        }
+
         public bool AfterTick(MatchState state)
         {
             if (_captureBusy || state == null || _stage == Stage.Done)
@@ -116,7 +136,16 @@ namespace GamePK.Runtime
                 case Stage.WaitIdleShot02:
                     if (state.Tick >= 60)
                     {
-                        StartCapture("02_dung_thu.png", showHitboxes: false, () => AdvanceTo(Stage.WalkToHeavyShowcaseRange));
+                        StartCapture("02_dung_thu.png", showHitboxes: false, () => AdvanceTo(Stage.CloseUpShot11));
+                        return true;
+                    }
+                    break;
+
+                case Stage.CloseUpShot11:
+                    if (_stageTicks >= 1)
+                    {
+                        float p1X = state.P1.X / (float)MatchState.UnitsPerMeter;
+                        StartCloseUpCapture(p1X, () => AdvanceTo(Stage.WalkToHeavyShowcaseRange));
                         return true;
                     }
                     break;
@@ -145,22 +174,29 @@ namespace GamePK.Runtime
                     break;
 
                 case Stage.ExecuteHeavyForFlashAndHit:
-                    // Chụp 10_nhay_sang.png ngay đúng khoảnh khắc trúng đòn đang nháy sáng trong hitstop.
+                    // Chụp 10_nhay_sang.png ngay đúng khoảnh khắc P2 trúng đòn đang nháy sáng trong hitstop.
                     if (!_shot10Captured && state.HitstopTicks > 0 && state.P2.WasHitInCurrentHitstop)
                     {
                         _shot10Captured = true;
-                        StartCapture("10_nhay_sang.png", showHitboxes: false, () => AdvanceTo(Stage.WaitHitstunShot06));
+                        StartCapture("10_nhay_sang.png", showHitboxes: false, () =>
+                        {
+                            _runner.ResetForAutoCapture();
+                            AdvanceTo(Stage.WalkToP1HitRange);
+                        });
                         return true;
-                    }
-
-                    if (state.P2.Action == FighterAction.Hitstun && state.HitstopTicks == 0)
-                    {
-                        AdvanceTo(Stage.WaitHitstunShot06);
                     }
                     break;
 
-                case Stage.WaitHitstunShot06:
-                    if (state.HitstopTicks == 0 && state.P2.Action == FighterAction.Hitstun && state.P2.ActionTick >= 5)
+                case Stage.WalkToP1HitRange:
+                    if (dist <= 860 && state.P1.Action == FighterAction.Standing)
+                    {
+                        AdvanceTo(Stage.ExecuteP2HeavyForP1FlashShot06);
+                    }
+                    break;
+
+                case Stage.ExecuteP2HeavyForP1FlashShot06:
+                    // Chụp 06_bi_trung.png đúng lúc P1 (Lăng Sương) trúng đòn đang nháy sáng trong hitstop.
+                    if (state.HitstopTicks > 0 && state.P1.WasHitInCurrentHitstop)
                     {
                         StartCapture("06_bi_trung.png", showHitboxes: false, () =>
                         {

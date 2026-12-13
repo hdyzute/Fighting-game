@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using GamePK.Runtime;
+using UniVRM10;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,6 +12,10 @@ namespace GamePK.EditorTools
         public const string ProfilesFolder = "Assets/_Game/Data/Characters";
         public const string DefaultP1ProfilePath = ProfilesFolder + "/YBot_P1.asset";
         public const string DefaultP2ProfilePath = ProfilesFolder + "/YBot_P2.asset";
+        public const string LangSuongProfilePath = ProfilesFolder + "/LangSuong.asset";
+        public const string LangSuongVrmPath = "Assets/_Game/Art/Characters/LangSuong/LangSuong.vrm";
+        public const string LangSuongMaterialsFolder = "Assets/_Game/Art/Characters/LangSuong/Materials";
+        public const float LangSuongTargetHeightMeters = 1.70f;
 
         private const string MaterialsFolder = "Assets/_Game/Art/Materials";
         private const string P1CelBodyMatPath = MaterialsFolder + "/P1CelBody.mat";
@@ -17,14 +23,18 @@ namespace GamePK.EditorTools
         private const string P2CelBodyMatPath = MaterialsFolder + "/P2CelBody.mat";
         private const string P2CelJointsMatPath = MaterialsFolder + "/P2CelJoints.mat";
 
-        [MenuItem("GamePK/Build YBot Visual Profiles")]
+        private static readonly Vector3 LangSuongSwordOffset = new Vector3(0.065f, -0.025f, 0.0f);
+        private static readonly Vector3 LangSuongSwordEuler = new Vector3(-90f, 0f, 0f);
+
+        [MenuItem("GamePK/Build Visual Profiles")]
         public static void BuildDefaultProfiles()
         {
             AnimationBindingBuilder.Build();
             EnsureDefaultProfiles(out _, out _);
+            EnsureLangSuongProfile();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[FighterVisualBuilder] Ensured YBot_P1 and YBot_P2 visual profiles.");
+            Debug.Log("[FighterVisualBuilder] Ensured YBot_P1, YBot_P2, and LangSuong visual profiles.");
         }
 
         public static void EnsureDefaultProfiles(
@@ -73,6 +83,104 @@ namespace GamePK.EditorTools
 
             p1Profile = LoadOrCreateProfile(DefaultP1ProfilePath, yBotPrefab, animationSet, 1f, p1CelBody, p1CelJoints);
             p2Profile = LoadOrCreateProfile(DefaultP2ProfilePath, yBotPrefab, animationSet, 1f, p2CelBody, p2CelJoints);
+        }
+
+        public static FighterVisualProfile EnsureLangSuongProfile()
+        {
+            ArenaAssetWiring.EnsureFolderExists(ProfilesFolder);
+
+            GameObject vrmPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(LangSuongVrmPath);
+            if (vrmPrefab == null)
+            {
+                AssetDatabase.ImportAsset(LangSuongVrmPath, ImportAssetOptions.ForceUpdate);
+                vrmPrefab = ArenaAssetWiring.RequireAsset<GameObject>(LangSuongVrmPath);
+            }
+            FighterAnimationSet animationSet = ArenaAssetWiring.RequireAsset<FighterAnimationSet>(AnimationBindingBuilder.AnimationSetAssetPath);
+            FighterMaterialOverride[] overrides = VrmMaterialConverter.ConvertPrefabMaterials(vrmPrefab, LangSuongMaterialsFolder);
+
+            float rawHeight = MeasurePrefabHeight(vrmPrefab);
+            float scale = rawHeight > 0.1f ? LangSuongTargetHeightMeters / rawHeight : 1f;
+
+            FighterVisualProfile profile = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(LangSuongProfilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<FighterVisualProfile>();
+                AssetDatabase.CreateAsset(profile, LangSuongProfilePath);
+            }
+
+            profile.Configure(vrmPrefab, animationSet, scale, null, null);
+            profile.ConfigureCharacterVisuals(
+                LangSuongTargetHeightMeters,
+                scale,
+                LangSuongSwordOffset,
+                LangSuongSwordEuler,
+                springBones: true,
+                overrides);
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
+        public static float MeasurePrefabHeight(GameObject prefab)
+        {
+            if (prefab == null)
+            {
+                return 0f;
+            }
+
+            GameObject temp = PrefabUtility.IsPartOfPrefabAsset(prefab)
+                ? (GameObject)PrefabUtility.InstantiatePrefab(prefab)
+                : UnityEngine.Object.Instantiate(prefab);
+            if (temp == null)
+            {
+                return 0f;
+            }
+
+            try
+            {
+                temp.hideFlags = HideFlags.HideAndDontSave;
+                temp.transform.position = Vector3.zero;
+                temp.transform.rotation = Quaternion.identity;
+                temp.transform.localScale = Vector3.one;
+                return MeasureInstanceHeight(temp);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(temp);
+            }
+        }
+
+        public static float MeasureInstanceHeight(GameObject instance)
+        {
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            bool hasBounds = false;
+            Bounds combined = default;
+
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null)
+                {
+                    continue;
+                }
+
+                Bounds b = r.bounds;
+                if (b.size.sqrMagnitude < 1e-6f)
+                {
+                    continue;
+                }
+
+                if (!hasBounds)
+                {
+                    combined = b;
+                    hasBounds = true;
+                }
+                else
+                {
+                    combined.Encapsulate(b);
+                }
+            }
+
+            return hasBounds ? combined.size.y : 0f;
         }
 
         public static FighterVisualProfile LoadDefaultP1Profile()
@@ -156,12 +264,29 @@ namespace GamePK.EditorTools
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
-            AssignCelMaterialsToModel(modelGo, profile.BodyMaterial, profile.JointsMaterial);
+            if (profile.MaterialOverrides != null && profile.MaterialOverrides.Length > 0)
+            {
+                ApplyMaterialOverrides(modelGo, profile.MaterialOverrides);
+            }
+            else
+            {
+                AssignCelMaterialsToModel(modelGo, profile.BodyMaterial, profile.JointsMaterial);
+            }
+
+            Vrm10Instance vrmInstance = modelGo.GetComponentInChildren<Vrm10Instance>(true);
+            if (vrmInstance != null)
+            {
+                vrmInstance.UpdateType = Vrm10Instance.UpdateTypes.None;
+                VrmSpringBoneController springCtrl = modelGo.AddComponent<VrmSpringBoneController>();
+                springCtrl.Configure(profile.EnableSpringBones);
+            }
 
             CharacterAnimatorDriver driver = modelGo.AddComponent<CharacterAnimatorDriver>();
             SerializedObject so = new SerializedObject(driver);
             so.FindProperty("animationSet").objectReferenceValue = profile.AnimationSet;
             so.FindProperty("targetAnimator").objectReferenceValue = animator;
+            so.FindProperty("swordLocalOffset").vector3Value = profile.SwordLocalOffset;
+            so.FindProperty("swordLocalEulerAngles").vector3Value = profile.SwordLocalEulerAngles;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             if (so.FindProperty("animationSet").objectReferenceValue == null)
@@ -171,6 +296,51 @@ namespace GamePK.EditorTools
             }
 
             return driver;
+        }
+
+        private static void ApplyMaterialOverrides(GameObject modelGo, FighterMaterialOverride[] overrides)
+        {
+            Dictionary<string, Material> map = new Dictionary<string, Material>(overrides.Length, StringComparer.Ordinal);
+            for (int i = 0; i < overrides.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(overrides[i].sourceMaterialName) && overrides[i].targetMaterial != null)
+                {
+                    map[overrides[i].sourceMaterialName] = overrides[i].targetMaterial;
+                }
+            }
+
+            Renderer[] renderers = modelGo.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null)
+                {
+                    continue;
+                }
+
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    Material src = mats[m];
+                    if (src == null)
+                    {
+                        continue;
+                    }
+
+                    string cleanName = VrmMaterialConverter.CleanMaterialName(src.name);
+                    if (map.TryGetValue(cleanName, out Material replacement))
+                    {
+                        mats[m] = replacement;
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                {
+                    r.sharedMaterials = mats;
+                }
+            }
         }
 
         private static void AssignCelMaterialsToModel(GameObject modelGo, Material bodyMaterial, Material jointsMaterial)

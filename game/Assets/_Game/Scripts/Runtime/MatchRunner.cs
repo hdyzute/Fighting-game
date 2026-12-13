@@ -31,6 +31,9 @@ namespace GamePK.Runtime
         public void RestartFromOverlay() => ResetMatch();
         public void ResetForAutoCapture() => ResetMatch();
 
+        public void SetCaptureCameraOverride(Vector3? position, Vector3? lookAt) =>
+            fighterView?.SetCaptureCameraOverride(position, lookAt);
+
         public void SetDebugBoxesForAutoCapture(bool enabled)
         {
             _showDebugBoxes = enabled;
@@ -62,9 +65,11 @@ namespace GamePK.Runtime
             {
                 bool wasRoundEnd = _match.State.Phase == MatchPhase.RoundEnd;
                 _lastP1Input = _autoCapture != null ? _autoCapture.NextP1Input(_match.State) : humanP1Input;
-                _lastP2Input = _match.Rules.IsTraining
-                    ? _training.ResolveP2Input(_match.State, _match.Rules, humanP2Input)
-                    : _opponent.ResolveP2Input(_match.State, _match.Rules, humanP2Input);
+                _lastP2Input = _autoCapture != null
+                    ? _autoCapture.NextP2Input(_match.State)
+                    : (_match.Rules.IsTraining
+                        ? _training.ResolveP2Input(_match.State, _match.Rules, humanP2Input)
+                        : _opponent.ResolveP2Input(_match.State, _match.Rules, humanP2Input));
                 _match.Tick(_lastP1Input, _lastP2Input);
                 _training.ObserveTick(_match.State, _match.Rules, _match.Events, _lastP1Input);
                 if (wasRoundEnd && _match.State.Phase == MatchPhase.Fighting)

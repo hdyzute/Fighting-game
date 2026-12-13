@@ -158,8 +158,12 @@ namespace GamePK.EditorTools
             AnimationSlot slot,
             out float suggestedStart,
             out float suggestedImpact,
-            out float suggestedEnd)
+            out float suggestedEnd,
+            Vector3? swordOffset = null,
+            Quaternion? swordRotation = null)
         {
+            Vector3 localOffset = swordOffset ?? SwordVisual.HandLocalOffset;
+            Quaternion localRotation = swordRotation ?? SwordVisual.HandLocalRotation;
             float len = clip.length;
             int steps = Mathf.Max(20, Mathf.CeilToInt(len * 60f));
 
@@ -186,7 +190,7 @@ namespace GamePK.EditorTools
             {
                 float t = (len * s) / steps;
                 AnimationMode.SampleAnimationClip(instance, clip, t);
-                ComputeSwordSegment(rightHand, out Vector3 hilt, out Vector3 tip);
+                ComputeSwordSegment(rightHand, localOffset, localRotation, out Vector3 hilt, out Vector3 tip);
 
                 if (t >= searchStart && t <= searchEnd)
                 {
@@ -251,8 +255,18 @@ namespace GamePK.EditorTools
 
         internal static void ComputeSwordSegment(Transform rightHand, out Vector3 hilt, out Vector3 tip)
         {
-            hilt = rightHand.TransformPoint(SwordVisual.HandLocalOffset);
-            Quaternion rot = rightHand.rotation * SwordVisual.HandLocalRotation;
+            ComputeSwordSegment(rightHand, SwordVisual.HandLocalOffset, SwordVisual.HandLocalRotation, out hilt, out tip);
+        }
+
+        internal static void ComputeSwordSegment(
+            Transform rightHand,
+            Vector3 localOffset,
+            Quaternion localRotation,
+            out Vector3 hilt,
+            out Vector3 tip)
+        {
+            hilt = rightHand.TransformPoint(localOffset);
+            Quaternion rot = rightHand.rotation * localRotation;
             tip = hilt + (rot * Vector3.up) * (0.04f + SwordVisual.BladeLength);
         }
 

@@ -4,7 +4,8 @@
     "references": [
         "GamePK.Combat",
         "GamePK.Flow",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "VRM10"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

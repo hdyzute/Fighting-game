@@ -111,6 +111,18 @@ namespace GamePK.EditorTools
             Debug.Log($"[ImpactTimeProfileMeasurer] Default YBot report saved to: {report.ReportFilePath}");
         }
 
+        public static void MeasureLangSuongProfile()
+        {
+            FighterVisualProfile langSuong = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(FighterVisualBuilder.LangSuongProfilePath);
+            if (langSuong == null)
+            {
+                langSuong = FighterVisualBuilder.EnsureLangSuongProfile();
+            }
+
+            ImpactTimeProfileReport report = MeasureProfile(langSuong, writeLogReport: true);
+            Debug.Log($"[ImpactTimeProfileMeasurer] LangSuong report saved to: {report.ReportFilePath}");
+        }
+
         public static ImpactTimeProfileReport MeasureProfile(
             FighterVisualProfile profile,
             bool writeLogReport = true,
@@ -182,7 +194,13 @@ namespace GamePK.EditorTools
                 for (int i = 0; i < ImpactTimeCalibrator.All13Moves.Length; i++)
                 {
                     ImpactTimeCalibrator.MoveEntry moveEntry = ImpactTimeCalibrator.All13Moves[i];
-                    entries.Add(MeasureMoveEntry(instance, rightHand, profile.AnimationSet, moveEntry));
+                    entries.Add(MeasureMoveEntry(
+                        instance,
+                        rightHand,
+                        profile.AnimationSet,
+                        profile.SwordLocalOffset,
+                        profile.SwordLocalRotation,
+                        moveEntry));
                 }
             }
             finally
@@ -214,6 +232,8 @@ namespace GamePK.EditorTools
             GameObject instance,
             Transform rightHand,
             FighterAnimationSet animSet,
+            Vector3 swordOffset,
+            Quaternion swordRotation,
             ImpactTimeCalibrator.MoveEntry entry)
         {
             MoveAsset move = AssetDatabase.LoadAssetAtPath<MoveAsset>(entry.MovePath);
@@ -243,10 +263,12 @@ namespace GamePK.EditorTools
                 entry.Slot,
                 out float suggestedStart,
                 out float suggestedImpact,
-                out float suggestedEnd);
+                out float suggestedEnd,
+                swordOffset,
+                swordRotation);
 
             AnimationMode.SampleAnimationClip(instance, resolved.Clip, suggestedImpact);
-            ImpactTimeCalibrator.ComputeSwordSegment(rightHand, out Vector3 hilt, out Vector3 tip);
+            ImpactTimeCalibrator.ComputeSwordSegment(rightHand, swordOffset, swordRotation, out Vector3 hilt, out Vector3 tip);
             float dist = ImpactTimeCalibrator.DistanceSegmentToRect(hilt, tip, hitbox);
             float deltaSamples = Mathf.Round((suggestedImpact - oldImpact) * 60f * 100f) / 100f;
 

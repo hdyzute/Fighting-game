@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0d085ec128bd6843af9913617bd8adf, type: 3}
+  m_Name: LangSuong
+  m_EditorClassIdentifier: GamePK.Runtime::GamePK.Runtime.FighterVisualProfile
+  modelPrefab: {fileID: -1728013695380148634, guid: 8edb5d40a7872aa4cb470c17502e19b1, type: 3}
+  animationSet: {fileID: 11400000, guid: a0d5f347e67df114897e98a43cd25a4a, type: 2}
+  displayScale: 1.0452837
+  targetHeightMeters: 1.7
+  swordLocalOffset: {x: 0.065, y: -0.025, z: 0}
+  swordLocalEulerAngles: {x: -90, y: 0, z: 0}
+  enableSpringBones: 1
+  bodyMaterial: {fileID: 0}
+  jointsMaterial: {fileID: 0}
+  materialOverrides:
+  - sourceMaterialName: N00_000_00_FaceMouth_00_FACE
+    targetMaterial: {fileID: 2100000, guid: ac0cc6cab9d32f044b4b40ebd4fca3b5, type: 2}
+  - sourceMaterialName: N00_000_00_EyeIris_00_EYE
+    targetMaterial: {fileID: 2100000, guid: 0555a8ff9f3abcb42a43907e8a84d855, type: 2}
+  - sourceMaterialName: N00_000_00_EyeHighlight_00_EYE
+    targetMaterial: {fileID: 2100000, guid: 8cde3dc879b804a4680e423a0ba15ead, type: 2}
+  - sourceMaterialName: N00_000_00_Face_00_SKIN
+    targetMaterial: {fileID: 2100000, guid: 2aae5c4b63d22d1488ec73ba16ca8c12, type: 2}
+  - sourceMaterialName: N00_000_00_EyeWhite_00_EYE
+    targetMaterial: {fileID: 2100000, guid: 145169cc2b50d8b41a46aaf2104485d0, type: 2}
+  - sourceMaterialName: N00_000_00_FaceBrow_00_FACE
+    targetMaterial: {fileID: 2100000, guid: 76eed3de747f5ac4a90f4f40bbb450bb, type: 2}
+  - sourceMaterialName: N00_000_00_FaceEyelash_00_FACE
+    targetMaterial: {fileID: 2100000, guid: 7a0a903731c3cf940b7d55f45e90d6bd, type: 2}
+  - sourceMaterialName: N00_000_00_FaceEyeline_00_FACE
+    targetMaterial: {fileID: 2100000, guid: d8bb2bfd560c20a408b1602b4924c06e, type: 2}
+  - sourceMaterialName: N00_000_00_Body_00_SKIN
+    targetMaterial: {fileID: 2100000, guid: 22ae3396b4ef117479ea27ac3d5340f1, type: 2}
+  - sourceMaterialName: N00_000_00_HairBack_00_HAIR
+    targetMaterial: {fileID: 2100000, guid: 5b7d44adbb04d7347b730a1bf4025e16, type: 2}
+  - sourceMaterialName: N00_007_01_Tops_01_CLOTH
+    targetMaterial: {fileID: 2100000, guid: 40b1ff686b6823a44b0c5465e7817e15, type: 2}
+  - sourceMaterialName: N00_001_02_Bottoms_01_CLOTH
+    targetMaterial: {fileID: 2100000, guid: f9451c7314aa6784ba203c95af4cd83d, type: 2}
+  - sourceMaterialName: N00_008_01_Shoes_01_CLOTH
+    targetMaterial: {fileID: 2100000, guid: 7c0f4c69fa7043d4aa3069b62b00921f, type: 2}
+  - sourceMaterialName: N00_000_Hair_00_HAIR
+    targetMaterial: {fileID: 2100000, guid: 4c9fdbd120391dd41a300f456f2a4e69, type: 2}
+  fallbackLitColor: {r: 0.95, g: 0.96, b: 0.99, a: 1}
+  fallbackShadowColor: {r: 0.52, g: 0.58, b: 0.72, a: 1}
+  fallbackOutlineColor: {r: 0.06, g: 0.06, b: 0.09, a: 1}

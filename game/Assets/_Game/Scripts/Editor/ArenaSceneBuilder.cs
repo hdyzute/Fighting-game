@@ -13,6 +13,10 @@ namespace GamePK.EditorTools
 {
     public static class ArenaSceneBuilder
     {
+        // Đổi nhân vật P1/P2 chỉ cần sửa 1 dòng đường dẫn hồ sơ dưới đây rồi chạy ArenaSceneBuilder.Build().
+        public const string ActiveP1ProfilePath = FighterVisualBuilder.LangSuongProfilePath;
+        public const string ActiveP2ProfilePath = FighterVisualBuilder.DefaultP2ProfilePath;
+
         private const string ScenePath = "Assets/_Game/Scenes/Arena.unity";
         private const string MaterialsFolder = "Assets/_Game/Art/Materials";
         private const string UiFolder = "Assets/_Game/UI";
@@ -41,8 +45,12 @@ namespace GamePK.EditorTools
             AnimationBindingBuilder.Build();
 
             FighterVisualBuilder.EnsureDefaultProfiles(
-                out FighterVisualProfile p1Profile,
-                out FighterVisualProfile p2Profile);
+                out _,
+                out _);
+            FighterVisualBuilder.EnsureLangSuongProfile();
+
+            FighterVisualProfile p1Profile = ArenaAssetWiring.RequireAsset<FighterVisualProfile>(ActiveP1ProfilePath);
+            FighterVisualProfile p2Profile = ArenaAssetWiring.RequireAsset<FighterVisualProfile>(ActiveP2ProfilePath);
 
             Build(p1Profile, p2Profile);
         }

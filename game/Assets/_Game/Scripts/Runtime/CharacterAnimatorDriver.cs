@@ -16,6 +16,8 @@ namespace GamePK.Runtime
 
         [SerializeField] private FighterAnimationSet animationSet;
         [SerializeField] private Animator targetAnimator;
+        [SerializeField] private Vector3 swordLocalOffset = new Vector3(0.015f, 0.085f, -0.02f);
+        [SerializeField] private Vector3 swordLocalEulerAngles = new Vector3(-90f, 0f, 0f);
 
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
@@ -33,12 +35,15 @@ namespace GamePK.Runtime
 
         private Renderer[] _renderers;
         private MaterialPropertyBlock _flashBlock;
+        private VrmSpringBoneController _springBoneController;
         private float _lastFlashAmount = -1f;
         private Color _lastFlashColor;
         private bool _failed;
         private bool _errorLogged;
 
         public Transform RightHandBone { get; private set; }
+        public Vector3 SwordLocalOffset => swordLocalOffset;
+        public Quaternion SwordLocalRotation => Quaternion.Euler(swordLocalEulerAngles);
         public bool HasValidGraph => _graphInitialized && _graph.IsValid();
         public bool IsOperational => HasValidGraph && !_failed;
 
@@ -78,6 +83,8 @@ namespace GamePK.Runtime
 
             _renderers = GetComponentsInChildren<Renderer>(true);
             _flashBlock = new MaterialPropertyBlock();
+            _springBoneController = GetComponent<VrmSpringBoneController>();
+            _springBoneController?.EnsureInitialized();
             SetHitFlash(0f, Color.white);
 
             _graph = PlayableGraph.Create(name + "_AnimGraph");
@@ -114,6 +121,7 @@ namespace GamePK.Runtime
             _lastActionTick = -1;
             _blendTicksRemaining = 0;
             _loopSeconds = 0f;
+            _springBoneController?.RequestReset();
             SetHitFlash(0f, Color.white);
         }
 
@@ -194,6 +202,7 @@ namespace GamePK.Runtime
             }
 
             bool frozen = inHitstop || inSuperFreeze;
+            _springBoneController?.SetFrozen(frozen || rawDeltaTime <= 0f);
             if (!frozen)
             {
                 _loopSeconds += rawDeltaTime;

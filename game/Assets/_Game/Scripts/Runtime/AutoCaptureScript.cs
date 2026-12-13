@@ -10,11 +10,13 @@ namespace GamePK.Runtime
         private enum Stage
         {
             WaitIdleShot02,
+            CloseUpShot11,
             WalkToHeavyShowcaseRange,
             ExecuteHeavyShot03And08,
             WalkToHeavyHitRange,
             ExecuteHeavyForFlashAndHit,
-            WaitHitstunShot06,
+            WalkToP1HitRange,
+            ExecuteP2HeavyForP1FlashShot06,
             WalkToSweepRange,
             ExecuteSweepShot04,
             WalkToAirRange,
@@ -44,11 +46,13 @@ namespace GamePK.Runtime
                 switch (_stage)
                 {
                     case Stage.WaitIdleShot02: return "02_dung_thu";
+                    case Stage.CloseUpShot11: return "11_can_canh";
                     case Stage.WalkToHeavyShowcaseRange:
                     case Stage.ExecuteHeavyShot03And08: return _shot03Captured ? "08_hitbox" : "03_chem_manh";
                     case Stage.WalkToHeavyHitRange:
                     case Stage.ExecuteHeavyForFlashAndHit: return "10_nhay_sang";
-                    case Stage.WaitHitstunShot06: return "06_bi_trung";
+                    case Stage.WalkToP1HitRange:
+                    case Stage.ExecuteP2HeavyForP1FlashShot06: return "06_bi_trung";
                     case Stage.WalkToSweepRange:
                     case Stage.ExecuteSweepShot04: return "04_quet_thap";
                     case Stage.WalkToAirRange:
@@ -85,6 +89,27 @@ namespace GamePK.Runtime
         {
             _captureBusy = true;
             StartCoroutine(CaptureSingleRoutine(fileName, showHitboxes, onDone));
+        }
+
+        private void StartCloseUpCapture(float p1X, Action onDone)
+        {
+            _captureBusy = true;
+            StartCoroutine(CaptureCloseUpRoutine(p1X, onDone));
+        }
+
+        private IEnumerator CaptureCloseUpRoutine(float p1X, Action onDone)
+        {
+            // Camera cận cảnh P1 (góc 3/4 chính diện thấy rõ mặt, tóc, áo và kiếm), nhân vật cao ~1.7m chiếm ~70% chiều cao khung.
+            Vector3 camPos = new Vector3(p1X + 2.85f, 1.12f, -1.75f);
+            Vector3 lookAt = new Vector3(p1X + 0.05f, 0.90f, 0f);
+            _runner.SetDebugBoxesForAutoCapture(false);
+            _runner.SetCaptureCameraOverride(camPos, lookAt);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            CaptureNow("11_can_canh.png");
+            _runner.SetCaptureCameraOverride(null, null);
+            _captureBusy = false;
+            onDone?.Invoke();
         }
 
         private void StartDualHeavyCapture()
