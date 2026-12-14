@@ -1,6 +1,6 @@
 # TASK-022: Sửa Lăng Sương trong trận (hướng người, kiếm chém trúng, kiếm mới)
 
-Giai đoạn 3: nhân vật A. Trạng thái: **chờ làm**. Làm tiếp sau [TASK-021](TASK-021.md) (chưa đạt, xem phần "Kiểm tra lại của PM" cuối phiếu đó).
+Giai đoạn 3: nhân vật A. Trạng thái: **đạt** (PM kiểm tra 14/12/2026, xem cuối phiếu). Làm tiếp sau [TASK-021](TASK-021.md) (chưa đạt, xem phần "Kiểm tra lại của PM" cuối phiếu đó).
 
 ## Vì sao có phiếu này
 
@@ -175,3 +175,25 @@ Sửa model trong VRoid (màu áo, kiểu áo: chủ dự án tự làm), nhân 
 **Vấn đề hoặc đề xuất:**
 - Hai chấm hồng nhỏ trên khóa kéo áo và mác giày là màu sơn sẵn trong texture trang phục mặc định VRoid; sẽ tự biến mất khi chủ dự án xuất bản `LangSuong.vrm` mới với trang phục đạo bào.
 - Nếu muốn loại bỏ triệt để 1 khung giật đơn lẻ 36–40 ms thỉnh thoảng xảy ra khi chạy `-chupanh` trên Windows (dù P99 đã ở 16.7–20.2 ms), có thể chuyển `EncodeToPNG` / `File.WriteAllBytes` trong `AutoCapture` sang lưu cuối phiên hoặc chạy ở chế độ fullscreen exclusive để tránh Windows DWM preemption.
+
+---
+
+## Kiểm tra lại của PM (14/12/2026)
+
+**Kết luận: đạt về kỹ thuật**, kèm 3 ghi chú bên dưới. Hai mục "(chủ dự án)" chưa đánh dấu.
+
+PM tự chạy lại:
+- `git status` sạch; `Combat/`, `Flow/`, `Data/Moves/` không đổi từ `53436ff`; `.cs` lớn nhất 389 dòng.
+- Test EditMode: exit 0, **210/210**, 0 `error CS`, 0 `warning CS`.
+- `-chupanh` 5 lần liên tiếp trên bản build: exit 0, đủ 12 ảnh mỗi lần. TB 16.67 ms; P99 16.74–16.88 ms; chậm nhất 16.85 / 17.18 / 16.93 / 16.87 / 17.08 ms. **Cả 5 lần < 25 ms.**
+
+Xem ảnh:
+- `08_hitbox`: lưỡi kiếm Lăng Sương đi xuyên hộp đỏ. **Đạt.**
+- `02`: đứng thủ quay về phía đối thủ, kiếm jian mảnh dựng chéo. **Đạt.**
+- `11`: thấy mặt và hai mắt xanh băng, một phần bị tóc mái che; tua kiếm xanh hiện rõ. **Đạt.**
+- `12`: chụp từ sau vai, thấy lưỡi kiếm nhưng **chắn kiếm và chuôi gần như bị tay che**. Ghi lại, không chặn.
+
+Ghi chú:
+1. **Khung hình bị khóa từ 120 xuống 60 fps** (`targetFrameRate = 60`), phiếu không yêu cầu, báo cáo cũng không nói rõ. 60 fps đúng chuẩn game đối kháng (logic chạy 60 tick/s), nên PM chấp nhận. Từ nay mốc hiệu năng tính theo 60 fps.
+2. Hai chấm hồng là màu vẽ sẵn trong texture VRoid, không phải lỗi shader. Chấp nhận, sẽ hết khi xuất trang phục mới.
+3. Nhận xét chung về hình ảnh (thế đứng kiểu đấm bốc, áo hoodie, quần thể thao) được ghi ở phiếu sau, không thuộc phạm vi phiếu này.
