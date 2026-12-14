@@ -30,6 +30,10 @@ namespace GamePK.EditorTools
         private const string Fighter2CapsuleMatPath = MaterialsFolder + "/Fighter2Red.mat";
         private const string P1SwordGlowMatPath = MaterialsFolder + "/P1IceSwordGlow.mat";
         private const string P2SwordGlowMatPath = MaterialsFolder + "/P2IceSwordGlow.mat";
+        private const string JianBladeMatPath = MaterialsFolder + "/JianBlade.mat";
+        private const string JianGuardMatPath = MaterialsFolder + "/JianGuard.mat";
+        private const string JianGripMatPath = MaterialsFolder + "/JianGrip.mat";
+        private const string JianTasselMatPath = MaterialsFolder + "/JianTassel.mat";
         private const string SparkMaterialPath = MaterialsFolder + "/SparkAdditive.mat";
         private const string FlashRingMaterialPath = MaterialsFolder + "/FlashRingAdditive.mat";
         private const string DustMaterialPath = MaterialsFolder + "/DustPuff.mat";
@@ -99,6 +103,38 @@ namespace GamePK.EditorTools
                 P2SwordGlowMatPath,
                 new Color(0.62f, 1.28f, 1.72f, 1f),
                 new Color(1.20f, 1.72f, 1.96f, 1f));
+            Material jianBladeMat = ArenaEnvironmentBuilder.CreateCelMaterial(
+                JianBladeMatPath,
+                baseColor: new Color(0.82f, 0.92f, 0.98f, 1f),
+                shadowColor: new Color(0.42f, 0.56f, 0.72f, 1f),
+                accentColor: new Color(0.60f, 0.90f, 1.0f, 1f),
+                rimColor: new Color(0.78f, 0.96f, 1.0f, 1f),
+                outlineWidth: 0.0018f,
+                accentAmount: 0.28f);
+            Material jianGuardMat = ArenaEnvironmentBuilder.CreateCelMaterial(
+                JianGuardMatPath,
+                baseColor: new Color(0.84f, 0.88f, 0.93f, 1f),
+                shadowColor: new Color(0.46f, 0.52f, 0.62f, 1f),
+                accentColor: new Color(0.68f, 0.86f, 0.96f, 1f),
+                rimColor: new Color(0.85f, 0.95f, 1.0f, 1f),
+                outlineWidth: 0.0018f,
+                accentAmount: 0.18f);
+            Material jianGripMat = ArenaEnvironmentBuilder.CreateCelMaterial(
+                JianGripMatPath,
+                baseColor: new Color(0.14f, 0.22f, 0.36f, 1f),
+                shadowColor: new Color(0.07f, 0.11f, 0.20f, 1f),
+                accentColor: new Color(0.28f, 0.44f, 0.64f, 1f),
+                rimColor: new Color(0.50f, 0.72f, 0.92f, 1f),
+                outlineWidth: 0.0018f,
+                accentAmount: 0.15f);
+            Material jianTasselMat = ArenaEnvironmentBuilder.CreateCelMaterial(
+                JianTasselMatPath,
+                baseColor: new Color(0.49f, 0.78f, 0.91f, 1f),
+                shadowColor: new Color(0.24f, 0.48f, 0.68f, 1f),
+                accentColor: new Color(0.70f, 0.92f, 1.0f, 1f),
+                rimColor: new Color(0.80f, 0.96f, 1.0f, 1f),
+                outlineWidth: 0.0016f,
+                accentAmount: 0.22f);
 
             Material sparkMat = ArenaAssetWiring.CreateOrUpdateAdditiveMaterial(SparkMaterialPath);
             Material flashRingMat = ArenaAssetWiring.CreateOrUpdateAdditiveMaterial(FlashRingMaterialPath);
@@ -133,6 +169,10 @@ namespace GamePK.EditorTools
                 swordTrailMat,
                 p1SwordGlow,
                 p2SwordGlow,
+                jianBladeMat,
+                jianGuardMat,
+                jianGripMat,
+                jianTasselMat,
                 blockShieldMat);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -251,6 +291,10 @@ namespace GamePK.EditorTools
             Material swordTrailMat,
             Material p1SwordMat,
             Material p2SwordMat,
+            Material jianBladeMat,
+            Material jianGuardMat,
+            Material jianGripMat,
+            Material jianTasselMat,
             Material blockShieldMat)
         {
             GameObject runnerGo = new GameObject("MatchRunner");
@@ -270,6 +314,10 @@ namespace GamePK.EditorTools
             serializedView.FindProperty("swordTrailMaterial").objectReferenceValue = swordTrailMat;
             serializedView.FindProperty("p1SwordBladeMaterial").objectReferenceValue = p1SwordMat;
             serializedView.FindProperty("p2SwordBladeMaterial").objectReferenceValue = p2SwordMat;
+            serializedView.FindProperty("jianBladeMaterial").objectReferenceValue = jianBladeMat;
+            serializedView.FindProperty("jianGuardMaterial").objectReferenceValue = jianGuardMat;
+            serializedView.FindProperty("jianGripMaterial").objectReferenceValue = jianGripMat;
+            serializedView.FindProperty("jianTasselMaterial").objectReferenceValue = jianTasselMat;
             serializedView.FindProperty("blockShieldMaterial").objectReferenceValue = blockShieldMat;
             serializedView.ApplyModifiedPropertiesWithoutUndo();
 

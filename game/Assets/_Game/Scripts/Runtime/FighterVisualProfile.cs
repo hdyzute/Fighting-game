@@ -25,6 +25,8 @@ namespace GamePK.Runtime
         [SerializeField, Min(0f)] private float targetHeightMeters = 1.70f;
         [SerializeField] private Vector3 swordLocalOffset = new Vector3(0.015f, 0.085f, -0.02f);
         [SerializeField] private Vector3 swordLocalEulerAngles = new Vector3(-90f, 0f, 0f);
+        [SerializeField] private float modelYawOffsetDeg;
+        [SerializeField] private bool useJianSword;
         [SerializeField] private bool enableSpringBones;
         [SerializeField] private Material bodyMaterial;
         [SerializeField] private Material jointsMaterial;
@@ -40,6 +42,8 @@ namespace GamePK.Runtime
         public Vector3 SwordLocalOffset => swordLocalOffset;
         public Vector3 SwordLocalEulerAngles => swordLocalEulerAngles;
         public Quaternion SwordLocalRotation => Quaternion.Euler(swordLocalEulerAngles);
+        public float ModelYawOffsetDeg => modelYawOffsetDeg;
+        public bool UseJianSword => useJianSword;
         public bool EnableSpringBones => enableSpringBones;
         public Material BodyMaterial => bodyMaterial;
         public Material JointsMaterial => jointsMaterial;
@@ -68,12 +72,16 @@ namespace GamePK.Runtime
             Vector3 swordOffset,
             Vector3 swordEuler,
             bool springBones,
-            FighterMaterialOverride[] overrides)
+            FighterMaterialOverride[] overrides,
+            float yawOffsetDeg = 0f,
+            bool jianSword = false)
         {
             targetHeightMeters = Mathf.Max(0f, targetHeight);
             displayScale = computedScale > 0.01f ? computedScale : 1f;
             swordLocalOffset = swordOffset;
             swordLocalEulerAngles = swordEuler;
+            modelYawOffsetDeg = yawOffsetDeg;
+            useJianSword = jianSword;
             enableSpringBones = springBones;
             materialOverrides = overrides;
         }

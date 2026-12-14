@@ -34,6 +34,9 @@ namespace GamePK.Runtime
         public void SetCaptureCameraOverride(Vector3? position, Vector3? lookAt) =>
             fighterView?.SetCaptureCameraOverride(position, lookAt);
 
+        public Vector3 GetP1RightHandPositionForAutoCapture() =>
+            fighterView != null ? fighterView.GetP1RightHandPosition() : Vector3.up * 1.25f;
+
         public void SetDebugBoxesForAutoCapture(bool enabled)
         {
             _showDebugBoxes = enabled;

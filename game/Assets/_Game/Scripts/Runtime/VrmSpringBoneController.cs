@@ -56,6 +56,25 @@ namespace GamePK.Runtime
             _pendingReset = true;
         }
 
+        public void Warmup()
+        {
+            EnsureInitialized();
+            if (!springBonesEnabled || _vrmInstance == null || _vrmInstance.Vrm == null)
+            {
+                return;
+            }
+
+            Vrm10Runtime runtime = _vrmInstance.Runtime;
+            if (runtime != null)
+            {
+                runtime.SpringBone?.Process(1f / 60f);
+                runtime.SpringBone?.RestoreInitialTransform();
+            }
+
+            _pendingReset = false;
+            _lastPosition = transform.position;
+        }
+
         private void Awake()
         {
             EnsureInitialized();
@@ -92,7 +111,7 @@ namespace GamePK.Runtime
                 return;
             }
 
-            runtime.Process();
+            runtime.SpringBone?.Process(Mathf.Min(Time.deltaTime, 1f / 30f));
             _lastPosition = currentPos;
         }
     }

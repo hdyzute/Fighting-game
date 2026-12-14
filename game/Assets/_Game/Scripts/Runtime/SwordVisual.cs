@@ -19,6 +19,7 @@ namespace GamePK.Runtime
         private MeshRenderer _guardRenderer;
         private Material _runtimeBladeMat;
         private Material _runtimeGuardMat;
+        private JianSwordVisualPart _jianPart;
         private SwordTrail _trail;
         private bool _wasTrailing;
         private int _lastAttackTick = -1;
@@ -90,8 +91,37 @@ namespace GamePK.Runtime
             _trail.Configure(trailColor, trailMaterial);
         }
 
+        public void InitializeJian(
+            string label,
+            Color trailColor,
+            Material trailMaterial,
+            Material bladeMat,
+            Material guardMat,
+            Material gripMat,
+            Material tasselMat)
+        {
+            if (_pivot != null)
+            {
+                return;
+            }
+
+            GameObject pivotGo = new GameObject(label + "_SwordPivot");
+            _pivot = pivotGo.transform;
+            _pivot.SetParent(transform, false);
+
+            _jianPart = new JianSwordVisualPart();
+            _jianPart.Build(_pivot, label, bladeMat, guardMat, gripMat, tasselMat);
+
+            GameObject trailGo = new GameObject(label + "_SwordTrail");
+            trailGo.transform.position = Vector3.zero;
+            trailGo.transform.rotation = Quaternion.identity;
+            _trail = trailGo.AddComponent<SwordTrail>();
+            _trail.Configure(trailColor, trailMaterial);
+        }
+
         private void OnDestroy()
         {
+            _jianPart?.Dispose();
             if (_runtimeBladeMat != null) Destroy(_runtimeBladeMat);
             if (_runtimeGuardMat != null) Destroy(_runtimeGuardMat);
             if (_trail != null) Destroy(_trail.gameObject);
@@ -111,7 +141,13 @@ namespace GamePK.Runtime
         {
             _wasTrailing = false;
             _lastAttackTick = -1;
+            _jianPart?.ResetTassel();
             _trail?.Clear();
+        }
+
+        public void SetHitFlash(float amount, Color color)
+        {
+            _jianPart?.SetHitFlash(amount, color);
         }
 
         public void UpdateAttachedToHand(
@@ -138,6 +174,7 @@ namespace GamePK.Runtime
             _pivot.gameObject.SetActive(true);
             _pivot.position = rightHand.TransformPoint(localOffset ?? HandLocalOffset);
             _pivot.rotation = rightHand.rotation * (localRotation ?? HandLocalRotation);
+            _jianPart?.UpdateTassel(inHitstop, Time.unscaledDeltaTime);
 
             UpdateAttachedTrail(fighter, settings, inHitstop);
         }

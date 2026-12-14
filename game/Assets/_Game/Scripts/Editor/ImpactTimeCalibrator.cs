@@ -258,7 +258,7 @@ namespace GamePK.EditorTools
             ComputeSwordSegment(rightHand, SwordVisual.HandLocalOffset, SwordVisual.HandLocalRotation, out hilt, out tip);
         }
 
-        internal static void ComputeSwordSegment(
+        public static void ComputeSwordSegment(
             Transform rightHand,
             Vector3 localOffset,
             Quaternion localRotation,

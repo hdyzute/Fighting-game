@@ -19,6 +19,10 @@ namespace GamePK.Runtime
         [SerializeField] private Material swordTrailMaterial;
         [SerializeField] private Material p1SwordBladeMaterial;
         [SerializeField] private Material p2SwordBladeMaterial;
+        [SerializeField] private Material jianBladeMaterial;
+        [SerializeField] private Material jianGuardMaterial;
+        [SerializeField] private Material jianGripMaterial;
+        [SerializeField] private Material jianTasselMaterial;
         [SerializeField] private Material blockShieldMaterial;
 
         private readonly ArenaCameraRig _cameraRig = new ArenaCameraRig();
@@ -59,10 +63,26 @@ namespace GamePK.Runtime
             _p2CapsuleBlock = new MaterialPropertyBlock();
 
             _p1Sword = gameObject.AddComponent<SwordVisual>();
-            _p1Sword.Initialize("P1", new Color(0.32f, 0.84f, 1.0f, 1f), swordTrailMaterial, p1SwordBladeMaterial);
+            if (fighter1Model != null && fighter1Model.UseJianSword && jianBladeMaterial != null)
+            {
+                _p1Sword.InitializeJian("P1", new Color(0.32f, 0.84f, 1.0f, 1f), swordTrailMaterial,
+                    jianBladeMaterial, jianGuardMaterial, jianGripMaterial, jianTasselMaterial);
+            }
+            else
+            {
+                _p1Sword.Initialize("P1", new Color(0.32f, 0.84f, 1.0f, 1f), swordTrailMaterial, p1SwordBladeMaterial);
+            }
 
             _p2Sword = gameObject.AddComponent<SwordVisual>();
-            _p2Sword.Initialize("P2", new Color(1.0f, 0.42f, 0.22f, 1f), swordTrailMaterial, p2SwordBladeMaterial);
+            if (fighter2Model != null && fighter2Model.UseJianSword && jianBladeMaterial != null)
+            {
+                _p2Sword.InitializeJian("P2", new Color(1.0f, 0.42f, 0.22f, 1f), swordTrailMaterial,
+                    jianBladeMaterial, jianGuardMaterial, jianGripMaterial, jianTasselMaterial);
+            }
+            else
+            {
+                _p2Sword.Initialize("P2", new Color(1.0f, 0.42f, 0.22f, 1f), swordTrailMaterial, p2SwordBladeMaterial);
+            }
 
             Material shieldMat = ResolveShieldMaterial();
             _p1BlockShield = CreateShieldQuad("P1_BlockShield", shieldMat);
@@ -86,6 +106,16 @@ namespace GamePK.Runtime
             cameraTransform = _cameraRig.CameraTransform;
         }
 
+        public Vector3 GetP1RightHandPosition()
+        {
+            if (fighter1Model != null && fighter1Model.RightHandBone != null)
+            {
+                return fighter1Model.RightHandBone.position;
+            }
+
+            return fighter1Model != null ? fighter1Model.transform.position + Vector3.up * 1.25f : Vector3.up * 1.25f;
+        }
+
         public void WarmupEffects()
         {
             EnsureInitialized();
@@ -95,6 +125,17 @@ namespace GamePK.Runtime
             _p1Sword?.WarmupTrail();
             _p2Sword?.WarmupTrail();
             _overlay?.Warmup();
+
+            // Vẽ trước 1 khung để biên dịch PSO/shader nhân vật VRM và tải texture trước khung gameplay đầu tiên.
+            Camera mainCam = _cameraRig.CameraTransform != null
+                ? _cameraRig.CameraTransform.GetComponent<Camera>()
+                : Camera.main;
+            if (mainCam != null)
+            {
+                mainCam.Render();
+            }
+
+            System.GC.Collect();
         }
 
         private void OnDestroy()
@@ -253,6 +294,8 @@ namespace GamePK.Runtime
 
                 ApplyModelFlash(fighter1Model, state.P1, inHitstop);
                 ApplyModelFlash(fighter2Model, state.P2, inHitstop);
+                _p1Sword?.SetHitFlash(fighter1Model.CurrentFlashAmount, fighter1Model.CurrentFlashColor);
+                _p2Sword?.SetHitFlash(fighter2Model.CurrentFlashAmount, fighter2Model.CurrentFlashColor);
 
                 _p1Sword?.UpdateAttachedToHand(
                     fighter1Model.RightHandBone,

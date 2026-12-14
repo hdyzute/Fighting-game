@@ -75,6 +75,9 @@ namespace GamePK.Tests.EditMode
                     {
                         Material mat = mats[m];
                         Assert.IsNotNull(mat, $"Null material on renderer '{renderers[i].name}'.");
+                        Assert.IsNotNull(mat.shader, $"Null shader on material '{mat.name}'.");
+                        Assert.IsTrue(mat.shader.isSupported, $"Unsupported shader '{mat.shader.name}' on material '{mat.name}'.");
+                        Assert.AreNotEqual("Hidden/InternalErrorShader", mat.shader.name, $"Error shader on material '{mat.name}'.");
                         Assert.AreEqual(
                             VrmMaterialConverter.TexturedCelShaderName,
                             mat.shader.name,
@@ -105,6 +108,74 @@ namespace GamePK.Tests.EditMode
             {
                 Object.DestroyImmediate(driver.gameObject);
             }
+        }
+
+        [Test]
+        public void LangSuongSwordDirection_MatchesYBotWithin25Degrees_InIdleAndHeavyActiveStart()
+        {
+            FighterVisualProfile ybotProfile = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(FighterVisualBuilder.DefaultP1ProfilePath);
+            FighterVisualProfile lsProfile = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(FighterVisualBuilder.LangSuongProfilePath);
+            Assert.IsNotNull(ybotProfile, "Missing YBot_P1 profile.");
+            Assert.IsNotNull(lsProfile, "Missing LangSuong profile.");
+            Assert.IsTrue(lsProfile.UseJianSword, "LangSuong profile should enable Jian sword.");
+
+            CharacterAnimatorDriver ybot = FighterVisualBuilder.CreateFighterModel("TestSwordYBot", "P1", Vector3.zero, 105f, ybotProfile);
+            CharacterAnimatorDriver ls = FighterVisualBuilder.CreateFighterModel("TestSwordLS", "P1", Vector3.zero, 105f, lsProfile);
+
+            bool startedAnimMode = false;
+            try
+            {
+                Transform yHand = ybot.GetComponentInChildren<Animator>(true).GetBoneTransform(HumanBodyBones.RightHand);
+                Transform lHand = ls.GetComponentInChildren<Animator>(true).GetBoneTransform(HumanBodyBones.RightHand);
+                Assert.IsNotNull(yHand);
+                Assert.IsNotNull(lHand);
+
+                AnimationClip idleClip = ybotProfile.AnimationSet.Resolve(AnimationSlot.Idle).Clip;
+                AnimationBinding heavyBinding = ybotProfile.AnimationSet.Resolve(AnimationSlot.AttackHeavy);
+                Assert.IsNotNull(idleClip);
+                Assert.IsNotNull(heavyBinding?.Clip);
+
+                if (!AnimationMode.InAnimationMode())
+                {
+                    AnimationMode.StartAnimationMode();
+                    startedAnimMode = true;
+                }
+
+                // 1. Tư thế đứng thủ (Idle)
+                AnimationMode.SampleAnimationClip(ybot.gameObject, idleClip, 0f);
+                AnimationMode.SampleAnimationClip(ls.gameObject, idleClip, 0f);
+                float idleAngle = ComputeBladeAngleDeg(yHand, ybotProfile, lHand, lsProfile);
+                Assert.LessOrEqual(idleAngle, 25f, $"Idle sword blade direction diverged by {idleAngle:F2} deg (> 25 deg).");
+
+                // 2. Đúng khung ActiveStartTick (ImpactTime) của đòn Heavy
+                AnimationMode.SampleAnimationClip(ybot.gameObject, heavyBinding.Clip, heavyBinding.ImpactTime);
+                AnimationMode.SampleAnimationClip(ls.gameObject, heavyBinding.Clip, heavyBinding.ImpactTime);
+                float heavyAngle = ComputeBladeAngleDeg(yHand, ybotProfile, lHand, lsProfile);
+                Assert.LessOrEqual(heavyAngle, 25f, $"Heavy ActiveStart sword blade direction diverged by {heavyAngle:F2} deg (> 25 deg).");
+            }
+            finally
+            {
+                if (startedAnimMode && AnimationMode.InAnimationMode())
+                {
+                    AnimationMode.StopAnimationMode();
+                }
+
+                Object.DestroyImmediate(ybot.gameObject);
+                Object.DestroyImmediate(ls.gameObject);
+            }
+        }
+
+        private static float ComputeBladeAngleDeg(
+            Transform yHand,
+            FighterVisualProfile yProfile,
+            Transform lHand,
+            FighterVisualProfile lProfile)
+        {
+            ImpactTimeCalibrator.ComputeSwordSegment(yHand, yProfile.SwordLocalOffset, yProfile.SwordLocalRotation, out Vector3 yHilt, out Vector3 yTip);
+            ImpactTimeCalibrator.ComputeSwordSegment(lHand, lProfile.SwordLocalOffset, lProfile.SwordLocalRotation, out Vector3 lHilt, out Vector3 lTip);
+            Vector3 yDir = (yTip - yHilt).normalized;
+            Vector3 lDir = (lTip - lHilt).normalized;
+            return Vector3.Angle(yDir, lDir);
         }
 
         [Test]

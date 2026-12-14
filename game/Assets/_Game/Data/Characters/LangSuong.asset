@@ -16,8 +16,10 @@ MonoBehaviour:
   animationSet: {fileID: 11400000, guid: a0d5f347e67df114897e98a43cd25a4a, type: 2}
   displayScale: 1.0452837
   targetHeightMeters: 1.7
-  swordLocalOffset: {x: 0.065, y: -0.025, z: 0}
-  swordLocalEulerAngles: {x: -90, y: 0, z: 0}
+  swordLocalOffset: {x: 0.08, y: 0.02, z: 0.015}
+  swordLocalEulerAngles: {x: 0, y: 90, z: 0}
+  modelYawOffsetDeg: 0
+  useJianSword: 1
   enableSpringBones: 1
   bodyMaterial: {fileID: 0}
   jointsMaterial: {fileID: 0}

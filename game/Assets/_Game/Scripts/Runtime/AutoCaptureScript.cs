@@ -11,6 +11,7 @@ namespace GamePK.Runtime
         {
             WaitIdleShot02,
             CloseUpShot11,
+            SwordCloseUpShot12,
             WalkToHeavyShowcaseRange,
             ExecuteHeavyShot03And08,
             WalkToHeavyHitRange,
@@ -47,6 +48,7 @@ namespace GamePK.Runtime
                 {
                     case Stage.WaitIdleShot02: return "02_dung_thu";
                     case Stage.CloseUpShot11: return "11_can_canh";
+                    case Stage.SwordCloseUpShot12: return "12_kiem_can_canh";
                     case Stage.WalkToHeavyShowcaseRange:
                     case Stage.ExecuteHeavyShot03And08: return _shot03Captured ? "08_hitbox" : "03_chem_manh";
                     case Stage.WalkToHeavyHitRange:
@@ -99,14 +101,35 @@ namespace GamePK.Runtime
 
         private IEnumerator CaptureCloseUpRoutine(float p1X, Action onDone)
         {
-            // Camera cận cảnh P1 (góc 3/4 chính diện thấy rõ mặt, tóc, áo và kiếm), nhân vật cao ~1.7m chiếm ~70% chiều cao khung.
-            Vector3 camPos = new Vector3(p1X + 2.85f, 1.12f, -1.75f);
-            Vector3 lookAt = new Vector3(p1X + 0.05f, 0.90f, 0f);
+            // Camera phía trước mặt Lăng Sương, lệch nhẹ qua phía trái (z=+0.35) ngang tầm mặt để thấy rõ cả hai mắt, không bị tay phải che.
+            Vector3 camPos = new Vector3(p1X + 3.05f, 1.48f, 0.35f);
+            Vector3 lookAt = new Vector3(p1X + 0.04f, 0.96f, 0f);
             _runner.SetDebugBoxesForAutoCapture(false);
             _runner.SetCaptureCameraOverride(camPos, lookAt);
             yield return null;
             yield return new WaitForEndOfFrame();
             CaptureNow("11_can_canh.png");
+            _runner.SetCaptureCameraOverride(null, null);
+            _captureBusy = false;
+            onDone?.Invoke();
+        }
+
+        private void StartSwordCloseUpCapture(Action onDone)
+        {
+            _captureBusy = true;
+            StartCoroutine(CaptureSwordCloseUpRoutine(onDone));
+        }
+
+        private IEnumerator CaptureSwordCloseUpRoutine(Action onDone)
+        {
+            Vector3 handPos = _runner.GetP1RightHandPositionForAutoCapture();
+            Vector3 camPos = handPos + new Vector3(1.05f, 0.18f, -1.70f);
+            Vector3 lookAt = handPos + new Vector3(-0.08f, 0.24f, -0.10f);
+            _runner.SetDebugBoxesForAutoCapture(false);
+            _runner.SetCaptureCameraOverride(camPos, lookAt);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            CaptureNow("12_kiem_can_canh.png");
             _runner.SetCaptureCameraOverride(null, null);
             _captureBusy = false;
             onDone?.Invoke();

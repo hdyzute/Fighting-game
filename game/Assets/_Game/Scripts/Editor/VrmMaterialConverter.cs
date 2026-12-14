@@ -171,6 +171,11 @@ namespace GamePK.EditorTools
             dst.SetFloat("_FlashAmount", 0f);
             dst.renderQueue = useAlphaClip ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest : (int)UnityEngine.Rendering.RenderQueue.Geometry;
 
+            // Tắt hẳn pass Outline trên 8 vật liệu mặt/mắt để GPU không dựng đỉnh vô ích; tắt ShadowCaster trên mắt/lông mi/mày.
+            dst.SetShaderPassEnabled("SRPDefaultUnlit", !isFaceOrEye);
+            bool isFaceOverlay = isFaceOrEye && cleanName.IndexOf("SKIN", StringComparison.OrdinalIgnoreCase) < 0;
+            dst.SetShaderPassEnabled("ShadowCaster", !isFaceOverlay);
+
             EditorUtility.SetDirty(dst);
             return dst;
         }

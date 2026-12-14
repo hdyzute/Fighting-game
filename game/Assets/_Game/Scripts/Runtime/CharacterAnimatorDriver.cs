@@ -18,6 +18,8 @@ namespace GamePK.Runtime
         [SerializeField] private Animator targetAnimator;
         [SerializeField] private Vector3 swordLocalOffset = new Vector3(0.015f, 0.085f, -0.02f);
         [SerializeField] private Vector3 swordLocalEulerAngles = new Vector3(-90f, 0f, 0f);
+        [SerializeField] private float modelYawOffsetDeg;
+        [SerializeField] private bool useJianSword;
 
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
@@ -44,6 +46,10 @@ namespace GamePK.Runtime
         public Transform RightHandBone { get; private set; }
         public Vector3 SwordLocalOffset => swordLocalOffset;
         public Quaternion SwordLocalRotation => Quaternion.Euler(swordLocalEulerAngles);
+        public float ModelYawOffsetDeg => modelYawOffsetDeg;
+        public bool UseJianSword => useJianSword;
+        public float CurrentFlashAmount => _lastFlashAmount > 0f ? _lastFlashAmount : 0f;
+        public Color CurrentFlashColor => _lastFlashColor;
         public bool HasValidGraph => _graphInitialized && _graph.IsValid();
         public bool IsOperational => HasValidGraph && !_failed;
 
@@ -158,6 +164,9 @@ namespace GamePK.Runtime
             {
                 _activeClip = null;
             }
+
+            // Khởi tạo trước VRM SpringBone và hệ thống job trước khung 1 để tránh giật lần đầu.
+            _springBoneController?.Warmup();
         }
 
         public void UpdateFromState(
@@ -280,8 +289,8 @@ namespace GamePK.Runtime
                 transform.position = new Vector3(xMeters, yMeters + visualLiftY, 0f);
             }
 
-            // Quay mặt về đối thủ (±90° quanh Y) cộng thêm 15° hướng về phía camera (-Z).
-            float yawDeg = fighter.FacingRight ? (90f + CameraTurnOffsetDeg) : (-90f - CameraTurnOffsetDeg);
+            // Quay mặt về đối thủ (±90° quanh Y) cộng thêm 15° hướng về phía camera (-Z) và góc bù gốc của model.
+            float yawDeg = (fighter.FacingRight ? (90f + CameraTurnOffsetDeg) : (-90f - CameraTurnOffsetDeg)) + modelYawOffsetDeg;
             transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
         }
 

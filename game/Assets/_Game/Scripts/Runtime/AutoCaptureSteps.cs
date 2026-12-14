@@ -18,6 +18,7 @@ namespace GamePK.Runtime
             {
                 case Stage.WaitIdleShot02:
                 case Stage.CloseUpShot11:
+                case Stage.SwordCloseUpShot12:
                     return default;
 
                 case Stage.WalkToHeavyShowcaseRange:
@@ -145,7 +146,15 @@ namespace GamePK.Runtime
                     if (_stageTicks >= 1)
                     {
                         float p1X = state.P1.X / (float)MatchState.UnitsPerMeter;
-                        StartCloseUpCapture(p1X, () => AdvanceTo(Stage.WalkToHeavyShowcaseRange));
+                        StartCloseUpCapture(p1X, () => AdvanceTo(Stage.SwordCloseUpShot12));
+                        return true;
+                    }
+                    break;
+
+                case Stage.SwordCloseUpShot12:
+                    if (_stageTicks >= 1)
+                    {
+                        StartSwordCloseUpCapture(() => AdvanceTo(Stage.WalkToHeavyShowcaseRange));
                         return true;
                     }
                     break;

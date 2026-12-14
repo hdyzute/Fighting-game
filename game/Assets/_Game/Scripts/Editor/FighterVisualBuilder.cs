@@ -23,8 +23,8 @@ namespace GamePK.EditorTools
         private const string P2CelBodyMatPath = MaterialsFolder + "/P2CelBody.mat";
         private const string P2CelJointsMatPath = MaterialsFolder + "/P2CelJoints.mat";
 
-        private static readonly Vector3 LangSuongSwordOffset = new Vector3(0.065f, -0.025f, 0.0f);
-        private static readonly Vector3 LangSuongSwordEuler = new Vector3(-90f, 0f, 0f);
+        private static readonly Vector3 LangSuongSwordOffset = new Vector3(0.08f, 0.02f, 0.015f);
+        private static readonly Vector3 LangSuongSwordEuler = new Vector3(0f, 90f, 0f);
 
         [MenuItem("GamePK/Build Visual Profiles")]
         public static void BuildDefaultProfiles()
@@ -115,7 +115,9 @@ namespace GamePK.EditorTools
                 LangSuongSwordOffset,
                 LangSuongSwordEuler,
                 springBones: true,
-                overrides);
+                overrides,
+                yawOffsetDeg: 0f,
+                jianSword: true);
             EditorUtility.SetDirty(profile);
             return profile;
         }
@@ -264,6 +266,12 @@ namespace GamePK.EditorTools
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
+            SkinnedMeshRenderer[] skinnedRenderers = modelGo.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            for (int i = 0; i < skinnedRenderers.Length; i++)
+            {
+                skinnedRenderers[i].motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            }
+
             if (profile.MaterialOverrides != null && profile.MaterialOverrides.Length > 0)
             {
                 ApplyMaterialOverrides(modelGo, profile.MaterialOverrides);
@@ -287,6 +295,8 @@ namespace GamePK.EditorTools
             so.FindProperty("targetAnimator").objectReferenceValue = animator;
             so.FindProperty("swordLocalOffset").vector3Value = profile.SwordLocalOffset;
             so.FindProperty("swordLocalEulerAngles").vector3Value = profile.SwordLocalEulerAngles;
+            so.FindProperty("modelYawOffsetDeg").floatValue = profile.ModelYawOffsetDeg;
+            so.FindProperty("useJianSword").boolValue = profile.UseJianSword;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             if (so.FindProperty("animationSet").objectReferenceValue == null)
