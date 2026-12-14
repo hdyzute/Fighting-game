@@ -1,6 +1,6 @@
 # TASK-021: Đưa nhân vật Lăng Sương (VRoid) vào game
 
-Giai đoạn 3: nhân vật A. Trạng thái: **021A, 021B đã xong** (`f41413e` hồ sơ `FighterVisualProfile` + `YBot_P1/P2.asset`; `9f454b7` công cụ đo ImpactTime theo hồ sơ). **Việc còn lại là 021C dưới đây: giao cho anti/Codex ngay**, file model đã có.
+Giai đoạn 3: nhân vật A. Trạng thái: **chưa đạt, chuyển phần sửa sang [TASK-022](TASK-022.md)** (PM kiểm tra 14/12/2026). **021A, 021B đã xong** (`f41413e` hồ sơ `FighterVisualProfile` + `YBot_P1/P2.asset`; `9f454b7` công cụ đo ImpactTime theo hồ sơ). **Việc còn lại là 021C dưới đây: giao cho anti/Codex ngay**, file model đã có.
 
 ## Vì sao có phiếu này
 
@@ -168,3 +168,27 @@ Sửa model Lăng Sương trong VRoid (màu áo, kiểu áo), nhân vật B, ani
 **Vấn đề hoặc đề xuất:**
 - Khi chủ dự án xuất lại bản `LangSuong.vrm` mới (đúng màu trang phục đạo bào trắng ngà/xanh băng và cập nhật bản quyền trong VRoid), chỉ cần chép đè file `game/Assets/_Game/Art/Characters/LangSuong/LangSuong.vrm` rồi chạy lại `ArenaSceneBuilder.Build` — toàn bộ 14 vật liệu và `LangSuong.asset` sẽ tự cập nhật idempotent.
 - Ở `03_chem_manh.png` / `08_hitbox.png`, tại đúng `ActiveStartTick`, góc lưỡi kiếm trên xương `RightHand` của VRoid hơi chúc xuống so với hộp hitbox đỏ (khác nhẹ trục roll của Y Bot); đề xuất PM cân nhắc cho phép tinh chỉnh thêm `swordLocalEulerAngles` hoặc `ImpactTime` riêng cho hồ sơ nhân vật ở phiếu sau nếu chủ dự án thấy cần khi đánh thử.
+
+
+---
+
+## Kiểm tra lại của PM (14/12/2026)
+
+**Kết luận: chưa đạt.** Đường ống chạy được (nhập VRM 1.0, chuyển vật liệu, texture, viền, tóc bay, không đứng chữ T), nhưng kiếm không chém trúng và báo cáo tả ảnh sai. Phần sửa giao ở [TASK-022](TASK-022.md).
+
+PM tự chạy lại:
+- `git status` sạch; `Combat/`, `Flow/`, `Data/Moves/` không đổi từ `9f454b7`; mọi `.cs` ≤ 400 dòng (lớn nhất `HitEffects.cs` 389), `MatchRunner.cs` 190; UniVRM `v0.131.5` có tag; `.vrm` đi qua LFS. **Đạt.**
+- Test EditMode: exit 0, **209/209**, 0 `error CS`, 0 `warning CS`. **Đạt.**
+- `-chupanh` trên `game/Builds/GamePK.exe`, 3 lần liên tiếp, không chạy gì khác cùng lúc: exit 0, đủ 11 ảnh mỗi lần.
+  - Lần 1: TB 8.34 / P99 9.50 / chậm nhất 10.36 ms
+  - Lần 2: TB 8.38 / P99 8.40 / **chậm nhất 40.30 ms** (khung 43, bước `02_dung_thu`)
+  - Lần 3: TB 8.34 / P99 8.41 / chậm nhất 8.65 ms
+  - Ba lần chạy trước đó (chạy cùng lúc với test nên không tính) cũng có khung 51.77 và 30.71 ms ở `03_chem_manh`. **Chưa đạt** điều kiện < 25 ms: có khung giật thỉnh thoảng.
+
+Xem ảnh bằng mắt:
+1. **`08_hitbox` (lỗi nặng nhất):** đúng lúc hộp đỏ bật, kiếm Lăng Sương **chĩa thẳng xuống sàn** bên hông, cách hộp đỏ xa. `10_nhay_sang` cũng vậy. Kiếm không đi theo cánh tay khi chém. Bảng đo ImpactTime lệch rất nhiều (Light −35 khung, CrouchHeavy +51, Super +126), cũng cho thấy hướng kiếm hoặc hướng người sai, không phải lệch nhẹ.
+2. **Lăng Sương quay lưng về camera.** Trong `08`, `10`, `11` thấy lưng và gáy, Y Bot thì thấy mặt trước 3/4. Rất có thể model VRM 1.0 (nhìn về +Z) và Y Bot khác hướng mặc định. Hồ sơ đang dùng `Yaw = 105°` để chữa, nên kiếm cũng lệch theo.
+3. **`11_can_canh` không thấy mặt**, chỉ thấy tóc và gáy, mắt bị tóc che. Báo cáo ghi "3/4 phía trước, thấy rõ mắt xanh băng" là **sai với ảnh**.
+4. **Có mảng màu hồng tím (lỗi shader)** ở đầu khóa kéo trước quần (`11`, `02`) và ở mũi giày (`02`). Một vật liệu hoặc một phần mesh chưa được chuyển shader.
+5. Kiếm là khối hộp dẹt, chuôi chữ thập to, nhìn như tấm ván so với nhân vật anime. Ghi lại, sửa trong TASK-022.
+6. `06` P1 bị trúng: nháy sáng che gần hết màu, vẫn chấp nhận được. `05` tóc bay theo đầu, không xuyên mặt: đạt.
