@@ -1,6 +1,6 @@
 # TASK-023: Nâng hình Lăng Sương không tốn tiền, và thử chế độ pixel
 
-Giai đoạn 3: nhân vật A. Trạng thái: **chờ làm. Chủ dự án làm phần "Chủ dự án làm trước" xong mới giao.**
+Giai đoạn 3: nhân vật A. Trạng thái: **đạt** (PM kiểm tra 14/12/2026, xem cuối phiếu). PM khuyên **giữ hình thường, không dùng chế độ pixel** (chờ chủ dự án chốt).
 
 ## Vì sao có phiếu này
 
@@ -180,3 +180,24 @@ Mua gói trả tiền, nhân vật B, đổi số liệu đòn, đổi đài đ�
 **Vấn đề hoặc đề xuất:**
 - Mời chủ dự án so sánh trực tiếp hai thư mục ảnh `docs/anh_chup/TASK-023/` (thường) và `docs/anh_chup/TASK-023/pixel/` (pixel 270p) để chọn hướng art cho giai đoạn tiếp theo.
 - 4/5 lần đo chế độ thường và lần đo `-pixel` đều ổn định ở `17.04–17.62 ms`, chỉ riêng lần 4 có 1 khung giật đơn lẻ `47.68 ms` do Windows DWM/OS preemption; nếu cần 5/5 lần tuyệt đối < 25 ms trên máy dev có thể cân nhắc lưu PNG cuối phiên thay vì ghi đĩa đồng bộ giữa trận trong `AutoCapture`.
+
+
+---
+
+## Kiểm tra lại của PM (14/12/2026)
+
+**Kết luận: đạt.**
+
+PM tự chạy lại:
+- `git status` sạch; `Combat/`, `Flow/`, `Data/Moves/` không đổi từ `6b0f4ba`; `.cs` lớn nhất 393 dòng.
+- Test EditMode: exit 0, **212/212**, 0 `error CS`, 0 `warning CS`.
+- `-chupanh` 5 lần, chế độ thường: exit 0, đủ 12 ảnh mỗi lần. Chậm nhất 17.23 / 17.14 / 17.05 / 17.20 / 17.19 ms. Lần đo của anti có một khung 47.68 ms nhưng PM không gặp lại. Ghi lại để theo dõi.
+- `-chupanh -pixel`: exit 0, 12 ảnh, TB 16.67 ms, chậm nhất 16.91 ms.
+
+Xem ảnh:
+- `11`: tiến bộ rõ nhất. Thế thủ thấp, kiếm chúc xuống, tay trái kiếm chỉ nhìn rõ.
+- `08`: lưỡi kiếm mảnh của Lăng Sương đi qua hộp đỏ.
+- `02`: bước dài, tay trái chỉ về trước, kiếm kéo sau lưng. Có thần thái hơn thế đấm bốc, nhưng vẫn là clip Great Sword (kiếm to hai tay) đặt lên kiếm một tay, nên động tác hơi nặng.
+- **Chế độ pixel:** ở 270p, nhân vật bị răng cưa và nhòe, còn nền vẽ mịn không thành pixel. Kết quả nhìn như hình chất lượng thấp, **không ra pixel art**. PM khuyên không dùng. Giữ cờ `-pixel` trong code, không cần xóa.
+
+Vấn đề lớn nhất còn lại trên màn hình là **nửa bên phải vẫn là ma-nơ-canh cam**, và Lăng Sương vẫn mặc áo hoodie. Phiếu sau: [TASK-024](TASK-024.md), đưa nhân vật B vào game.

@@ -59,7 +59,7 @@ Câu giao việc cho anti:
 ## Đang ở đâu (12/12/2026)
 
 - Đã đạt TASK-001 đến TASK-020. Có 200 test, trong đó 5 test "dấu vân tay" (`GoldenReplayTests.cs`): mã băm trạng thái trận đấu phải giữ nguyên ở mọi phiếu không cố ý đổi luật. Không còn file `.cs` nào > 400 dòng. Game khóa 120 khung/giây, khung chậm nhất khoảng 9 ms.
-- TASK-021 (Lăng Sương vào game qua UniVRM 0.131.5) chưa đạt: xem phần "Kiểm tra lại của PM" cuối phiếu. TASK-022 đạt (game khóa 60 fps, mốc hiệu năng tính theo 60 fps). Việc hiện tại: TASK-023 (animation kiếm Mixamo miễn phí, kiếm chỉ, viền sáng, camera, thử chế độ pixel). **Chủ dự án không có tiền: không đề xuất mua gì.** Bài học: người làm từng tả ảnh sai (ảnh chụp từ sau lưng mà ghi "3/4 phía trước"), nên PM luôn tự mở ảnh `08_hitbox` và `11_can_canh`.
+- TASK-021 (Lăng Sương vào game qua UniVRM 0.131.5) chưa đạt: xem phần "Kiểm tra lại của PM" cuối phiếu. TASK-022 đạt (game khóa 60 fps, mốc hiệu năng tính theo 60 fps). TASK-023 đạt (chế độ pixel nhìn như hình mờ, PM khuyên không dùng). Việc hiện tại: TASK-024 (nhân vật B thể tu bằng VRoid thay Y Bot ở P2; chờ chủ dự án xuất `TheTu.vrm`). **Chủ dự án không có tiền: không đề xuất mua gì.** Bài học: người làm từng tả ảnh sai (ảnh chụp từ sau lưng mà ghi "3/4 phía trước"), nên PM luôn tự mở ảnh `08_hitbox` và `11_can_canh`.
 - Máy PM đo khung chậm nhất dao động mạnh giữa các lần chạy: luôn chạy `-chupanh` ít nhất 3 lần.
 - Việc sau đó:
   1. Chủ dự án tạo ảnh Lăng Sương bằng Gemini (câu lệnh có trong `KIEM_TU.md`).
