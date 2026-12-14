@@ -179,6 +179,42 @@ namespace GamePK.Tests.EditMode
         }
 
         [Test]
+        public void LangSuongAnimationSet_HasNoEmptySlots_AndYBotP2KeepsOldSet()
+        {
+            FighterVisualProfile lsProfile = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(FighterVisualBuilder.LangSuongProfilePath);
+            FighterVisualProfile p2Profile = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(FighterVisualBuilder.DefaultP2ProfilePath);
+            FighterAnimationSet ybotSet = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(AnimationBindingBuilder.AnimationSetAssetPath);
+            FighterAnimationSet lsSet = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(LangSuongAnimationBuilder.LangSuongAnimationSetPath);
+
+            Assert.IsNotNull(lsProfile);
+            Assert.IsNotNull(p2Profile);
+            Assert.IsNotNull(ybotSet);
+            Assert.IsNotNull(lsSet);
+
+            Assert.AreSame(lsSet, lsProfile.AnimationSet, "LangSuong.asset must point to LangSuongAnimationSet.");
+            Assert.AreSame(ybotSet, p2Profile.AnimationSet, "YBot_P2.asset must keep YBotAnimationSet.");
+            Assert.IsTrue(lsProfile.EnableSwordFinger, "LangSuong.asset should enable left-hand SwordFinger.");
+            Assert.IsFalse(p2Profile.EnableSwordFinger, "YBot_P2.asset should not enable SwordFinger.");
+
+            System.Array allSlots = System.Enum.GetValues(typeof(AnimationSlot));
+            for (int i = 0; i < allSlots.Length; i++)
+            {
+                AnimationSlot slot = (AnimationSlot)allSlots.GetValue(i);
+                AnimationBinding direct = lsSet.GetDirectBinding(slot);
+                Assert.IsNotNull(direct, $"LangSuongAnimationSet missing binding for {slot}.");
+                Assert.IsNotNull(direct.Clip, $"LangSuongAnimationSet has null clip for {slot}.");
+            }
+        }
+
+        [Test]
+        public void PixelModeController_HasPixelFlag_DetectsFlagCaseInsensitively()
+        {
+            Assert.IsFalse(PixelModeController.HasPixelFlag(new[] { "GamePK.exe", "-chupanh", "out" }));
+            Assert.IsTrue(PixelModeController.HasPixelFlag(new[] { "GamePK.exe", "-pixel" }));
+            Assert.IsTrue(PixelModeController.HasPixelFlag(new[] { "GamePK.exe", "-chupanh", "out", "-PIXEL" }));
+        }
+
+        [Test]
         public void YBotP2Profile_BuildsSameScaleAndCelMaterialsAsBefore()
         {
             FighterVisualProfile p2 = AssetDatabase.LoadAssetAtPath<FighterVisualProfile>(FighterVisualBuilder.DefaultP2ProfilePath);

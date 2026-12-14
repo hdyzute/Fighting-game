@@ -19,7 +19,7 @@ namespace GamePK.Runtime
         public const float DefaultFovDeg = 30f;
         public const float DefaultAspect = 16f / 9f;
         public const float FighterHeightMeters = 1.80f;
-        public const float TargetCharacterHeightFraction = 0.43f;
+        public const float TargetCharacterHeightFraction = 0.45f;
         public const float FighterHalfWidthMeters = 0.45f;
         public const float HorizontalMarginMeters = 0.50f;
         public const float TopHeadMarginMeters = 0.30f;

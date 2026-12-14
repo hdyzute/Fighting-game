@@ -95,7 +95,7 @@ namespace GamePK.EditorTools
                 AssetDatabase.ImportAsset(LangSuongVrmPath, ImportAssetOptions.ForceUpdate);
                 vrmPrefab = ArenaAssetWiring.RequireAsset<GameObject>(LangSuongVrmPath);
             }
-            FighterAnimationSet animationSet = ArenaAssetWiring.RequireAsset<FighterAnimationSet>(AnimationBindingBuilder.AnimationSetAssetPath);
+            FighterAnimationSet animationSet = LangSuongAnimationBuilder.Build();
             FighterMaterialOverride[] overrides = VrmMaterialConverter.ConvertPrefabMaterials(vrmPrefab, LangSuongMaterialsFolder);
 
             float rawHeight = MeasurePrefabHeight(vrmPrefab);
@@ -117,8 +117,10 @@ namespace GamePK.EditorTools
                 springBones: true,
                 overrides,
                 yawOffsetDeg: 0f,
-                jianSword: true);
+                jianSword: true,
+                swordFinger: true);
             EditorUtility.SetDirty(profile);
+            LangSuongAnimationBuilder.ApplyMeasuredImpactTimes(profile);
             return profile;
         }
 
@@ -287,6 +289,12 @@ namespace GamePK.EditorTools
                 vrmInstance.UpdateType = Vrm10Instance.UpdateTypes.None;
                 VrmSpringBoneController springCtrl = modelGo.AddComponent<VrmSpringBoneController>();
                 springCtrl.Configure(profile.EnableSpringBones);
+            }
+
+            if (profile.EnableSwordFinger)
+            {
+                SwordFingerController fingerCtrl = modelGo.AddComponent<SwordFingerController>();
+                fingerCtrl.Configure(true);
             }
 
             CharacterAnimatorDriver driver = modelGo.AddComponent<CharacterAnimatorDriver>();

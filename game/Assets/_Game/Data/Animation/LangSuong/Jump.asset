@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d585ae1e959635d4298e3fdf9b844b80, type: 3}
+  m_Name: Jump
+  m_EditorClassIdentifier: GamePK.Runtime::GamePK.Runtime.AnimationBinding
+  Slot: 4
+  Clip: {fileID: -203655887218126122, guid: 323171a0f6bd22944b7700c724cd28cb, type: 3}
+  StartTime: 0.1
+  ImpactTime: 0.66
+  EndTime: 1.5
+  Loop: 0

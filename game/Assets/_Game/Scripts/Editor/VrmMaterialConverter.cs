@@ -151,7 +151,7 @@ namespace GamePK.EditorTools
                         ? 0.0032f
                         : 0.0038f;
 
-            float rimStrength = isFaceOrEye ? 0.05f : isBodySkin ? 0.22f : 0.35f;
+            float rimStrength = isFaceOrEye ? 0.08f : isBodySkin ? 0.38f : 0.78f;
             float shadowThreshold = isFaceOrEye ? -0.10f : 0.04f;
 
             dst.SetTexture("_BaseMap", baseTex);
@@ -159,7 +159,7 @@ namespace GamePK.EditorTools
             dst.SetTexture("_ShadeMap", shadeTex != null ? shadeTex : baseTex);
             dst.SetColor("_ShadeColor", shadeColor);
             dst.SetFloat("_UseShadeMap", shadeTex != null ? 1f : 0f);
-            dst.SetColor("_RimColor", new Color(0.62f, 0.88f, 1.0f, 1f));
+            dst.SetColor("_RimColor", new Color(0.42f, 0.86f, 1.0f, 1f));
             dst.SetFloat("_RimStrength", rimStrength);
             dst.SetColor("_OutlineColor", new Color(0.06f, 0.06f, 0.09f, 1f));
             dst.SetFloat("_OutlineWidth", outlineWidth);

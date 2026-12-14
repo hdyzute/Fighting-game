@@ -55,6 +55,7 @@ Shader "GamePK/CelCharacterTextured"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            float _PixelOutlineScale;
             TEXTURE2D(_ShadeMap);
             SAMPLER(sampler_ShadeMap);
 
@@ -109,10 +110,10 @@ Shader "GamePK/CelCharacterTextured"
 
                 half3 col = lerp(shadedColor, litColor, celBand);
 
-                // Đèn viền lạnh nhẹ tách nhân vật khỏi nền hoàng hôn.
-                float fresnel = pow(1.0 - saturate(dot(normalWS, viewDir)), 3.2);
-                float backMask = saturate(dot(normalWS, normalize(float3(-0.25, 0.35, 0.90))) * 0.5 + 0.65);
-                col += _RimColor.rgb * smoothstep(0.28, 0.68, fresnel * backMask) * _RimStrength;
+                // Đèn viền lạnh từ phía sau/rìa để tách rõ nhân vật khỏi nền mây sáng.
+                float fresnel = pow(1.0 - saturate(dot(normalWS, viewDir)), 2.5);
+                float backMask = saturate(dot(normalWS, normalize(float3(-0.25, 0.35, 0.90))) * 0.5 + 0.72);
+                col += _RimColor.rgb * smoothstep(0.18, 0.48, fresnel * backMask) * _RimStrength;
 
                 // Nháy sáng cộng hưởng theo mảng sáng-tối (dùng chung công thức với CelCharacter).
                 float flashAmt = saturate(_FlashAmount);
@@ -151,6 +152,7 @@ Shader "GamePK/CelCharacterTextured"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            float _PixelOutlineScale;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -181,7 +183,8 @@ Shader "GamePK/CelCharacterTextured"
 
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
                 float3 normalWS = normalize(TransformObjectToWorldNormal(IN.normalOS));
-                posWS += normalWS * _OutlineWidth;
+                float scale = max(1.0, _PixelOutlineScale);
+                posWS += normalWS * (_OutlineWidth * scale);
                 OUT.positionCS = TransformWorldToHClip(posWS);
                 return OUT;
             }
@@ -233,6 +236,7 @@ Shader "GamePK/CelCharacterTextured"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            float _PixelOutlineScale;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;

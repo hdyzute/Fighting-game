@@ -38,14 +38,14 @@ Material:
     - _Cutoff: 0.5
     - _FlashAmount: 0
     - _OutlineWidth: 0.0032
-    - _RimStrength: 0.35
+    - _RimStrength: 0.78
     - _ShadowThreshold: 0.04
     - _UseShadeMap: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _FlashColor: {r: 1.35, g: 1.25, b: 1.15, a: 1}
     - _OutlineColor: {r: 0.06, g: 0.06, b: 0.09, a: 1}
-    - _RimColor: {r: 0.62, g: 0.88, b: 1, a: 1}
+    - _RimColor: {r: 0.42, g: 0.86, b: 1, a: 1}
     - _ShadeColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

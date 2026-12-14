@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: LangSuong
   m_EditorClassIdentifier: GamePK.Runtime::GamePK.Runtime.FighterVisualProfile
   modelPrefab: {fileID: -1728013695380148634, guid: 8edb5d40a7872aa4cb470c17502e19b1, type: 3}
-  animationSet: {fileID: 11400000, guid: a0d5f347e67df114897e98a43cd25a4a, type: 2}
+  animationSet: {fileID: 11400000, guid: 11ad868f9cd7f4b46919cf05786a3188, type: 2}
   displayScale: 1.0452837
   targetHeightMeters: 1.7
   swordLocalOffset: {x: 0.08, y: 0.02, z: 0.015}
   swordLocalEulerAngles: {x: 0, y: 90, z: 0}
   modelYawOffsetDeg: 0
   useJianSword: 1
+  enableSwordFinger: 1
   enableSpringBones: 1
   bodyMaterial: {fileID: 0}
   jointsMaterial: {fileID: 0}

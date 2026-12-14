@@ -53,6 +53,7 @@ namespace GamePK.Runtime
             _autoCapture = AutoCaptureSession.AttachIfEnabled(this);
             matchHud?.SetHideTrainingForCapture(_autoCapture != null);
             fighterView.EnsureInitialized();
+            PixelModeController.AttachIfEnabled(Camera.main);
             menuOverlay?.Bind(this);
             ResetMatch();
             WarmupAllEffects();

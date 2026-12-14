@@ -250,7 +250,7 @@ namespace GamePK.Tests.EditMode
             }
         }
 
-        // Test 7 (TASK-019)
+        // Test 7 (TASK-019 / cập nhật cự ly gần hơn ở TASK-023: TargetCharacterHeightFraction = 0.45)
         [Test]
         public void ArenaCameraMath_GroundedFighters_MatchesTask018PoseWithin1Cm()
         {
@@ -258,14 +258,14 @@ namespace GamePK.Tests.EditMode
             const float aspect = ArenaCameraMath.DefaultAspect;
             const float edge = ArenaCameraMath.StageVisualHalfWidth;
 
-            // Giá trị chuẩn TASK-018 khi cả hai đứng đất: giữa sàn, dồn mép trái và tách xa tối đa.
+            // Giá trị chuẩn khi cả hai đứng đất ở TASK-023 (gần hơn ~35 cm để nhân vật đạt ~44-45% chiều cao khung).
             ArenaCameraPose center = ArenaCameraMath.ComputePose(-1.5f, 0f, 1.5f, 0f, edge, fov, aspect);
-            Assert.That(Vector3.Distance(center.Position, new Vector3(0f, 1.18f, -7.8113f)), Is.LessThanOrEqualTo(0.01f));
+            Assert.That(Vector3.Distance(center.Position, new Vector3(0f, 1.18f, -7.4641f)), Is.LessThanOrEqualTo(0.01f));
             Assert.That(Vector3.Distance(center.LookAt, new Vector3(0f, 1.48f, 0f)), Is.LessThanOrEqualTo(0.01f));
 
             ArenaCameraPose leftCorner = ArenaCameraMath.ComputePose(-7.5f, 0f, -6.5f, 0f, edge, fov, aspect);
-            Assert.That(Vector3.Distance(leftCorner.Position, new Vector3(-5.5791f, 1.18f, -7.8113f)), Is.LessThanOrEqualTo(0.01f));
-            Assert.That(Vector3.Distance(leftCorner.LookAt, new Vector3(-5.5791f, 1.48f, 0f)), Is.LessThanOrEqualTo(0.01f));
+            Assert.That(Vector3.Distance(leftCorner.Position, new Vector3(-5.7445f, 1.18f, -7.4641f)), Is.LessThanOrEqualTo(0.01f));
+            Assert.That(Vector3.Distance(leftCorner.LookAt, new Vector3(-5.7445f, 1.48f, 0f)), Is.LessThanOrEqualTo(0.01f));
 
             ArenaCameraPose maxWide = ArenaCameraMath.ComputePose(-3.5f, 0f, 3.5f, 0f, edge, fov, aspect);
             Assert.That(Vector3.Distance(maxWide.Position, new Vector3(0f, 1.18f, -9.3418f)), Is.LessThanOrEqualTo(0.01f));

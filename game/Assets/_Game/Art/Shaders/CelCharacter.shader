@@ -86,10 +86,10 @@ Shader "GamePK/CelCharacter"
 
                 half3 col = lerp(shadedBase, litBase, celBand);
 
-                // Viền sáng lạnh từ phía sau/rìa để nổi bật khỏi nền hoàng hôn ấm.
-                float fresnel = pow(1.0 - saturate(dot(normalWS, viewDir)), 3.2);
-                float backMask = saturate(dot(normalWS, normalize(float3(-0.25, 0.35, 0.90))) * 0.5 + 0.65);
-                col += _RimColor.rgb * smoothstep(0.25, 0.65, fresnel * backMask) * 0.55;
+                // Viền sáng từ phía sau/rìa để nổi bật khỏi nền mây sáng.
+                float fresnel = pow(1.0 - saturate(dot(normalWS, viewDir)), 2.6);
+                float backMask = saturate(dot(normalWS, normalize(float3(-0.25, 0.35, 0.90))) * 0.5 + 0.70);
+                col += _RimColor.rgb * smoothstep(0.20, 0.52, fresnel * backMask) * 0.72;
 
                 // Nháy sáng cộng hưởng theo mảng sáng-tối (cel-shading) để giữ rõ màu nhân vật, bóng cel và viền đen.
                 float flashAmt = saturate(_FlashAmount);
@@ -136,13 +136,15 @@ Shader "GamePK/CelCharacter"
                 half4 _FlashColor;
                 half _FlashAmount;
             CBUFFER_END
+            float _PixelOutlineScale;
 
             Varyings vert(Attributes IN)
             {
                 Varyings OUT;
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
                 float3 normalWS = normalize(TransformObjectToWorldNormal(IN.normalOS));
-                posWS += normalWS * _OutlineWidth;
+                float scale = max(1.0, _PixelOutlineScale);
+                posWS += normalWS * (_OutlineWidth * scale);
                 OUT.positionCS = TransformWorldToHClip(posWS);
                 return OUT;
             }
